@@ -1,0 +1,65 @@
+from fastapi import FastAPI, HTTPException
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.db.session import get_engine
+
+app = FastAPI(title="ProcurePilot API", version="0.1.0")
+
+
+@app.get("/health", tags=["system"])
+def health_check() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.get("/health/db", tags=["system"])
+def database_health_check() -> dict[str, str]:
+    try:
+        with get_engine().connect() as connection:
+            connection.execute(text("SELECT 1"))
+    except (SQLAlchemyError, RuntimeError, ValueError) as exc:
+        raise HTTPException(status_code=503, detail="Database unavailable") from exc
+
+    return {"status": "ok"}
+
+
+@app.get("/health/vector", tags=["system"])
+def vector_health_check() -> dict[str, str]:
+    try:
+        with get_engine().begin() as connection:
+            extension_version = connection.execute(
+                text("SELECT extversion FROM pg_extension WHERE extname = 'vector'")
+            ).scalar_one_or_none()
+            if not extension_version:
+                raise HTTPException(
+                    status_code=503,
+                    detail="pgvector is not enabled; enable the vector extension in Supabase",
+                )
+
+            connection.execute(
+                text(
+                    "CREATE TEMP TABLE vector_health_check "
+                    "(id integer PRIMARY KEY, embedding extensions.vector(3)) ON COMMIT DROP"
+                )
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO vector_health_check (id, embedding) "
+                    "VALUES (1, '[1,0,0]'), (2, '[0,1,0]')"
+                )
+            )
+            nearest_id = connection.execute(
+                text(
+                    "SELECT id FROM vector_health_check "
+                    "ORDER BY embedding <=> '[0.9,0.1,0]'::extensions.vector LIMIT 1"
+                )
+            ).scalar_one()
+            if nearest_id != 1:
+                raise RuntimeError("pgvector returned an unexpected nearest neighbor")
+    except HTTPException:
+        raise
+    except (SQLAlchemyError, RuntimeError, ValueError) as exc:
+        raise HTTPException(status_code=503, detail="pgvector check failed") from exc
+
+    return {"status": "ok", "extension": "enabled", "vector_search": "ok"}
+
