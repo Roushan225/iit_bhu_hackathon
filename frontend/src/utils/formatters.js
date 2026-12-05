@@ -49,6 +49,9 @@ export function getStatusVariant(status) {
       'in stock',
       'fully available',
       'within budget',
+      'compliant',
+      'complete',
+      'passed',
       'reviewed',
       'stock added',
       'stock released',
@@ -57,6 +60,14 @@ export function getStatusVariant(status) {
     ].includes(normalized)
   ) {
     return 'teal';
+  }
+  if (
+    [
+      'draft',
+      'cancelled',
+    ].includes(normalized)
+  ) {
+    return 'slate';
   }
   if (
     [
@@ -70,9 +81,12 @@ export function getStatusVariant(status) {
       'medium',
       'low stock',
       'over budget',
+      'requires attention',
+      'pending verification',
       'partially available',
       'approaching minimum',
       'changes requested',
+      'returned for correction',
     ].includes(normalized)
   ) {
     return 'amber';
@@ -87,6 +101,7 @@ export function getStatusVariant(status) {
       'recovering',
       'pending validation',
       'pending review',
+      'submitted',
       'stock reserved',
       'stock adjusted',
     ].includes(normalized)
@@ -97,6 +112,12 @@ export function getStatusVariant(status) {
     [
       'rejected',
       'flagged',
+      'non-compliant',
+      'high risk',
+      'policy violation',
+      'missing',
+      'missing gst',
+      'expired certificate',
       'expired',
       'probation',
       'critical',

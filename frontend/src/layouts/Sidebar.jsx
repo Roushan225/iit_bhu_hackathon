@@ -13,6 +13,7 @@ import {
   LayoutDashboard,
   Package,
   ReceiptText,
+  Scale,
   ShieldCheck,
   X,
 } from 'lucide-react';
@@ -25,6 +26,7 @@ export const NAV_ITEMS = [
   { label: 'Quotations', to: '/quotations', icon: FileSpreadsheet },
   { label: 'Inventory', to: '/inventory', icon: Package },
   { label: 'Finance', to: '/finance', icon: IndianRupee },
+  { label: 'Compliance', to: '/compliance', icon: Scale },
   { label: 'AI Workspace', to: '/ai-workspace', icon: Bot },
   { label: 'Purchase Orders', to: '/purchase-orders', icon: ReceiptText },
   { label: 'Approvals', to: '/approvals', icon: CheckSquare, badgeKey: 'pendingApprovals' },

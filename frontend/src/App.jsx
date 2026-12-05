@@ -8,6 +8,7 @@ import Vendors from './pages/Vendors';
 import Quotations from './pages/Quotations';
 import Inventory from './pages/Inventory';
 import Finance from './pages/Finance';
+import Compliance from './pages/Compliance';
 import AIWorkspace from './pages/AIWorkspace';
 import PurchaseOrders from './pages/PurchaseOrders';
 import Approvals from './pages/Approvals';
@@ -27,6 +28,7 @@ export default function App() {
             <Route path="/quotations" element={<Quotations />} />
             <Route path="/inventory" element={<Inventory />} />
             <Route path="/finance" element={<Finance />} />
+            <Route path="/compliance" element={<Compliance />} />
             <Route path="/ai-workspace" element={<AIWorkspace />} />
             <Route path="/purchase-orders" element={<PurchaseOrders />} />
             <Route path="/approvals" element={<Approvals />} />

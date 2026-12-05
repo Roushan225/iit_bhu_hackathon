@@ -38,3 +38,26 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(100, 139, 184, 0.65);
 }
+
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+  body * {
+    visibility: hidden;
+  }
+  #po-print-sheet,
+  #po-print-sheet * {
+    visibility: visible;
+  }
+  #po-print-sheet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+}
