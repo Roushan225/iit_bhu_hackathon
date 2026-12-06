@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Award, Bot, CheckCircle2, History } from 'lucide-react';
+import { AlertTriangle, Award, Bot, CheckCircle2, History, MessageSquareText } from 'lucide-react';
 import { useProcurement } from '../context/ProcurementContext';
 import { DEMO_AGENTS } from '../data/agentData';
 import { DEMO_AGENT_ACTIVITIES } from '../data/activityData';
@@ -19,6 +19,7 @@ import AgentActivityPanel from '../components/ai-workspace/AgentActivityPanel';
 import RecommendationPanel from '../components/ai-workspace/RecommendationPanel';
 import WorkflowAlerts from '../components/ai-workspace/WorkflowAlerts';
 import WorkflowHistoryTable from '../components/ai-workspace/WorkflowHistoryTable';
+import RagChatPanel from '../components/ai-workspace/RagChatPanel';
 
 export default function AIWorkspace() {
   const { purchaseRequests: liveRequests } = useProcurement();
@@ -30,7 +31,7 @@ export default function AIWorkspace() {
   const [alerts, setAlerts] = useState(DEMO_WORKFLOW_ALERTS);
   const [recommendationsMap, setRecommendationsMap] = useState(DEMO_RECOMMENDATIONS);
 
-  const [activeTab, setActiveTab] = useState('orchestration'); // 'orchestration' | 'recommendation' | 'alerts_history'
+  const [activeTab, setActiveTab] = useState('orchestration'); // workspace section
   const [selectedAgentId, setSelectedAgentId] = useState(null);
   const [showStartModal, setShowStartModal] = useState(false);
   const [simulating, setSimulating] = useState(false);
@@ -349,6 +350,19 @@ export default function AIWorkspace() {
 
         <button
           type="button"
+          onClick={() => setActiveTab('knowledge_chat')}
+          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+            activeTab === 'knowledge_chat'
+              ? 'border border-[#CFE2FA] bg-gradient-to-r from-[#EBF4FF] to-[#E6F8F5] text-[#13294B]'
+              : 'text-slate-500 hover:text-[#13294B]'
+          }`}
+        >
+          <MessageSquareText className="h-3.5 w-3.5 text-[#0D9488]" />
+          Knowledge Chat
+        </button>
+
+        <button
+          type="button"
           onClick={() => setActiveTab('recommendation')}
           className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
             activeTab === 'recommendation'
@@ -450,6 +464,9 @@ export default function AIWorkspace() {
           />
         </div>
       )}
+
+      {/* Tab 4: Document-grounded RAG chat and upload */}
+      {activeTab === 'knowledge_chat' && <RagChatPanel />}
 
       {/* Agent Details Modal */}
       <AgentDetailsPanel

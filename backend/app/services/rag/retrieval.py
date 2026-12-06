@@ -1,0 +1,38 @@
+from __future__ import annotations
+
+import asyncio
+from time import perf_counter
+from typing import Any
+
+from app.core.config import Settings
+from app.services.rag.embeddings import generate_query_embedding_async
+from app.services.rag.repository import search_chunks
+
+
+async def retrieve_chunks(
+    question: str, *, top_k: int, settings: Settings
+) -> dict[str, Any]:
+    """Embed a question and return its nearest stored chunks with stage timings."""
+    total_started = perf_counter()
+
+    embedding_started = perf_counter()
+    query_embedding = await generate_query_embedding_async(question, settings)
+    embedding_ms = (perf_counter() - embedding_started) * 1000
+
+    search_started = perf_counter()
+    matches = await asyncio.to_thread(
+        search_chunks,
+        query_embedding,
+        top_k=top_k,
+        min_similarity=settings.rag_retrieval_min_similarity,
+    )
+    search_ms = (perf_counter() - search_started) * 1000
+
+    return {
+        "results": matches,
+        "timings": {
+            "embedding_generation_ms": round(embedding_ms, 2),
+            "database_search_ms": round(search_ms, 2),
+            "total_retrieval_ms": round((perf_counter() - total_started) * 1000, 2),
+        },
+    }
