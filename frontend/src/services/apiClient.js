@@ -10,7 +10,13 @@ export async function apiRequest(path, options = {}) {
   }
 
   if (!response.ok) {
-    const error = new Error(payload?.message || `Request failed with status ${response.status}`);
+    const detail = payload?.detail;
+    const detailMessage = Array.isArray(detail)
+      ? detail.map((item) => item?.msg).filter(Boolean).join('; ')
+      : detail;
+    const error = new Error(
+      payload?.message || detailMessage || `Request failed with status ${response.status}`
+    );
     error.status = response.status;
     error.fieldErrors = payload?.errors || [];
     throw error;
