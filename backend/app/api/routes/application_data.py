@@ -277,7 +277,10 @@ def list_requests(status_filter: str | None = Query(default=None, alias="status"
 
 @router.get("/api/requests/{request_id}")
 def get_request(request_id: str) -> dict:
-    rows = _fetch_payloads("SELECT payload FROM public.purchase_requests WHERE request_id=:id", {"id": request_id})
+    rows = _fetch_payloads(
+        "SELECT payload FROM public.purchase_requests WHERE request_id=:id OR id::text=:id LIMIT 1",
+        {"id": request_id},
+    )
     if not rows:
         raise HTTPException(status_code=404, detail="Purchase request not found")
     return {"data": rows[0]}
