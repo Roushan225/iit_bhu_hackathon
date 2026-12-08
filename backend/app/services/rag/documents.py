@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import re
+import shutil
 import zipfile
 from dataclasses import dataclass
 from typing import Literal
@@ -60,17 +61,48 @@ def _clean_text(value: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
 
+def _extract_pdf_pages(data: bytes) -> tuple[list[ExtractedPage], int]:
+    from pypdf import PdfReader
+
+    reader = PdfReader(io.BytesIO(data))
+    page_texts = [_clean_text(page.extract_text() or "") for page in reader.pages]
+
+    # Use OCR only for pages with no meaningful text so ordinary PDFs keep the
+    # faster, higher-quality native text extraction path.
+    pages_needing_ocr = [index for index, text in enumerate(page_texts) if len(text) < 30]
+    if pages_needing_ocr:
+        if not shutil.which("tesseract"):
+            raise DocumentDependencyError(
+                "Scanned PDF pages need OCR, but Tesseract is not installed or is not on PATH. "
+                "Install it with `brew install tesseract` on macOS."
+            )
+        try:
+            import pymupdf
+        except ImportError as exc:
+            raise DocumentDependencyError(
+                "Scanned PDF pages need OCR, but PyMuPDF is not installed. "
+                "Install backend dependencies with `uv pip install -r requirements.txt`."
+            ) from exc
+
+        try:
+            pdf = pymupdf.open(stream=data, filetype="pdf")
+            for index in pages_needing_ocr:
+                page = pdf[index]
+                textpage = page.get_textpage_ocr(language="eng", dpi=200, full=True)
+                page_texts[index] = _clean_text(page.get_text("text", textpage=textpage))
+        except Exception as exc:
+            raise DocumentDependencyError(
+                "OCR could not run. Check that Tesseract and its English language data are installed."
+            ) from exc
+
+    pages = [ExtractedPage(index, text) for index, text in enumerate(page_texts, start=1)]
+    return pages, len(reader.pages)
+
+
 def extract_document(document_type: DocumentType, data: bytes) -> tuple[list[ExtractedPage], int | None]:
     try:
         if document_type == "pdf":
-            from pypdf import PdfReader
-
-            reader = PdfReader(io.BytesIO(data))
-            pages = [
-                ExtractedPage(index, _clean_text(page.extract_text() or ""))
-                for index, page in enumerate(reader.pages, start=1)
-            ]
-            page_count: int | None = len(reader.pages)
+            pages, page_count = _extract_pdf_pages(data)
         elif document_type == "docx":
             from docx import Document as OpenDocument
             from docx.oxml.ns import qn

@@ -3,7 +3,7 @@
 CREATE TABLE IF NOT EXISTS public.rag_documents (
     id UUID PRIMARY KEY,
     filename VARCHAR(255) NOT NULL,
-    content_sha256 CHAR(64) NOT NULL UNIQUE,
+    content_sha256 CHAR(64) NOT NULL,
     content_type VARCHAR(127) NOT NULL,
     file_size_bytes BIGINT NOT NULL CHECK (file_size_bytes > 0),
     page_count INTEGER NULL CHECK (page_count IS NULL OR page_count >= 0),
@@ -11,7 +11,9 @@ CREATE TABLE IF NOT EXISTS public.rag_documents (
     embedding_dimensions INTEGER NOT NULL CHECK (embedding_dimensions = 768),
     chunk_count INTEGER NOT NULL CHECK (chunk_count > 0),
     status VARCHAR(32) NOT NULL CHECK (status = 'ingested'),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT uq_rag_documents_content_model_dimensions
+        UNIQUE (content_sha256, embedding_model, embedding_dimensions)
 );
 
 CREATE TABLE IF NOT EXISTS public.rag_chunks (
@@ -27,3 +29,6 @@ CREATE TABLE IF NOT EXISTS public.rag_chunks (
 
 CREATE INDEX IF NOT EXISTS ix_rag_chunks_document_id
     ON public.rag_chunks (document_id);
+
+CREATE INDEX IF NOT EXISTS ix_rag_chunks_embedding_hnsw
+    ON public.rag_chunks USING hnsw (embedding extensions.vector_cosine_ops);

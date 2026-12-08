@@ -18,15 +18,23 @@ class RetrievalDatabaseError(RuntimeError):
     """A safe wrapper for retrieval database failures."""
 
 
-def find_document_by_hash(content_sha256: str) -> dict[str, Any] | None:
+def find_document_by_hash(
+    content_sha256: str, embedding_model: str, embedding_dimensions: int
+) -> dict[str, Any] | None:
     try:
         with get_engine().connect() as connection:
             row = connection.execute(
                 text(
                     "SELECT id::text AS id, filename, chunk_count "
-                    "FROM public.rag_documents WHERE content_sha256 = :digest"
+                    "FROM public.rag_documents "
+                    "WHERE content_sha256 = :digest AND embedding_model = :model "
+                    "AND embedding_dimensions = :dimensions"
                 ),
-                {"digest": content_sha256},
+                {
+                    "digest": content_sha256,
+                    "model": embedding_model,
+                    "dimensions": embedding_dimensions,
+                },
             ).mappings().first()
             return dict(row) if row else None
     except (SQLAlchemyError, RuntimeError, ValueError) as exc:

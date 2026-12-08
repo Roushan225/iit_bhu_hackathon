@@ -5,15 +5,17 @@ ProcurePilot is a procurement workflow prototype for managing purchase requests,
 ## Current status
 
 - The frontend is the main working application and uses local/demo data for most screens.
-- The backend currently exposes `GET /health`; procurement and agent API routes are not implemented yet.
-- Frontend service modules contain API calls, but those calls are not yet backed by matching backend routes. The demo UI does not require the backend to run.
-- PostgreSQL with pgvector is the selected database stack. A local database service is scaffolded, but the backend does not connect to it yet.
+- The backend includes RAG upload, retrieval, grounded-answer, and health routes under `/api/rag`.
+- The AI Workspace includes a document upload and knowledge-chat panel connected to those routes.
+- RAG uses Gemini for embeddings and answer generation, and PostgreSQL with pgvector for storage and nearest-neighbor search.
+- RAG routes require a shared demo access token. This is a lightweight demo gate, not per-user authentication.
 - Agent orchestration, guardrails, evaluations, and synthetic fixtures are planned structure; they are not implemented yet.
 
 ## Requirements
 
 - Node.js 18 or newer and npm
-- Python 3.11 or newer
+- `uv` for Python and dependency management
+- Tesseract OCR for scanned PDFs (`brew install tesseract` on macOS)
 - Docker Desktop only if using the optional local database instead of the shared cloud database
 
 ## Run the frontend
@@ -34,21 +36,28 @@ Open a second terminal at the repository root:
 
 ```bash
 cd backend
-python3 -m venv .venv
+cp .env.example .env
+uv python install 3.12
+uv venv --clear --python 3.12 .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
+uv pip install -r requirements.txt
+uv run --active uvicorn app.main:app --reload --port 8000
 ```
 
-On Windows PowerShell, activate the environment with:
+PDF ingestion extracts embedded text first and uses PyMuPDF + Tesseract OCR on pages with little or no embedded text. The OCR fallback currently uses English (`eng`). On macOS, install Tesseract with `brew install tesseract`; on a deployment host, install Tesseract and its English language data in the backend runtime. The RAG health endpoint reports upload dependencies as unavailable if Tesseract is missing.
 
-```powershell
-.venv\Scripts\Activate.ps1
+Set `DATABASE_URL`, `GEMINI_API_KEY`, and `RAG_API_TOKEN` in `backend/.env` before using RAG. Generate a demo token on macOS with:
+
+```bash
+python3 -c 'import secrets; print(secrets.token_urlsafe(32))'
 ```
 
-Check the scaffold with:
+Enter that token in the AI Workspace's **Demo access key** field. It stays in the browser tab's session storage and is sent as a bearer token to the backend.
+
+Check the backend with:
 
 - Health endpoint: <http://localhost:8000/health>
+- RAG readiness: <http://localhost:8000/api/rag/health> (requires the demo token)
 - Interactive API docs: <http://localhost:8000/docs>
 
 To stop either development server, press `Ctrl+C` in its terminal. To leave the Python environment, run `deactivate`.
@@ -60,9 +69,10 @@ For team development and the presentation deployment, use one managed PostgreSQL
 1. Create one Supabase project for the team.
 2. In the Supabase Dashboard, enable the `vector` extension under **Database → Extensions**.
 3. Open **Connect** in the project dashboard and copy a PostgreSQL connection string. Choose the connection mode recommended for your backend host; use the session pooler if that host requires IPv4 and the direct connection is unreachable.
-4. Put the connection string in `DATABASE_URL` in `backend/.env` for local backend development, and in the backend host's secret/environment settings for deployment.
+4. Apply `backend/app/db/migrations/001_rag_ingestion.sql` in Supabase's SQL Editor, then apply `002_rag_model_aware_dedup.sql`. These create the RAG tables, model-aware document uniqueness, and HNSW vector index.
+5. Set `DATABASE_URL`, `GEMINI_API_KEY`, and a strong `RAG_API_TOKEN` in `backend/.env` for local development and in the backend host's secret settings for deployment.
 
-Keep `DATABASE_URL` on the backend only. Do not put it in frontend variables or commit it to Git. Everyone then uses the same cloud database; changes are shared with the team. The current FastAPI app does not connect to it yet.
+Keep these values out of the frontend and Git. Everyone then uses the same cloud database; changes are shared with the team. The browser sends only the demo token to the API, never the database or Gemini credentials.
 
 Supabase supports pgvector as a PostgreSQL extension, and its dashboard provides the database connection string. See [Supabase's pgvector guide](https://supabase.com/docs/guides/ai/vector-columns) and [connection guide](https://supabase.com/docs/guides/database/connecting-to-postgres).
 
@@ -105,16 +115,16 @@ iit_bhu_hackathon/
 ├── backend/
 │   ├── app/
 │   │   ├── agents/            # Planned procurement agents
-│   │   ├── api/               # Planned HTTP routes
-│   │   ├── core/              # Planned settings and shared configuration
-│   │   ├── db/                # pgvector initialization; app access is pending
+│   │   ├── api/               # RAG routes and demo-token gate
+│   │   ├── core/              # Settings and shared configuration
+│   │   ├── db/                # PostgreSQL access and RAG migrations
 │   │   ├── guardrails/        # Planned policy checks and approval gates
 │   │   ├── schemas/           # Planned request/response models
-│   │   ├── services/          # Planned procurement business logic
+│   │   ├── services/          # RAG ingestion, retrieval, and generation
 │   │   ├── tools/             # Planned agent tools
-│   │   └── main.py            # FastAPI app and health endpoint
+│   │   └── main.py            # FastAPI app and health endpoints
 │   ├── tests/
-│   ├── .env.example           # Configuration template; not loaded yet
+│   ├── .env.example           # Local configuration template
 │   └── requirements.txt
 ├── docs/                      # Project and architecture notes
 ├── evals/                     # Planned agent evaluations
@@ -125,13 +135,14 @@ iit_bhu_hackathon/
 
 ## Configuration and API wiring
 
-The frontend API client uses `VITE_API_BASE_URL` when set; otherwise it uses `/api`. Vite currently proxies `/api` to `http://localhost:5000`. The FastAPI scaffold runs on port `8000` and currently has no `/api` routes, so the service wrappers will not work end to end yet. Continue using the existing demo data until the matching backend routes and proxy configuration are added.
+The frontend API client uses `VITE_API_BASE_URL` when set; otherwise it uses `/api`. Vite proxies `/api/rag` to FastAPI on port `8000`; other `/api` calls still proxy to port `5000`.
 
-`backend/.env.example` provides local PostgreSQL settings for Docker Compose. For cloud development, replace `DATABASE_URL` in your untracked `backend/.env` with the team's managed database connection string. The current API does not yet load this URL or connect to the database. Do not put real credentials in source control; local `.env` files are ignored by Git.
+`backend/.env.example` provides local PostgreSQL settings for Docker Compose and placeholders for the Gemini key and demo token. For cloud development, set `DATABASE_URL` in your untracked `backend/.env` to the team's managed database connection string. Do not put real credentials in source control; local `.env` files are ignored by Git.
 
 ## Development notes
 
 - Keep sample procurement records synthetic; do not commit real vendor or financial data to `fixtures/`.
 - Require policy checks and a human approval step before an agent can make a consequential purchasing decision.
-- Add tests alongside backend routes and agent workflows as those features are implemented.
+- Run backend unit tests from `backend/` with `uv run --active python -m unittest discover -s tests`.
+- The shared demo token is an access gate, not production user authentication.
 

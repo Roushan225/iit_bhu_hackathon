@@ -3,9 +3,11 @@ from __future__ import annotations
 import asyncio
 import importlib.util
 import logging
+import shutil
 
-from fastapi import APIRouter, File, HTTPException, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
 
+from app.api.auth import require_rag_access
 from app.core.config import Settings, get_settings
 from app.schemas.rag import (
     DependencyHealth,
@@ -33,6 +35,7 @@ router = APIRouter(prefix="/api/rag", tags=["rag-ingestion"])
 
 @router.post(
     "/ingest",
+    dependencies=[Depends(require_rag_access)],
     response_model=IngestResponse,
     status_code=status.HTTP_201_CREATED,
     responses={
@@ -74,12 +77,17 @@ async def ingest_document(response: Response, file: UploadFile = File(...)) -> I
         await file.close()
 
 
-@router.get("/health", response_model=RagHealthResponse)
+@router.get(
+    "/health",
+    response_model=RagHealthResponse,
+    dependencies=[Depends(require_rag_access)],
+)
 async def rag_health() -> RagHealthResponse:
     settings = get_settings()
     upload_available = all(
-        importlib.util.find_spec(module) is not None for module in ("multipart", "pypdf", "docx")
-    )
+        importlib.util.find_spec(module) is not None
+        for module in ("multipart", "pypdf", "pymupdf", "docx")
+    ) and shutil.which("tesseract") is not None
     embedding_configured = bool(settings.gemini_api_key and settings.gemini_api_key.get_secret_value())
     database_configured = bool(settings.database_url)
 
@@ -108,7 +116,11 @@ async def rag_health() -> RagHealthResponse:
     )
 
 
-@router.post("/retrieve", response_model=RetrievalResponse)
+@router.post(
+    "/retrieve",
+    response_model=RetrievalResponse,
+    dependencies=[Depends(require_rag_access)],
+)
 async def retrieve_documents(request: RetrievalRequest) -> RetrievalResponse:
     """Find relevant stored chunks; this endpoint does not generate answers."""
     settings = get_settings()
@@ -139,7 +151,11 @@ async def retrieve_documents(request: RetrievalRequest) -> RetrievalResponse:
         ) from exc
 
 
-@router.post("/generate", response_model=GenerationResponse)
+@router.post(
+    "/generate",
+    response_model=GenerationResponse,
+    dependencies=[Depends(require_rag_access)],
+)
 async def generate_rag_answer(request: GenerationRequest) -> GenerationResponse:
     """Generate a grounded answer from retrieved context, without tools or actions."""
     settings = get_settings()
