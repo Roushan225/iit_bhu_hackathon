@@ -1,6 +1,6 @@
 # ProcurePilot
 
-ProcurePilot is a procurement workflow prototype for managing purchase requests, vendors, quotations, inventory, approvals, finance, and compliance. The repository currently contains a React + Vite frontend and an initial FastAPI backend scaffold.
+ProcurePilot is a procurement workflow prototype for managing purchase requests, vendors, quotations, inventory, approvals, finance, and compliance. The repository contains a React + Vite frontend and a FastAPI backend with RAG and a first deterministic agent.
 
 ## Current status
 
@@ -9,7 +9,7 @@ ProcurePilot is a procurement workflow prototype for managing purchase requests,
 - The AI Workspace includes a document upload and knowledge-chat panel connected to those routes.
 - RAG uses Gemini for embeddings and answer generation, and PostgreSQL with pgvector for storage and nearest-neighbor search.
 - RAG routes require a shared demo access token. This is a lightweight demo gate, not per-user authentication.
-- Agent orchestration, guardrails, evaluations, and synthetic fixtures are planned structure; they are not implemented yet.
+- The Finance Agent has a deterministic quote and budget evaluation endpoint. Vendor Research, Compliance, and multi-agent orchestration are still planned.
 
 ## Requirements
 
@@ -58,9 +58,49 @@ Check the backend with:
 
 - Health endpoint: <http://localhost:8000/health>
 - RAG readiness: <http://localhost:8000/api/rag/health> (requires the demo token)
+- Finance Agent: `POST http://localhost:8000/api/agents/finance/evaluate` (requires the same bearer token)
 - Interactive API docs: <http://localhost:8000/docs>
 
 To stop either development server, press `Ctrl+C` in its terminal. To leave the Python environment, run `deactivate`.
+
+## Finance Agent
+
+The Finance Agent uses plain Python tools for arithmetic and returns a structured report. It calculates quote totals, checks stated totals and line-item math, compares quotes and payment terms, calculates the gap to the next-lowest quote, and checks a supplied budget snapshot. It does not approve purchases or invent missing budget data.
+
+Send `purchase_request_id`, `quotes`, and optionally a `budget` snapshot to `/api/agents/finance/evaluate`. For example:
+
+```json
+{
+  "purchase_request_id": "PR-DEMO-001",
+  "budget": {
+    "currency": "USD",
+    "allocated_amount": "50000.00",
+    "committed_amount": "12000.00"
+  },
+  "quotes": [
+    {
+      "vendor_name": "Example Supplier",
+      "currency": "USD",
+      "line_items": [
+        {
+          "description": "Workstation",
+          "quantity": 2,
+          "unit_price": "1500.00",
+          "stated_line_total": "3000.00"
+        }
+      ],
+      "tax_amount": "240.00",
+      "shipping_amount": "50.00",
+      "discount_amount": "0.00",
+      "stated_total": "3290.00",
+      "payment_terms": "Net 30"
+    }
+  ],
+  "policy_question": "What approvals are required for purchases over the department budget?"
+}
+```
+
+The budget snapshot must be supplied by the caller until an authoritative budget data source is connected. `policy_question` is optional; when present, matching passages are retrieved from the shared RAG index and returned with document and page references. Verify those sources before treating a passage as an active policy.
 
 ## Shared cloud database for the team
 
@@ -114,14 +154,14 @@ iit_bhu_hackathon/
 │       └── utils/
 ├── backend/
 │   ├── app/
-│   │   ├── agents/            # Planned procurement agents
+│   │   ├── agents/            # Finance Agent orchestration
 │   │   ├── api/               # RAG routes and demo-token gate
 │   │   ├── core/              # Settings and shared configuration
 │   │   ├── db/                # PostgreSQL access and RAG migrations
 │   │   ├── guardrails/        # Planned policy checks and approval gates
 │   │   ├── schemas/           # Planned request/response models
 │   │   ├── services/          # RAG ingestion, retrieval, and generation
-│   │   ├── tools/             # Planned agent tools
+│   │   ├── tools/             # Deterministic finance tools
 │   │   └── main.py            # FastAPI app and health endpoints
 │   ├── tests/
 │   ├── .env.example           # Local configuration template
