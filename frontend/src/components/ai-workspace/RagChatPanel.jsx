@@ -14,7 +14,12 @@ import {
   UserRound,
   X,
 } from 'lucide-react';
-import { generateRagAnswer, ingestRagDocument } from '../../services/ragApi';
+import {
+  generateRagAnswer,
+  getRagAccessToken,
+  ingestRagDocument,
+  saveRagAccessToken,
+} from '../../services/ragApi';
 
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = ['.pdf', '.docx', '.txt'];
@@ -123,6 +128,7 @@ export default function RagChatPanel() {
   const [uploadMessage, setUploadMessage] = useState(null);
   const [uploadError, setUploadError] = useState('');
   const [isUploading, setIsUploading] = useState(false);
+  const [accessToken, setAccessToken] = useState(() => getRagAccessToken());
   const sendInProgressRef = useRef(false);
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -327,6 +333,28 @@ export default function RagChatPanel() {
       </section>
 
       <aside className="space-y-4">
+        <section className="rounded-2xl border border-[#DCE7F5] bg-white/85 p-4 shadow-2xs">
+          <label htmlFor="rag-access-token" className="text-xs font-semibold text-[#13294B]">
+            Demo access key
+          </label>
+          <input
+            id="rag-access-token"
+            type="password"
+            autoComplete="current-password"
+            value={accessToken}
+            onChange={(event) => {
+              const nextToken = event.target.value;
+              setAccessToken(nextToken);
+              saveRagAccessToken(nextToken);
+            }}
+            placeholder="Enter the key from the project team"
+            className="mt-2 w-full rounded-lg border border-[#D7E3F2] bg-[#FBFDFF] px-3 py-2 text-xs text-[#13294B] outline-none focus:border-[#8DB8EA] focus:ring-2 focus:ring-[#DBEAFE]"
+          />
+          <p className="mt-2 text-[10px] leading-relaxed text-slate-500">
+            Kept for this browser tab and sent only to the RAG API.
+          </p>
+        </section>
+
         <section className="rounded-[20px] border border-[#CFE2FA] bg-gradient-to-br from-[#EAF3FF] via-[#F7FAFF] to-[#E6F8F5] p-5 shadow-[0_8px_30px_rgba(59,130,246,0.06)]">
           <div className="flex items-start gap-3">
             <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-white text-[#2563EB] shadow-2xs">

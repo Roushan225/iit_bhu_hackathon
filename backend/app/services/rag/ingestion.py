@@ -39,7 +39,12 @@ async def ingest_upload(filename: str | None, data: bytes, settings: Settings) -
         raise UploadValidationError(str(exc)) from exc
 
     digest = hashlib.sha256(data).hexdigest()
-    existing = await asyncio.to_thread(find_document_by_hash, digest)
+    existing = await asyncio.to_thread(
+        find_document_by_hash,
+        digest,
+        settings.rag_embedding_model,
+        RAG_EMBEDDING_DIMENSIONS,
+    )
     if existing:
         return {
             "document_id": existing["id"],
@@ -78,7 +83,12 @@ async def ingest_upload(filename: str | None, data: bytes, settings: Settings) -
         )
     except Exception:
         # The unique digest constraint also protects concurrent identical uploads.
-        existing = await asyncio.to_thread(find_document_by_hash, digest)
+        existing = await asyncio.to_thread(
+            find_document_by_hash,
+            digest,
+            settings.rag_embedding_model,
+            RAG_EMBEDDING_DIMENSIONS,
+        )
         if existing:
             return {
                 "document_id": existing["id"],
