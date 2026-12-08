@@ -2,13 +2,19 @@ from fastapi import FastAPI, HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.api.routes.compliance import router as compliance_router
 from app.api.routes.finance import router as finance_router
+from app.api.routes.procurement import router as procurement_router
 from app.api.routes.rag import router as rag_router
+from app.api.routes.vendor_research import router as vendor_research_router
 from app.db.session import get_engine
 
 app = FastAPI(title="ProcurePilot API", version="0.1.0")
 app.include_router(rag_router)
 app.include_router(finance_router)
+app.include_router(compliance_router)
+app.include_router(vendor_research_router)
+app.include_router(procurement_router)
 
 
 @app.get("/health", tags=["system"])
