@@ -154,7 +154,7 @@ export default function VendorFormModal({ isOpen, onClose, initialVendor = null,
       subtitle={
         isEditing
           ? 'Update supplier contact, commercial terms, and compliance details'
-          : 'Onboard a supplier to MongoDB. Reliability scores are computed later from actual order history.'
+          : 'Register a supplier in Supabase. Reliability scores should be based on verified order history.'
       }
       maxWidth="max-w-2xl"
     >

@@ -96,7 +96,7 @@ export default function Dashboard() {
               Welcome back, {user.name.split(' ')[0]}
             </h2>
             <p className="text-sm leading-relaxed text-slate-600">
-              Purchase Requests are synced live with MongoDB.{' '}
+              Purchase Requests are synced live with Supabase Postgres.{' '}
               <span className="font-semibold text-[#13294B]">{purchaseRequests.length} request(s)</span> recorded and{' '}
               <span className="font-semibold text-[#0F766E]">{pendingRequestsCount} awaiting review</span>.
             </p>
@@ -125,11 +125,11 @@ export default function Dashboard() {
       {/* KPI Cards */}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          title="6-Month Procurement Spend"
+          title="Sample 6-Month Procurement Spend"
           value={formatCurrency(totalSpendYTD)}
           change="-12.4% vs cap"
           trend="up"
-          subtitle="Within Q4 budget"
+          subtitle="Illustrative numbers, not database records"
           icon={DollarSign}
           accent="sky"
         />
@@ -138,12 +138,12 @@ export default function Dashboard() {
           value={requestsLoading ? '...' : purchaseRequests.length}
           change={`${pendingRequestsCount} pending/review`}
           trend="neutral"
-          subtitle="Live MongoDB records"
+          subtitle="Live Supabase records"
           icon={Bot}
           accent="navy"
         />
         <StatCard
-          title="Pending Approvals"
+          title="Sample Pending Approvals"
           value={pendingPOs.length}
           change={pendingPOs.length > 0 ? 'Needs review' : 'All clear'}
           trend={pendingPOs.length > 0 ? 'down' : 'up'}
@@ -152,7 +152,7 @@ export default function Dashboard() {
           accent="amber"
         />
         <StatCard
-          title="AI Savings & Recovery"
+          title="Sample AI Savings & Recovery"
           value={formatCurrency(totalSavingsYTD)}
           change="+18.6% efficiency"
           trend="up"
@@ -167,7 +167,7 @@ export default function Dashboard() {
         <Card className="lg:col-span-2">
           <CardHeader
             title="Spending Overview"
-            subtitle="Monthly allocated budget vs. actual spend and AI-negotiated savings"
+            subtitle="Illustrative monthly values; not calculated from saved procurement records"
             action={
               <Link
                 to="/analytics"
@@ -237,7 +237,7 @@ export default function Dashboard() {
         <Card className="xl:col-span-2">
           <CardHeader
             title="Recent Purchase Requests"
-            subtitle="Live requisitions fetched from MongoDB — click any row to inspect or update status"
+            subtitle="Live requisitions fetched from Supabase — click a row to inspect or update its status"
             action={
               <Link
                 to="/requests"
@@ -255,7 +255,7 @@ export default function Dashboard() {
             error={requestsError}
             onRetry={() => loadPurchaseRequests()}
             emptyTitle="No purchase requests yet"
-            emptyDescription="Create your first purchase request to see it stored in MongoDB and listed here."
+            emptyDescription="Create your first purchase request to save it in Supabase and list it here."
             onRowClick={(row) => setSelectedRequestId(row._id)}
           />
         </Card>

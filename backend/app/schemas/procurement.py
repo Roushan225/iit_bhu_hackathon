@@ -156,6 +156,7 @@ class ProcurementEvaluationRequest(BaseModel):
 
 
 class ProcurementEvaluationResponse(BaseModel):
+    workflow_run_id: str | None = None
     purchase_request_id: str
     request_details: PurchaseRequestDetails | None
     intake_status: Literal["ready", "clarification_required"]

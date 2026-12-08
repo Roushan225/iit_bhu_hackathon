@@ -1,25 +1,20 @@
 import { useMemo, useState } from 'react';
 import { CheckCircle2, FileUp, GitCompare, LayoutDashboard, RefreshCw } from 'lucide-react';
 import { useProcurement } from '../context/ProcurementContext';
-import {
-  DEMO_QUOTATIONS,
-  DEMO_QUOTATION_ACTIVITY,
-  DEMO_QUOTATION_REQUESTS,
-  DEMO_QUOTATION_VENDORS,
-} from '../data/quotationMockData';
 import { analyzeQuotationAnomalies, enrichQuotationsWithAnalysis } from '../services/quotationService';
+import { updateQuoteStatus as apiUpdateQuoteStatus } from '../services/quoteApi';
 import QuotationStatsOverview from '../components/quotations/QuotationStatsOverview';
 import QuotationDirectoryTable from '../components/quotations/QuotationDirectoryTable';
 import QuotationUploadModal from '../components/quotations/QuotationUploadModal';
 import QuotationDetailModal from '../components/quotations/QuotationDetailModal';
 import QuotationComparisonView from '../components/quotations/QuotationComparisonView';
 import { LoadingSkeleton } from '../components/common/StateFeedback';
+import { ErrorBanner } from '../components/common/StateFeedback';
 
 export default function Quotations() {
-  const { vendors: liveVendors, purchaseRequests: liveRequests } = useProcurement();
+  const { vendors: liveVendors, purchaseRequests: liveRequests, quotations: rawQuotations, quotationsError, addQuotation, loadQuotations, loadVendors, loadPurchaseRequests } = useProcurement();
 
-  const [rawQuotations, setRawQuotations] = useState(DEMO_QUOTATIONS);
-  const [recentActivity, setRecentActivity] = useState(DEMO_QUOTATION_ACTIVITY);
+  const [recentActivity, setRecentActivity] = useState([]);
   const [activeTab, setActiveTab] = useState('directory'); // 'directory' | 'compare'
   const [loadingDemo, setLoadingDemo] = useState(false);
 
@@ -41,7 +36,6 @@ export default function Quotations() {
     setTimeout(() => setNotification(''), 4500);
   };
 
-  // Merge live MongoDB vendors/requests (if present) with demo records for dropdowns
   const availableVendors = useMemo(() => {
     const liveMapped = liveVendors.map((v) => ({
       id: v.vendorId || v._id,
@@ -51,11 +45,7 @@ export default function Quotations() {
       reliabilityScore: v.reliabilityScore ?? null,
       isLive: true,
     }));
-    const existingNames = new Set(liveMapped.map((v) => v.companyName.toLowerCase()));
-    const demoFallback = DEMO_QUOTATION_VENDORS.filter(
-      (dv) => !existingNames.has(dv.companyName.toLowerCase())
-    );
-    return [...liveMapped, ...demoFallback];
+    return liveMapped;
   }, [liveVendors]);
 
   const availableRequests = useMemo(() => {
@@ -66,9 +56,7 @@ export default function Quotations() {
       quantity: r.quantity,
       isLive: true,
     }));
-    const existingIds = new Set(liveMapped.map((r) => r.id));
-    const demoFallback = DEMO_QUOTATION_REQUESTS.filter((dr) => !existingIds.has(dr.id));
-    return [...liveMapped, ...demoFallback];
+    return liveMapped;
   }, [liveRequests]);
 
   const enrichedQuotations = useMemo(() => enrichQuotationsWithAnalysis(rawQuotations), [rawQuotations]);
@@ -111,28 +99,25 @@ export default function Quotations() {
     });
   }, [enrichedQuotations, search, vendorFilter, requestFilter, statusFilter, sortBy]);
 
-  const handleUploadDemoQuotation = (quoteInput) => {
-    const newId = `QT-2026-${907 + rawQuotations.length}`;
-    const provisional = { id: newId, ...quoteInput };
+  const handleUploadDemoQuotation = async (quoteInput) => {
+    const provisional = { id: quoteInput.referenceNumber, ...quoteInput };
     const anomalies = analyzeQuotationAnomalies(provisional, rawQuotations);
     const initialStatus = anomalies.length > 0 ? 'Flagged' : 'Pending';
-
-    const created = {
-      ...provisional,
+    const created = await addQuotation({
+      ...quoteInput,
+      currency: 'USD',
       status: initialStatus,
-    };
-
-    setRawQuotations((prev) => [created, ...prev]);
+    });
     setRecentActivity((prev) => [
       {
         id: `QA-${Date.now()}`,
         quotationId: created.id,
-        action: initialStatus === 'Flagged' ? 'Flagged on Upload' : 'Uploaded Quotation (Demo)',
+        action: initialStatus === 'Flagged' ? 'Flagged on Upload' : 'Quotation saved',
         actor: created.vendorName,
         detail:
           anomalies.length > 0
             ? `Detected ${anomalies.length} discrepancy warning(s) for ${created.requestId}.`
-            : `Submitted ${created.fileName} for ${created.requestId}.`,
+        : `Saved ${created.fileName} for ${created.requestId} to the database.`,
         time: 'Just now',
         type: initialStatus,
       },
@@ -142,21 +127,21 @@ export default function Quotations() {
     showToast(
       anomalies.length > 0
         ? `Quotation ${created.id} added and flagged with ${anomalies.length} discrepancy warning(s).`
-        : `Demonstration quotation ${created.id} added for ${created.requestId}.`
+        : `Quotation ${created.id} saved for ${created.requestId}.`
     );
+    await loadQuotations();
   };
 
-  const handleUpdateQuotationStatus = (quotationId, nextStatus) => {
-    setRawQuotations((prev) =>
-      prev.map((q) => (q.id === quotationId ? { ...q, status: nextStatus } : q))
-    );
+  const handleUpdateQuotationStatus = async (quotationId, nextStatus) => {
+    await apiUpdateQuoteStatus(quotationId, nextStatus);
+    await loadQuotations();
     setRecentActivity((prev) => [
       {
         id: `QA-${Date.now()}`,
         quotationId,
         action: `Marked as ${nextStatus}`,
         actor: 'Procurement Reviewer',
-        detail: `Status changed to ${nextStatus} (local demo state).`,
+        detail: `Status changed to ${nextStatus} in the database.`,
         time: 'Just now',
         type: nextStatus,
       },
@@ -170,9 +155,16 @@ export default function Quotations() {
     setActiveTab('compare');
   };
 
-  const handleSimulateRefresh = () => {
+  const handleSimulateRefresh = async () => {
     setLoadingDemo(true);
-    setTimeout(() => setLoadingDemo(false), 450);
+    try {
+      await Promise.all([loadQuotations(), loadVendors(), loadPurchaseRequests()]);
+      showToast('Quotations refreshed from Supabase.');
+    } catch (error) {
+      showToast(error.message || 'Could not refresh quotations.');
+    } finally {
+      setLoadingDemo(false);
+    }
   };
 
   return (
@@ -185,7 +177,7 @@ export default function Quotations() {
               Quotation Management
             </h2>
             <span className="rounded-full border border-[#CFE2FA] bg-[#EBF4FF] px-3 py-0.5 text-[11px] font-semibold text-[#2563EB]">
-              Frontend Demo Data
+              Supabase Database
             </span>
           </div>
           <p className="mt-1 text-sm text-slate-500">
@@ -212,6 +204,8 @@ export default function Quotations() {
           </button>
         </div>
       </div>
+
+      {quotationsError && <ErrorBanner title="Quotations could not be loaded" message={quotationsError} onRetry={loadQuotations} />}
 
       {/* Success Toast */}
       {notification && (

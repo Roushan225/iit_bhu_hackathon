@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     database_url: str | None = Field(default=None, repr=False)
     gemini_api_key: SecretStr | None = Field(default=None, repr=False)
     rag_api_token: SecretStr | None = Field(default=None, repr=False)
+    cors_origins: str = Field(default="http://localhost:5173,http://127.0.0.1:5173")
     rag_embedding_model: str = Field(default="gemini-embedding-001", pattern=r"^[A-Za-z0-9._-]+$")
     rag_generation_model: str = Field(default="gemini-3.5-flash-lite", pattern=r"^[A-Za-z0-9._-]+$")
     rag_chunk_size: int = Field(default=1200, ge=100)

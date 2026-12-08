@@ -1,15 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Award, Bot, CheckCircle2, History, MessageSquareText } from 'lucide-react';
 import { useProcurement } from '../context/ProcurementContext';
 import { DEMO_AGENTS } from '../data/agentData';
-import { DEMO_AGENT_ACTIVITIES } from '../data/activityData';
-import { DEMO_RECOMMENDATIONS } from '../data/recommendationData';
-import {
-  DEMO_WORKFLOW_ALERTS,
-  DEMO_WORKFLOW_RUNS,
-  DEMO_WORKSPACE_REQUESTS,
-  WORKFLOW_STAGES_TEMPLATE,
-} from '../data/workflowData';
+import { WORKFLOW_STAGES_TEMPLATE } from '../data/workflowData';
 import AIOverviewStats from '../components/ai-workspace/AIOverviewStats';
 import AgentCard from '../components/ai-workspace/AgentCard';
 import AgentDetailsPanel from '../components/ai-workspace/AgentDetailsPanel';
@@ -20,16 +13,83 @@ import RecommendationPanel from '../components/ai-workspace/RecommendationPanel'
 import WorkflowAlerts from '../components/ai-workspace/WorkflowAlerts';
 import WorkflowHistoryTable from '../components/ai-workspace/WorkflowHistoryTable';
 import RagChatPanel from '../components/ai-workspace/RagChatPanel';
+import { evaluateSavedRequest, fetchWorkflowHistory } from '../services/procurementApi';
+
+function mapSavedWorkflow(response, workflowId = response.workflow_run_id, createdAt = new Date().toISOString()) {
+  const awaiting = response.workflow_status === 'awaiting_human_approval';
+  const status = awaiting
+    ? 'Awaiting Approval'
+    : response.workflow_status === 'approval_rejected'
+      ? 'Rejected'
+      : ['clarification_required', 'specialist_failure', 'awaiting_supplier_quotes'].includes(response.workflow_status)
+        || (response.workflow_status === 'specialists_complete' && !response.recommended_vendor)
+        ? 'Needs Attention'
+        : 'Completed';
+  const stages = WORKFLOW_STAGES_TEMPLATE.map((stage, index) => ({
+    ...stage,
+    status: index === 7 ? (awaiting ? 'Pending' : 'Completed') : ['clarification_required', 'specialist_failure', 'awaiting_supplier_quotes'].includes(response.workflow_status) && index > 0 ? 'Needs Attention' : 'Completed',
+    timestamp: index === 7 && awaiting ? 'Awaiting human review' : '',
+  }));
+  return {
+    workflowId,
+    requestId: response.purchase_request_id,
+    requestTitle: response.request_details?.item_description || response.purchase_request_id,
+    startedDate: String(createdAt).slice(0, 10),
+    agentsInvolved: [response.vendor_research, response.finance, response.compliance].filter(Boolean).length + 1,
+    status,
+    finalRecommendation: response.recommended_vendor || response.rationale || 'No supplier recommendation',
+    durationLabel: 'Saved to Supabase',
+    stages,
+  };
+}
+
+function mapRecommendation(response, workflowId) {
+  const selected = response.vendor_research?.quotes?.find((quote) => quote.vendor_name === response.recommended_vendor);
+  const financeFindings = [
+    ...(response.finance?.quotes || []).flatMap((quote) => quote.discrepancies.map((item) => `${quote.vendor_name}: ${item}`)),
+    ...(response.finance?.warnings || []),
+    response.finance?.budget ? `Budget status: ${response.finance.budget.status}. Remaining: ${response.finance.budget.remaining_amount} ${response.finance.budget.currency}.` : 'Budget result unavailable.',
+  ];
+  const complianceFindings = (response.compliance?.findings || []).map((finding) => `${finding.status.toUpperCase()}: ${finding.message}`);
+  const risks = [...(response.warnings || []), ...(response.agent_errors || []), ...(response.compliance?.warnings || []), ...(response.vendor_research?.warnings || [])];
+  const alternativeOptions = (response.vendor_research?.quotes || [])
+    .filter((quote) => quote.vendor_name !== response.recommended_vendor)
+    .map((quote) => ({
+      vendorName: quote.vendor_name,
+      quotedAmount: Number(quote.calculated_total),
+      deliveryEstimate: quote.delivery_days == null ? 'Not provided' : `${quote.delivery_days} days`,
+      status: 'Evaluated',
+      note: quote.findings.join(' ') || quote.quote_checks.join(' ') || 'No additional findings.',
+    }));
+  return {
+    workflowId,
+    requestId: response.purchase_request_id,
+    recommendedVendor: response.recommended_vendor || 'No vendor recommended',
+    quotedAmount: Number(selected?.calculated_total || 0),
+    budgetStatus: response.finance?.budget?.status || 'Not evaluated',
+    deliveryEstimate: selected?.delivery_days == null ? 'Not provided' : `${selected.delivery_days} days`,
+    vendorReliabilityScore: selected?.reliability_percent == null ? null : Number(selected.reliability_percent),
+    financeFindings: financeFindings.length ? financeFindings : ['Finance evaluation unavailable.'],
+    complianceFindings: complianceFindings.length ? complianceFindings : ['Compliance evaluation unavailable.'],
+    advantages: selected?.findings?.length ? selected.findings : selected?.quote_checks || [],
+    risks,
+    alternativeOptions,
+    explanation: response.rationale,
+    approvalStatus: response.approval?.status,
+    workflowStatus: response.workflow_status,
+    mockPurchaseOrder: response.mock_purchase_order,
+  };
+}
 
 export default function AIWorkspace() {
-  const { purchaseRequests: liveRequests } = useProcurement();
+  const { purchaseRequests: liveRequests, inventory, quotations: liveQuotes } = useProcurement();
 
   const [agents, setAgents] = useState(DEMO_AGENTS);
-  const [workflows, setWorkflows] = useState(DEMO_WORKFLOW_RUNS);
-  const [activeWorkflowId, setActiveWorkflowId] = useState(DEMO_WORKFLOW_RUNS[0].workflowId);
-  const [activities, setActivities] = useState(DEMO_AGENT_ACTIVITIES);
-  const [alerts, setAlerts] = useState(DEMO_WORKFLOW_ALERTS);
-  const [recommendationsMap, setRecommendationsMap] = useState(DEMO_RECOMMENDATIONS);
+  const [workflows, setWorkflows] = useState([]);
+  const [activeWorkflowId, setActiveWorkflowId] = useState(null);
+  const [activities, setActivities] = useState([]);
+  const [alerts, setAlerts] = useState([]);
+  const [recommendationsMap, setRecommendationsMap] = useState({});
 
   const [activeTab, setActiveTab] = useState('orchestration'); // workspace section
   const [selectedAgentId, setSelectedAgentId] = useState(null);
@@ -38,12 +98,16 @@ export default function AIWorkspace() {
   const [highlightedAgentId, setHighlightedAgentId] = useState(null);
   const [toast, setToast] = useState('');
 
-  const timersRef = useRef([]);
-
   useEffect(() => {
-    return () => {
-      timersRef.current.forEach(clearTimeout);
-    };
+    fetchWorkflowHistory().then((saved) => {
+      const savedWorkflows = saved.map((entry) => mapSavedWorkflow(entry.response, entry.workflowId, entry.createdAt));
+      setWorkflows(savedWorkflows);
+      if (savedWorkflows.length) setActiveWorkflowId(savedWorkflows[0].workflowId);
+      saved.forEach((entry) => setRecommendationsMap((prev) => ({
+        ...prev,
+        [entry.workflowId]: mapRecommendation(entry.response, entry.workflowId),
+      })));
+    }).catch((error) => showToast(error.message || 'Could not load saved workflows.'));
   }, []);
 
   const showToast = (msg) => {
@@ -51,7 +115,6 @@ export default function AIWorkspace() {
     setTimeout(() => setToast(''), 4500);
   };
 
-  // Merge live MongoDB requests with demo requests so Start New Workflow works with both
   const availableRequests = useMemo(() => {
     const liveMapped = liveRequests.map((r) => ({
       id: r.requestId,
@@ -60,15 +123,17 @@ export default function AIWorkspace() {
       department: r.department,
       quantity: r.quantity,
       estimatedBudget: r.estimatedTotalCost,
-      inventoryAvailable: 0,
-      inventoryReserved: 0,
-      quotations: [],
+      inventoryAvailable: inventory.find((item) => item.productName?.toLowerCase() === r.itemName?.toLowerCase())?.availableQuantity || 0,
+      inventoryReserved: inventory.find((item) => item.productName?.toLowerCase() === r.itemName?.toLowerCase())?.reservedQuantity || 0,
+      quotations: liveQuotes.filter((q) => q.requestId === r.requestId && !['Flagged', 'Rejected', 'Superseded'].includes(q.status)).map((q) => ({
+        id: q.id,
+        vendorName: q.vendorName,
+        amount: q.totalAmount,
+      })),
       isLive: true,
     }));
-    const existingIds = new Set(liveMapped.map((r) => r.id));
-    const demoFallback = DEMO_WORKSPACE_REQUESTS.filter((dr) => !existingIds.has(dr.id));
-    return [...liveMapped, ...demoFallback];
-  }, [liveRequests]);
+    return liveMapped;
+  }, [liveRequests, inventory, liveQuotes]);
 
   const activeWorkflow = useMemo(
     () => workflows.find((w) => w.workflowId === activeWorkflowId) || workflows[0],
@@ -102,199 +167,44 @@ export default function AIWorkspace() {
     ]);
   };
 
-  const handleStartSimulatedWorkflow = ({ request, selectedQuotesCount }) => {
-    timersRef.current.forEach(clearTimeout);
-    timersRef.current = [];
+  const saveAgentResult = (response, request) => {
+    const workflow = mapSavedWorkflow(response, response.workflow_run_id);
+    const recommendation = mapRecommendation(response, response.workflow_run_id);
+    setWorkflows((prev) => [workflow, ...prev.filter((item) => item.workflowId !== workflow.workflowId)]);
+    setActiveWorkflowId(workflow.workflowId);
+    setRecommendationsMap((prev) => ({ ...prev, [workflow.workflowId]: recommendation }));
+    setAgents((prev) => prev.map((agent) => ({ ...agent, status: 'Completed', lastActivity: 'Just now' })));
+    setHighlightedAgentId(null);
+    pushActivity('Procurement Coordinator', `Saved evaluation for ${request.id}`, 'Completed', response.rationale);
+    setActiveTab('recommendation');
+  };
 
-    const newWfId = `WF-2026-0${85 + workflows.length}`;
-    const today = new Date().toISOString().slice(0, 10);
-
-    const initialStages = WORKFLOW_STAGES_TEMPLATE.map((s, idx) => ({
-      ...s,
-      status: idx === 0 ? 'Running' : 'Idle',
-      timestamp: idx === 0 ? 'Running...' : '',
-    }));
-
-    const newWorkflow = {
-      workflowId: newWfId,
-      requestId: request.id,
-      requestTitle: `${request.title} (${request.quantity} Units)`,
-      startedDate: today,
-      agentsInvolved: 4,
-      status: 'Running',
-      finalRecommendation: 'Simulating evaluation...',
-      durationLabel: 'Running (Demo)',
-      stages: initialStages,
-    };
-
-    setWorkflows((prev) => [newWorkflow, ...prev]);
-    setActiveWorkflowId(newWfId);
-    setActiveTab('orchestration');
+  const handleStartWorkflow = async ({ request }) => {
     setSimulating(true);
-    setHighlightedAgentId('agent-procurement');
-
-    setAgents((prev) =>
-      prev.map((a) =>
-        a.id === 'agent-procurement'
-          ? { ...a, status: 'Running', lastActivity: 'Just now' }
-          : { ...a, status: 'Idle' }
-      )
-    );
-
-    pushActivity(
-      'Procurement Agent',
-      `Started simulated workflow ${newWfId} for ${request.id}`,
-      'Running',
-      `Evaluating ${request.quantity}x ${request.itemName} with ${selectedQuotesCount} selected quotation(s).`
-    );
-
-    const sequence = [
-      {
-        delay: 600,
-        stageIndex: 1,
-        agentId: 'agent-procurement',
-        agentName: 'Procurement Agent',
-        desc: `Checked warehouse inventory for ${request.itemName}`,
-        detail: `Warehouse snapshot: ${request.inventoryAvailable} on hand, ${request.inventoryReserved} reserved.`,
-      },
-      {
-        delay: 1250,
-        stageIndex: 2,
-        agentId: 'agent-research',
-        agentName: 'Vendor Research Agent',
-        desc: `Analyzed ${selectedQuotesCount} quotation(s) for ${request.id}`,
-        detail: 'Normalized pricing, delivery SLAs, and checked for line-item discrepancies (Demo).',
-      },
-      {
-        delay: 1900,
-        stageIndex: 3,
-        agentId: 'agent-finance',
-        agentName: 'Finance Agent',
-        desc: `Validated estimated cost against ${request.department} budget`,
-        detail: `Budget benchmark $${Number(request.estimatedBudget || 0).toLocaleString()} verified within limits (Demo).`,
-      },
-      {
-        delay: 2550,
-        stageIndex: 4,
-        agentId: 'agent-compliance',
-        agentName: 'Compliance Agent',
-        desc: `Audited vendor eligibility and procurement policy rules`,
-        detail: 'Verified active vendor status and quotation validity dates (Demo).',
-      },
-      {
-        delay: 3200,
-        stageIndex: 6,
-        agentId: 'agent-procurement',
-        agentName: 'Procurement Agent',
-        desc: `Generated demonstration recommendation & draft PO for ${request.id}`,
-        detail: 'Prepared recommendation summary and routed workflow to Human Approval gate.',
-      },
-    ];
-
-    sequence.forEach((step) => {
-      const t = setTimeout(() => {
-        const nowStr = new Date().toTimeString().slice(0, 8);
-        setHighlightedAgentId(step.agentId);
-
-        setAgents((prev) =>
-          prev.map((a) => {
-            if (a.id === step.agentId) {
-              return {
-                ...a,
-                status: 'Running',
-                lastActivity: 'Just now',
-                completedTasksCount: a.completedTasksCount + 1,
-              };
-            }
-            return { ...a, status: a.status === 'Running' ? 'Completed' : a.status };
-          })
-        );
-
-        setWorkflows((prev) =>
-          prev.map((wf) =>
-            wf.workflowId === newWfId
-              ? {
-                  ...wf,
-                  stages: wf.stages.map((st, idx) => {
-                    if (idx < step.stageIndex) {
-                      return { ...st, status: 'Completed', timestamp: st.timestamp || nowStr };
-                    }
-                    if (idx === step.stageIndex) {
-                      return { ...st, status: 'Running', timestamp: nowStr };
-                    }
-                    return st;
-                  }),
-                }
-              : wf
-          )
-        );
-
-        pushActivity(step.agentName, step.desc, 'Completed', step.detail);
-      }, step.delay);
-      timersRef.current.push(t);
-    });
-
-    // Final completion
-    const finishTimer = setTimeout(() => {
-      const topQuote = request.quotations?.[0];
-      const recVendor = topQuote?.vendorName || 'Zenith Enterprise Hardware (Demo)';
-      const recAmount = topQuote?.amount || Math.round(Number(request.estimatedBudget || 20000) * 0.94);
-
-      setWorkflows((prev) =>
-        prev.map((wf) =>
-          wf.workflowId === newWfId
-            ? {
-                ...wf,
-                status: 'Completed',
-                durationLabel: '3.8s (Demo)',
-                finalRecommendation: `${recVendor} ($${recAmount.toLocaleString()})`,
-                stages: wf.stages.map((st, idx) => ({
-                  ...st,
-                  status: idx === 7 ? 'Pending' : 'Completed',
-                  timestamp: idx === 7 ? 'Awaiting Manager' : st.timestamp || new Date().toTimeString().slice(0, 8),
-                })),
-              }
-            : wf
-        )
-      );
-
-      setAgents((prev) => prev.map((a) => ({ ...a, status: 'Completed' })));
-      setRecommendationsMap((prev) => ({
-        ...prev,
-        [newWfId]: {
-          workflowId: newWfId,
-          requestId: request.id,
-          recommendedVendor: recVendor,
-          quotedAmount: recAmount,
-          budgetCap: request.estimatedBudget || recAmount,
-          budgetStatus: 'Within Budget (Simulated)',
-          deliveryEstimate: '5 business days (Demo)',
-          vendorReliabilityScore: null,
-          financeFindings: [
-            `Simulated total $${recAmount.toLocaleString()} fits within $${Number(
-              request.estimatedBudget || recAmount
-            ).toLocaleString()} request budget.`,
-          ],
-          complianceFindings: ['Demonstration policy rules passed with human approval gate active.'],
-          advantages: ['Simulated workflow completed across all 4 agents.'],
-          risks: ['Demonstration output only — connect backend LangGraph & Gemini for live evaluation.'],
-          alternativeOptions: (request.quotations || []).slice(1).map((q) => ({
-            vendorName: q.vendorName,
-            quotedAmount: q.amount,
-            deliveryEstimate: '6-14 business days',
-            status: 'Alternative Bid',
-            note: 'Evaluated during simulated workflow run.',
-          })),
-          explanation: `Simulated demonstration run ${newWfId} completed for ${request.id}. Real scoring will run in Python + LangGraph when integrated.`,
-        },
-      }));
-
+    try {
+      const response = await evaluateSavedRequest(request.id);
+      saveAgentResult(response, request);
+      showToast(`Live evaluation saved for ${request.id}.`);
+    } catch (error) {
+      showToast(error.message || 'Workflow evaluation failed. Check the backend and request data.');
+    } finally {
       setSimulating(false);
-      setHighlightedAgentId(null);
-      showToast(`Simulated workflow ${newWfId} completed for ${request.id}.`);
-    }, 3800);
+    }
+  };
 
-    timersRef.current.push(finishTimer);
+  const handleApproval = async (decision) => {
+    const request = liveRequests.find((item) => item.requestId === activeRecommendation?.requestId);
+    if (!request) return showToast('The purchase request is no longer available.');
+    setSimulating(true);
+    try {
+      const response = await evaluateSavedRequest(request.requestId, decision);
+      saveAgentResult(response, { id: request.requestId });
+      showToast(decision === 'approved' ? 'Approval saved and mock purchase order created.' : 'Recommendation rejected and saved.');
+    } catch (error) {
+      showToast(error.message || 'Could not save the approval decision.');
+    } finally {
+      setSimulating(false);
+    }
   };
 
   const handleRetryAlert = (alertId) => {
@@ -442,6 +352,15 @@ export default function AIWorkspace() {
             ))}
           </div>
 
+          {activeRecommendation?.approvalStatus === 'pending' && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm">
+              <div><strong>Human review required.</strong> The agent recommendation is provisional; no real purchase order will be placed.</div>
+              <div className="flex gap-2">
+                <button type="button" disabled={simulating} onClick={() => handleApproval('rejected')} className="rounded-lg border border-rose-300 px-4 py-2 font-semibold text-rose-700 disabled:opacity-50">Reject</button>
+                <button type="button" disabled={simulating} onClick={() => handleApproval('approved')} className="rounded-lg bg-teal-700 px-4 py-2 font-semibold text-white disabled:opacity-50">Approve mock PO</button>
+              </div>
+            </div>
+          )}
           <RecommendationPanel recommendation={activeRecommendation} />
         </div>
       )}
@@ -480,7 +399,7 @@ export default function AIWorkspace() {
         isOpen={showStartModal}
         onClose={() => setShowStartModal(false)}
         requests={availableRequests}
-        onStart={handleStartSimulatedWorkflow}
+        onStart={handleStartWorkflow}
       />
     </div>
   );

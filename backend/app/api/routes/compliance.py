@@ -2,10 +2,9 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, HTTPException, status
 
 from app.agents.compliance import run_compliance_agent
-from app.api.auth import require_rag_access
 from app.core.config import get_settings
 from app.schemas.compliance import ComplianceEvaluationRequest, ComplianceEvaluationResponse
 from app.services.rag.embeddings import EmbeddingProviderError
@@ -18,7 +17,6 @@ router = APIRouter(prefix="/api/agents/compliance", tags=["compliance-agent"])
 @router.post(
     "/evaluate",
     response_model=ComplianceEvaluationResponse,
-    dependencies=[Depends(require_rag_access)],
 )
 async def evaluate_compliance(request: ComplianceEvaluationRequest) -> ComplianceEvaluationResponse:
     """Evaluate supplied vendor facts against explicit rules and optional RAG evidence."""

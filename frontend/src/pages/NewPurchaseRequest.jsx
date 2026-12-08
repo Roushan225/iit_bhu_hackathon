@@ -8,7 +8,7 @@ import { ErrorBanner } from '../components/common/StateFeedback';
 import { formatCurrency } from '../utils/formatters';
 
 const WORKFLOW_STEPS = [
-  'Purchase request persisted to MongoDB',
+  'Purchase request saved to Supabase Postgres',
   'Inventory availability check',
   'Vendor Research & Quotation comparison',
   'Finance & Compliance verification',
@@ -41,7 +41,7 @@ export default function NewPurchaseRequest() {
 
   const matchingInventory =
     form.itemName.trim().length > 2
-      ? inventory.find((item) => item.name.toLowerCase().includes(form.itemName.trim().toLowerCase()))
+      ? inventory.find((item) => item.productName?.toLowerCase().includes(form.itemName.trim().toLowerCase()))
       : null;
 
   const qtyNum = Number(form.quantity);
@@ -121,7 +121,7 @@ export default function NewPurchaseRequest() {
       <div>
         <h2 className="font-display text-2xl font-bold tracking-tight text-[#13294B]">New Purchase Request</h2>
         <p className="mt-1 text-sm text-slate-500">
-          Submit a structured requisition to persist in MongoDB and initiate procurement review.
+          Submit a structured requisition to save it in Supabase and make it available for procurement review.
         </p>
       </div>
 
@@ -224,8 +224,8 @@ export default function NewPurchaseRequest() {
                   <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
                   <div>
                     <span className="font-bold">Inventory Match Found ({matchingInventory.sku}):</span>{' '}
-                    {matchingInventory.quantityOnHand - matchingInventory.reservedQty} available units in{' '}
-                    {matchingInventory.warehouse}.
+                    {Math.max(0, matchingInventory.availableQuantity - matchingInventory.reservedQuantity)} available units in{' '}
+                    {matchingInventory.storageLocation}.
                   </div>
                 </div>
               )}
@@ -415,7 +415,7 @@ export default function NewPurchaseRequest() {
             </div>
             <p className="mt-2 text-xs leading-relaxed text-slate-600">
               Total estimated cost (<span className="font-bold text-[#13294B]">{formatCurrency(previewTotal)}</span>) is
-              recomputed and validated authoritatively on the backend before saving to MongoDB.
+              recomputed and validated by the backend before saving to Supabase Postgres.
             </p>
           </div>
         </div>

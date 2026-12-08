@@ -305,7 +305,7 @@ export default function Vendors() {
             emptyTitle="No vendors found"
             emptyDescription={
               vendors.length === 0
-                ? 'Register your first supplier to build your MongoDB vendor directory.'
+                ? 'Register your first supplier to build your Supabase vendor directory.'
                 : 'Adjust your search, category, or status filter to view suppliers.'
             }
             onRowClick={(row) => setDetailVendorId(row._id)}

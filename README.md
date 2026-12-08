@@ -4,12 +4,12 @@ ProcurePilot is a procurement workflow prototype for managing purchase requests,
 
 ## Current status
 
-- The frontend is the main working application and uses local/demo data for most screens.
-- The backend includes RAG upload, retrieval, grounded-answer, and health routes under `/api/rag`.
-- The AI Workspace includes a document upload and knowledge-chat panel connected to those routes.
-- RAG uses Gemini for embeddings and answer generation, and PostgreSQL with pgvector for storage and nearest-neighbor search.
-- RAG routes require a shared demo access token. This is a lightweight demo gate, not per-user authentication.
-- Finance, Compliance, Vendor Research, and Procurement Coordinator endpoints are implemented with structured inputs and demo data. The agents are not yet connected to authoritative procurement data sources.
+- Vendor, purchase request, inventory, and quotation records are served by FastAPI and stored in Supabase Postgres.
+- The AI Workspace runs the procurement coordinator on saved records and stores workflow results in Postgres.
+- The coordinator pauses for human review. Approval creates a **mock** purchase order only; it does not place an order with a supplier.
+- RAG upload, retrieval, grounded answers, and vector health routes are under `/api/rag` and use Postgres with pgvector.
+- RAG routes require `RAG_API_TOKEN`. The procurement data and agent routes currently have no authentication and are intended for the hackathon demo environment.
+- Some dashboard analytics, activity feeds, stock movement history, and alerts are still sample or browser-session data. Uploaded quotation PDFs are not uploaded or OCR-parsed by the quotation form; it saves the entered quote details and the PDF filename/size.
 
 ## Requirements
 
@@ -38,7 +38,7 @@ Open a second terminal at the repository root:
 cd backend
 cp .env.example .env
 uv python install 3.12
-uv venv --clear --python 3.12 .venv
+uv venv --python 3.12 .venv
 source .venv/bin/activate
 uv pip install -r requirements.txt
 uv run --active uvicorn app.main:app --reload --port 8000
@@ -46,22 +46,22 @@ uv run --active uvicorn app.main:app --reload --port 8000
 
 PDF ingestion extracts embedded text first and uses PyMuPDF + Tesseract OCR on pages with little or no embedded text. The OCR fallback currently uses English (`eng`). On macOS, install Tesseract with `brew install tesseract`; on a deployment host, install Tesseract and its English language data in the backend runtime. The RAG health endpoint reports upload dependencies as unavailable if Tesseract is missing.
 
-Set `DATABASE_URL`, `GEMINI_API_KEY`, and `RAG_API_TOKEN` in `backend/.env` before using RAG. Generate a demo token on macOS with:
+Set `DATABASE_URL` to the Supabase PostgreSQL connection string in `backend/.env`. Add `GEMINI_API_KEY` and `RAG_API_TOKEN` only when using the RAG upload/chat features. Generate a demo token on macOS with:
 
 ```bash
 python3 -c 'import secrets; print(secrets.token_urlsafe(32))'
 ```
 
-Enter that token in the AI Workspace's **Demo access key** field. It stays in the browser tab's session storage and is sent as a bearer token to the backend.
+Enter that token in the AI Workspace's **Demo access key** field for RAG requests. It stays in the browser tab's session storage and is sent as a bearer token to the backend.
 
 Check the backend with:
 
 - Health endpoint: <http://localhost:8000/health>
 - RAG readiness: <http://localhost:8000/api/rag/health> (requires the demo token)
-- Finance Agent: `POST http://localhost:8000/api/agents/finance/evaluate` (requires the same bearer token)
-- Compliance Agent: `POST http://localhost:8000/api/agents/compliance/evaluate` (requires the same bearer token)
-- Vendor Research Agent: `POST http://localhost:8000/api/agents/vendor-research/evaluate` (requires the same bearer token)
-- Procurement Coordinator: `POST http://localhost:8000/api/agents/procurement/evaluate` (requires the same bearer token)
+- Procurement data routes: `/api/vendors`, `/api/requests`, `/api/inventory`, and `/api/quotes`
+- Saved procurement evaluation: `POST /api/agents/procurement/requests/{request_id}/evaluate`
+- Workflow history: `GET /api/agents/procurement/workflows`
+- Specialist API docs: <http://localhost:8000/docs> (agent endpoints do not require the RAG token)
 - Interactive API docs: <http://localhost:8000/docs>
 
 To stop either development server, press `Ctrl+C` in its terminal. To leave the Python environment, run `deactivate`.
@@ -174,7 +174,20 @@ Use `POST /api/agents/vendor-research/evaluate`; `/docs` shows its request schem
 
 The Coordinator can extract item, quantity, budget, specifications, and deadline from `request_text` with Gemini, or accept `request_details` directly. It checks the supplied inventory snapshot first, searches supplied previous-order records, and delegates sourcing checks to the Finance, Compliance, and Vendor Research Agents. Missing intake details lead to a clarification response. If stock is sufficient, supplier sourcing is skipped. Quotes are checked against the external quantity needed after available stock is deducted.
 
-When a provisional supplier passes the supplied checks, the Coordinator returns `awaiting_human_approval` and creates no order. Resubmit the same request with its `purchase_request_id` and `human_approval` set to `approved` or `rejected`; an approved request returns a response-only mock purchase order. Workflow state and snapshots are not saved yet. Inventory, previous orders, vendor data, approvals, and budget snapshots are request inputs until connected to authoritative data sources. Optional policy or contract searches use the shared RAG database. Natural-language parsing needs `GEMINI_API_KEY`; structured `request_details` can be used without calling Gemini.
+When a provisional supplier passes the supplied checks, the Coordinator returns `awaiting_human_approval` and creates no order. The app's database-backed route loads the saved purchase request, matching inventory, vendors, and their saved quotes, then persists each evaluation in `procurement_workflows`. The approval action reruns the evaluation with the decision; an approved request returns a **mock** purchase order. This demo uses the request estimate as its budget ceiling and a basic two-bid baseline; it does not yet connect to an authoritative company budget or policy system. Natural-language parsing needs `GEMINI_API_KEY`; the saved-record workflow uses structured request data.
+
+## End-to-end app walkthrough
+
+With the backend and frontend running, enter data in this order:
+
+1. Open **Vendors** and register at least two vendors. Set their status to **Active**.
+2. Open **New Purchase Request** and create a request. Remember the item name, quantity, and request ID.
+3. For a supplier recommendation, add the same item to **Inventory**, even if its available quantity is `0`. The product name should match the request item name so the coordinator can verify the stock shortfall. If inventory is missing or mismatched, the workflow will not recommend a supplier.
+4. Open **Quotations** and add one quote per vendor, selecting the same purchase request. Enter tax and delivery charges; enter `0` if the quote has no such charge. For a partial-stock request, quote the quantity still needed from suppliers.
+5. Open **AI Workspace → Start New Workflow**, select the saved request, and run the evaluation. Read the recommendation, finance, and compliance findings.
+6. If the workflow asks for human review, select **Approve mock PO** or **Reject**. The resulting decision is saved in workflow history.
+
+The quote form currently stores entered fields plus the chosen PDF's name and size. It does not upload or parse the PDF contents. Add an actual policy document through the RAG document upload flow if you want RAG evidence in chat.
 
 See the [visual Orchestrator workflow guide](docs/orchestrator-langgraph-workflow.md) for the node flow, decisions, state, HITL pause, and current LangGraph implementation status.
 
@@ -185,10 +198,12 @@ For team development and the presentation deployment, use one managed PostgreSQL
 1. Create one Supabase project for the team.
 2. In the Supabase Dashboard, enable the `vector` extension under **Database → Extensions**.
 3. Open **Connect** in the project dashboard and copy a PostgreSQL connection string. Choose the connection mode recommended for your backend host; use the session pooler if that host requires IPv4 and the direct connection is unreachable.
-4. Apply `backend/app/db/migrations/001_rag_ingestion.sql` in Supabase's SQL Editor, then apply `002_rag_model_aware_dedup.sql`. These create the RAG tables, model-aware document uniqueness, and HNSW vector index.
+4. Apply `backend/app/db/migrations/001_rag_ingestion.sql`, `002_rag_model_aware_dedup.sql`, and `003_procurement_app.sql` in Supabase's SQL Editor, in that order. The third migration creates the app's vendor, request, inventory, quote, and workflow tables.
 5. Set `DATABASE_URL`, `GEMINI_API_KEY`, and a strong `RAG_API_TOKEN` in `backend/.env` for local development and in the backend host's secret settings for deployment.
 
-Keep these values out of the frontend and Git. Everyone then uses the same cloud database; changes are shared with the team. The browser sends only the demo token to the API, never the database or Gemini credentials.
+Keep database and Gemini credentials out of the frontend and Git. Everyone then uses the same cloud database; changes are shared with the team. The browser talks to FastAPI and never receives the database credentials.
+
+For deployment on separate frontend/backend hosts, set `VITE_API_BASE_URL` to the deployed backend URL in the frontend host and set `CORS_ORIGINS` in the backend environment to the exact deployed frontend origin(s), comma separated. Keep `DATABASE_URL` only in the backend secret settings. The demo agent/data endpoints do not have user authentication yet; do not expose them as a production procurement system without adding authentication and authorization.
 
 Supabase supports pgvector as a PostgreSQL extension, and its dashboard provides the database connection string. See [Supabase's pgvector guide](https://supabase.com/docs/guides/ai/vector-columns) and [connection guide](https://supabase.com/docs/guides/database/connecting-to-postgres).
 

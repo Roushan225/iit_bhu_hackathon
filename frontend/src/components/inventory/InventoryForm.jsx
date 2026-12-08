@@ -106,14 +106,15 @@ export default function InventoryForm({ isOpen, onClose, initialItem = null, exi
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) {
       setFormError('Please review the highlighted fields below.');
       return;
     }
 
-    onSubmit({
+    try {
+      await onSubmit({
       productName: form.productName.trim(),
       sku: form.sku.trim().toUpperCase(),
       category: form.category,
@@ -125,8 +126,11 @@ export default function InventoryForm({ isOpen, onClose, initialItem = null, exi
       unitPrice: Number(form.unitPrice),
       storageLocation: form.storageLocation.trim(),
       supplierName: form.supplierName,
-    });
-    onClose();
+      });
+      onClose();
+    } catch (error) {
+      setFormError(error.message || 'Could not save inventory item.');
+    }
   };
 
   return (
@@ -134,7 +138,7 @@ export default function InventoryForm({ isOpen, onClose, initialItem = null, exi
       isOpen={isOpen}
       onClose={onClose}
       title={isEditing ? `Edit Inventory Item — ${initialItem.id}` : 'Add Inventory Item'}
-      subtitle="Changes are stored in local demonstration state until backend integration."
+      subtitle="Inventory changes are saved to the connected procurement database."
       maxWidth="max-w-2xl"
     >
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>

@@ -74,7 +74,7 @@ export default function WorkflowHistoryTable({
     },
     {
       key: 'finalRecommendation',
-      label: 'Final Recommendation (Demo)',
+      label: 'Final Recommendation',
       render: (row) => <span className="text-xs font-medium text-slate-700">{row.finalRecommendation}</span>,
     },
     {
@@ -112,8 +112,8 @@ export default function WorkflowHistoryTable({
   return (
     <Card>
       <CardHeader
-        title="Demonstration Workflow History"
-        subtitle={`Showing ${filtered.length} of ${workflows.length} recorded workflow run(s)`}
+        title="Saved Workflow History"
+        subtitle={`Showing ${filtered.length} of ${workflows.length} workflow run(s) saved in Postgres`}
         action={
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="relative w-56">
@@ -127,7 +127,7 @@ export default function WorkflowHistoryTable({
             </div>
 
             <div className="flex flex-wrap items-center gap-1">
-              {['All', 'Completed', 'Running', 'Needs Attention'].map((tab) => (
+              {['All', 'Completed', 'Awaiting Approval', 'Needs Attention', 'Rejected'].map((tab) => (
                 <button
                   key={tab}
                   type="button"
