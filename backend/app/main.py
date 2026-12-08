@@ -1,16 +1,28 @@
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.routes.compliance import router as compliance_router
+from app.api.routes.application_data import router as application_data_router
 from app.api.routes.finance import router as finance_router
 from app.api.routes.procurement import router as procurement_router
 from app.api.routes.rag import router as rag_router
 from app.api.routes.vendor_research import router as vendor_research_router
 from app.db.session import get_engine
+from app.core.config import get_settings
 
 app = FastAPI(title="ProcurePilot API", version="0.1.0")
+allowed_origins = [origin.strip() for origin in get_settings().cors_origins.split(",") if origin.strip()]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept"],
+)
 app.include_router(rag_router)
+app.include_router(application_data_router)
 app.include_router(finance_router)
 app.include_router(compliance_router)
 app.include_router(vendor_research_router)

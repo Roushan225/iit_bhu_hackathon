@@ -3,10 +3,8 @@ import {
   CURRENT_USER,
   INITIAL_ACTIVITY_LOGS,
   INITIAL_AGENT_PIPELINE,
-  INITIAL_INVENTORY,
   INITIAL_NOTIFICATIONS,
   INITIAL_PURCHASE_ORDERS,
-  INITIAL_QUOTATIONS,
 } from '../data/mockData';
 import {
   createPurchaseRequest as apiCreatePurchaseRequest,
@@ -20,6 +18,8 @@ import {
   updateVendor as apiUpdateVendor,
   updateVendorStatus as apiUpdateVendorStatus,
 } from '../services/vendorApi';
+import { fetchInventory as apiFetchInventory, saveInventoryItem as apiSaveInventory, deleteInventoryItem as apiDeleteInventory } from '../services/inventoryApi';
+import { fetchQuotes as apiFetchQuotes, createQuote as apiCreateQuote } from '../services/quoteApi';
 
 const ProcurementContext = createContext(null);
 
@@ -29,8 +29,10 @@ export function ProcurementProvider({ children }) {
   const [vendors, setVendors] = useState([]);
   const [vendorsLoading, setVendorsLoading] = useState(true);
   const [vendorsError, setVendorsError] = useState(null);
-  const [inventory] = useState(INITIAL_INVENTORY);
-  const [quotations, setQuotations] = useState(INITIAL_QUOTATIONS);
+  const [inventory, setInventory] = useState([]);
+  const [inventoryError, setInventoryError] = useState(null);
+  const [quotations, setQuotations] = useState([]);
+  const [quotationsError, setQuotationsError] = useState(null);
   const [purchaseRequests, setPurchaseRequests] = useState([]);
   const [requestsLoading, setRequestsLoading] = useState(true);
   const [requestsError, setRequestsError] = useState(null);
@@ -77,10 +79,34 @@ export function ProcurementProvider({ children }) {
     }
   }, []);
 
+  const loadInventory = useCallback(async () => {
+    setInventoryError(null);
+    try {
+      const response = await apiFetchInventory();
+      setInventory(response.data || []);
+    } catch (err) {
+      setInventoryError(err.message || 'Unable to load inventory from Supabase.');
+      setInventory([]);
+    }
+  }, []);
+
+  const loadQuotations = useCallback(async () => {
+    setQuotationsError(null);
+    try {
+      const response = await apiFetchQuotes();
+      setQuotations(response.data || []);
+    } catch (err) {
+      setQuotationsError(err.message || 'Unable to load quotations from Supabase.');
+      setQuotations([]);
+    }
+  }, []);
+
   useEffect(() => {
     loadPurchaseRequests();
     loadVendors();
-  }, [loadPurchaseRequests, loadVendors]);
+    loadInventory();
+    loadQuotations();
+  }, [loadPurchaseRequests, loadVendors, loadInventory, loadQuotations]);
 
   const markAllNotificationsRead = () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
@@ -135,34 +161,11 @@ export function ProcurementProvider({ children }) {
     return updated;
   };
 
-  const addQuotation = (quoteInput) => {
-    const unitPrice = Number(quoteInput.unitPrice);
-    const shippingCost = Number(quoteInput.shippingCost || 0);
-    const taxAmount = Number(quoteInput.taxAmount || 0);
-    const qty = Number(quoteInput.quantity || 1);
-    const totalCost = unitPrice * qty + shippingCost + taxAmount;
-
-    const newQuote = {
-      id: `QT-2026-${905 + quotations.length}`,
-      requestId: quoteInput.requestId || 'PR-2026-1042',
-      itemName: quoteInput.itemName,
-      vendorId: quoteInput.vendorId,
-      vendorName: quoteInput.vendorName,
-      unitPrice,
-      shippingCost,
-      taxAmount,
-      totalCost,
-      leadTimeDays: Number(quoteInput.leadTimeDays),
-      warrantyMonths: Number(quoteInput.warrantyMonths || 24),
-      paymentTerms: quoteInput.paymentTerms || 'Net 30',
-      compliancePassed: true,
-      aiScore: 91,
-      fileName: quoteInput.fileName || 'Uploaded_Vendor_Quote.pdf',
-      submittedAt: new Date().toISOString().slice(0, 10),
-      recommended: false,
-    };
-
+  const addQuotation = async (quoteInput) => {
+    const response = await apiCreateQuote(quoteInput);
+    const newQuote = response.data;
     setQuotations((prev) => [newQuote, ...prev]);
+    const totalCost = Number(newQuote.totalAmount || 0);
 
     appendLog({
       actor: user.name,
@@ -174,6 +177,18 @@ export function ProcurementProvider({ children }) {
     });
 
     return newQuote;
+  };
+
+  const saveInventoryItem = async (itemInput) => {
+    const response = await apiSaveInventory(itemInput.sku, itemInput);
+    const saved = response.data;
+    setInventory((prev) => [saved, ...prev.filter((item) => item.sku !== saved.sku)]);
+    return saved;
+  };
+
+  const removeInventoryItem = async (item) => {
+    await apiDeleteInventory(item.sku);
+    setInventory((prev) => prev.filter((candidate) => candidate.sku !== item.sku));
   };
 
   const handleApprovalAction = (poId, decision, comment = '') => {
@@ -290,12 +305,18 @@ export function ProcurementProvider({ children }) {
         vendorsLoading,
         vendorsError,
         loadVendors,
+        loadInventory,
+        loadQuotations,
         addVendor,
         editVendor,
         changeVendorStatus,
         removeVendor,
         inventory,
+        inventoryError,
         quotations,
+        quotationsError,
+        saveInventoryItem,
+        removeInventoryItem,
         purchaseRequests,
         requestsLoading,
         requestsError,

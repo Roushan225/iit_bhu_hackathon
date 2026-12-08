@@ -5,7 +5,7 @@ export default function AIOverviewStats({ workflows, onStartWorkflow, simulating
   const total = workflows.length;
   const running = workflows.filter((w) => w.status === 'Running').length;
   const completed = workflows.filter((w) => w.status === 'Completed').length;
-  const attention = workflows.filter((w) => w.status === 'Needs Attention').length;
+  const attention = workflows.filter((w) => ['Needs Attention', 'Rejected'].includes(w.status)).length;
 
   return (
     <div className="space-y-5">
@@ -15,14 +15,13 @@ export default function AIOverviewStats({ workflows, onStartWorkflow, simulating
           <div className="space-y-1.5 max-w-2xl">
             <div className="inline-flex items-center gap-1.5 rounded-full border border-[#CFE2FA] bg-white/85 px-3 py-1 text-[11px] font-semibold text-[#2563EB]">
               <Sparkles className="h-3.5 w-3.5 text-[#14B8A6]" />
-              Frontend Multi-Agent Simulation (Demo Mode)
+              Connected to FastAPI + Supabase Postgres
             </div>
             <h2 className="font-display text-2xl font-extrabold tracking-tight text-[#13294B]">
               AI Procurement Command Center
             </h2>
             <p className="text-sm leading-relaxed text-slate-600">
-              Visual orchestration across Procurement, Vendor Research, Finance, and Compliance agents. All agent runs,
-              tool plans, and recommendations use controlled demonstration state prior to LangGraph + Gemini integration.
+              Run the procurement coordinator on records saved from the frontend, review the agent findings, and record a human approval decision.
             </p>
           </div>
 
@@ -34,7 +33,7 @@ export default function AIOverviewStats({ workflows, onStartWorkflow, simulating
               className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#3B82F6] to-[#14B8A6] px-5 py-3 text-xs font-semibold text-white shadow-[0_8px_20px_rgba(59,130,246,0.28)] transition hover:brightness-105 disabled:opacity-60"
             >
               <Play className="h-4 w-4" />
-              {simulating ? 'Simulation In Progress...' : 'Start New Workflow'}
+              {simulating ? 'Evaluating...' : 'Start New Workflow'}
             </button>
           </div>
         </div>
@@ -45,16 +44,16 @@ export default function AIOverviewStats({ workflows, onStartWorkflow, simulating
         <StatCard
           title="Total Workflows"
           value={total}
-          subtitle="Demonstration runs"
+          subtitle="Saved in Postgres"
           icon={Workflow}
           accent="sky"
         />
         <StatCard
           title="Running Workflows"
           value={running}
-          change={running > 0 ? 'Active simulation' : 'Idle'}
+          change={running > 0 ? 'Active' : 'Idle'}
           trend="neutral"
-          subtitle="Executing graph"
+          subtitle="Backend evaluations"
           icon={Bot}
           accent="navy"
         />
@@ -63,7 +62,7 @@ export default function AIOverviewStats({ workflows, onStartWorkflow, simulating
           value={completed}
           change={`${total > 0 ? Math.round((completed / total) * 100) : 0}% finished`}
           trend="up"
-          subtitle="Ready for review"
+          subtitle="Agent evaluations"
           icon={CheckCircle2}
           accent="teal"
         />
@@ -72,16 +71,16 @@ export default function AIOverviewStats({ workflows, onStartWorkflow, simulating
           value={attention}
           change={attention > 0 ? 'Flagged checks' : 'All clear'}
           trend={attention > 0 ? 'down' : 'up'}
-          subtitle="Policy / variance flags"
+          subtitle="Rejected or flagged"
           icon={AlertTriangle}
           accent="amber"
         />
         <StatCard
           title="Avg Completion Time"
-          value="4.2s"
-          change="Demo Data"
+          value="—"
+          change="Not measured"
           trend="neutral"
-          subtitle="Simulated pipeline speed"
+          subtitle="Backend timing not recorded"
           icon={Clock}
           accent="sky"
         />

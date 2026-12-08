@@ -117,7 +117,7 @@ export default function PurchaseRequests() {
         <div>
           <h2 className="font-display text-2xl font-bold tracking-tight text-[#13294B]">Purchase Requests</h2>
           <p className="mt-1 text-sm text-slate-500">
-            All purchase requisitions stored in MongoDB. Click any record to inspect or update status.
+            All purchase requisitions are stored in Supabase Postgres. Click a record to inspect or update its status.
           </p>
         </div>
 

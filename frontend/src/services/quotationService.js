@@ -1,7 +1,6 @@
-// Frontend-only quotation service layer (demonstration mode).
-// Structured with clean async/pure interfaces so real REST API calls can replace mock logic later.
+// Client-side display checks for saved quote records. The backend performs agent evaluation.
 
-export function analyzeQuotationAnomalies(quotation, peerQuotations = [], referenceDate = '2026-12-05') {
+export function analyzeQuotationAnomalies(quotation, peerQuotations = [], referenceDate = new Date().toISOString().slice(0, 10)) {
   const warnings = [];
 
   const subtotal = Number(quotation.quantity || 0) * Number(quotation.unitPrice || 0);

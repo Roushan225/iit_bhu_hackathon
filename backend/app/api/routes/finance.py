@@ -2,10 +2,9 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, HTTPException, status
 
 from app.agents.finance import run_finance_agent
-from app.api.auth import require_rag_access
 from app.core.config import get_settings
 from app.schemas.finance import FinanceEvaluationRequest, FinanceEvaluationResponse
 from app.services.rag.embeddings import EmbeddingProviderError
@@ -18,7 +17,6 @@ router = APIRouter(prefix="/api/agents/finance", tags=["finance-agent"])
 @router.post(
     "/evaluate",
     response_model=FinanceEvaluationResponse,
-    dependencies=[Depends(require_rag_access)],
 )
 async def evaluate_finances(request: FinanceEvaluationRequest) -> FinanceEvaluationResponse:
     """Calculate quote totals, check budget, compare terms, and optionally search policy."""

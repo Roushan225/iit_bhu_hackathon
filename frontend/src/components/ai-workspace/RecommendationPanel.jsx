@@ -23,7 +23,7 @@ export default function RecommendationPanel({ recommendation }) {
       <Card>
         <EmptyState
           title="No recommendation available for this workflow"
-          description="Select a completed workflow or start a simulated workflow to inspect recommendation output."
+          description="Start an evaluation from a saved purchase request to display its findings here."
         />
       </Card>
     );
@@ -40,7 +40,7 @@ export default function RecommendationPanel({ recommendation }) {
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="teal">
                 <Award className="h-3 w-3" />
-                Recommended Supplier (Demo)
+                Recommended Supplier
               </Badge>
               <span className="font-mono text-xs font-bold text-[#2563EB]">{recommendation.workflowId}</span>
               <span className="font-mono text-xs text-slate-500">{recommendation.requestId}</span>
@@ -117,6 +117,18 @@ export default function RecommendationPanel({ recommendation }) {
             </ul>
           </Card>
         </div>
+
+        {recommendation.mockPurchaseOrder && (
+          <div className="rounded-2xl border border-[#BDECE4] bg-[#E6F8F5] p-4 text-sm text-[#115E59]">
+            <strong>Mock purchase order created after human approval</strong>
+            <div className="mt-2 grid gap-2 sm:grid-cols-4">
+              <span>Order: <strong>{recommendation.mockPurchaseOrder.order_id}</strong></span>
+              <span>Vendor: <strong>{recommendation.mockPurchaseOrder.vendor_name}</strong></span>
+              <span>Amount: <strong>{formatCurrency(recommendation.mockPurchaseOrder.amount)}</strong></span>
+              <span>Status: <strong>{recommendation.mockPurchaseOrder.status}</strong></span>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Detailed Recommendation Modal */}
@@ -124,7 +136,7 @@ export default function RecommendationPanel({ recommendation }) {
         isOpen={showDetailModal}
         onClose={() => setShowDetailModal(false)}
         title={`Detailed Recommendation — ${recommendation.recommendedVendor}`}
-        subtitle={`${recommendation.workflowId} • ${recommendation.requestId} • Demonstration Output`}
+        subtitle={`${recommendation.workflowId} • ${recommendation.requestId} • Saved agent evaluation`}
         maxWidth="max-w-3xl"
         footer={
           <button
@@ -140,8 +152,8 @@ export default function RecommendationPanel({ recommendation }) {
           <div className="flex items-start gap-2.5 rounded-2xl border border-[#CFE2FA] bg-[#EBF4FF]/70 px-4 py-3 text-[#13294B]">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
             <span>
-              <strong>Demonstration Recommendation:</strong> Illustrates how the future Procurement Agent synthesizes
-              non-price factors rather than blindly choosing the lowest stated quote.
+              <strong>Provisional agent recommendation:</strong> Review the finance and compliance findings before
+              recording an approval decision.
             </span>
           </div>
 

@@ -7,12 +7,15 @@ import { ErrorBanner } from '../common/StateFeedback';
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
 function buildInitialForm(vendors, requests) {
+  const today = new Date();
+  const validity = new Date(today);
+  validity.setDate(validity.getDate() + 30);
   return {
     vendorId: vendors[0]?.id || '',
     requestId: requests[0]?.id || '',
     referenceNumber: `QT-REF-${Math.floor(1000 + Math.random() * 9000)}`,
-    quotationDate: '2026-12-05',
-    validityDate: '2026-12-30',
+    quotationDate: today.toISOString().slice(0, 10),
+    validityDate: validity.toISOString().slice(0, 10),
     productDetails: requests[0]?.itemName || '',
     quantity: String(requests[0]?.quantity || 5),
     unitPrice: '1500',
@@ -115,7 +118,7 @@ export default function QuotationUploadModal({ isOpen, onClose, vendors, request
     return Boolean(selectedFile) && Object.keys(nextErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) return;
 
@@ -123,8 +126,8 @@ export default function QuotationUploadModal({ isOpen, onClose, vendors, request
     const req = requests.find((r) => r.id === form.requestId);
 
     setSimulating(true);
-    setTimeout(() => {
-      onUpload({
+    try {
+      await onUpload({
         referenceNumber: form.referenceNumber.trim(),
         vendorId: vendor?.id || form.vendorId,
         vendorName: vendor?.companyName || 'Selected Vendor',
@@ -146,11 +149,13 @@ export default function QuotationUploadModal({ isOpen, onClose, vendors, request
         validityDate: form.validityDate,
         fileName: selectedFile.name,
         fileSizeKb: Math.max(1, Math.round(selectedFile.size / 1024)),
-        isDemo: true,
       });
-      setSimulating(false);
       onClose();
-    }, 550);
+    } catch (error) {
+      setFileError(error.message || 'Could not save this quotation.');
+    } finally {
+      setSimulating(false);
+    }
   };
 
   return (
@@ -158,16 +163,16 @@ export default function QuotationUploadModal({ isOpen, onClose, vendors, request
       isOpen={isOpen}
       onClose={onClose}
       title="Upload Supplier Quotation"
-      subtitle="Attach a vendor PDF proposal and simulate structured extraction (Demo Mode)"
+      subtitle="Enter the quotation details and save them to the connected procurement database."
       maxWidth="max-w-3xl"
     >
       <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-        {/* Explicit Demo Mode Notice */}
+        {/* PDF extraction notice */}
         <div className="flex items-start gap-2.5 rounded-2xl border border-[#CFE2FA] bg-[#EBF4FF]/70 px-4 py-3 text-xs text-[#13294B]">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
           <span>
-            <strong>Demonstration Mode:</strong> PDF upload and anomaly inspection run locally in your browser using mock
-            data and will be wired to the backend API in the next integration phase.
+            The quote details below are saved to the database. The selected PDF is used for its filename and size only;
+            its contents are not uploaded or parsed here, so enter the amounts and terms from the document.
           </span>
         </div>
 
@@ -304,7 +309,7 @@ export default function QuotationUploadModal({ isOpen, onClose, vendors, request
               onChange={(e) => updateField('unitPrice', e.target.value)}
             />
           </FormField>
-          <FormField label="Tax ($)" hint="Leave blank to test missing-tax flag">
+          <FormField label="Tax ($)" hint="Enter 0 if the quote has no tax">
             <TextInput
               type="number"
               min="0"
@@ -313,7 +318,7 @@ export default function QuotationUploadModal({ isOpen, onClose, vendors, request
               onChange={(e) => updateField('tax', e.target.value)}
             />
           </FormField>
-          <FormField label="Delivery ($)" hint="Leave blank to test missing-freight flag">
+          <FormField label="Delivery ($)" hint="Enter 0 if delivery is free">
             <TextInput
               type="number"
               min="0"
@@ -382,7 +387,7 @@ export default function QuotationUploadModal({ isOpen, onClose, vendors, request
             disabled={simulating}
             className="rounded-xl bg-gradient-to-r from-[#3B82F6] to-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(59,130,246,0.25)] transition hover:brightness-105 disabled:opacity-60"
           >
-            {simulating ? 'Simulating PDF Extraction...' : 'Upload Quotation'}
+            {simulating ? 'Saving quotation...' : 'Save Quotation'}
           </button>
         </div>
       </form>

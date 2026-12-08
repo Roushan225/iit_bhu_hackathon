@@ -10,12 +10,8 @@ import {
 } from 'lucide-react';
 import { useProcurement } from '../context/ProcurementContext';
 import {
-  DEMO_INVENTORY_CHECK_REQUESTS,
-  DEMO_INVENTORY_ITEMS,
-  DEMO_INVENTORY_SUPPLIERS,
   INVENTORY_CATEGORIES,
 } from '../data/inventoryData';
-import { DEMO_STOCK_MOVEMENTS } from '../data/stockMovementData';
 import { computeInventoryStats, enrichInventoryItem } from '../services/inventoryService';
 import InventoryStats from '../components/inventory/InventoryStats';
 import InventoryTable from '../components/inventory/InventoryTable';
@@ -24,12 +20,12 @@ import InventoryDetailModal from '../components/inventory/InventoryDetailModal';
 import StockAlerts from '../components/inventory/StockAlerts';
 import StockMovementTable from '../components/inventory/StockMovementTable';
 import InventoryCheckPanel from '../components/inventory/InventoryCheckPanel';
+import { ErrorBanner } from '../components/common/StateFeedback';
 
 export default function Inventory() {
-  const { vendors: liveVendors, purchaseRequests: liveRequests } = useProcurement();
+  const { vendors: liveVendors, purchaseRequests: liveRequests, inventory, inventoryError, loadInventory, saveInventoryItem, removeInventoryItem } = useProcurement();
 
-  const [rawItems, setRawItems] = useState(DEMO_INVENTORY_ITEMS);
-  const [movements, setMovements] = useState(DEMO_STOCK_MOVEMENTS);
+  const [movements, setMovements] = useState([]);
   const [activeTab, setActiveTab] = useState('directory'); // 'directory' | 'alerts' | 'movements' | 'check'
   const [loadingDemo, setLoadingDemo] = useState(false);
 
@@ -49,7 +45,7 @@ export default function Inventory() {
     setTimeout(() => setNotification(''), 4500);
   };
 
-  const enrichedItems = useMemo(() => rawItems.map(enrichInventoryItem), [rawItems]);
+  const enrichedItems = useMemo(() => inventory.map(enrichInventoryItem), [inventory]);
   const stats = useMemo(() => computeInventoryStats(enrichedItems), [enrichedItems]);
 
   const alertCount = useMemo(
@@ -64,7 +60,7 @@ export default function Inventory() {
 
   const availableSuppliers = useMemo(() => {
     const liveNames = liveVendors.map((v) => v.companyName).filter(Boolean);
-    return [...new Set([...liveNames, ...DEMO_INVENTORY_SUPPLIERS])];
+    return [...new Set(liveNames)];
   }, [liveVendors]);
 
   const availableRequests = useMemo(() => {
@@ -76,9 +72,7 @@ export default function Inventory() {
       quantity: r.quantity,
       isLive: true,
     }));
-    const existingIds = new Set(liveMapped.map((r) => r.id));
-    const demoFallback = DEMO_INVENTORY_CHECK_REQUESTS.filter((dr) => !existingIds.has(dr.id));
-    return [...liveMapped, ...demoFallback];
+    return liveMapped;
   }, [liveRequests]);
 
   const filteredAndSorted = useMemo(() => {
@@ -102,19 +96,17 @@ export default function Inventory() {
     });
   }, [enrichedItems, search, categoryFilter, statusFilter, sortBy]);
 
-  const handleSaveItem = (formData) => {
+  const handleSaveItem = async (formData) => {
     const today = new Date().toISOString().slice(0, 10);
 
     if (formModalState.item) {
       const existing = formModalState.item;
-      setRawItems((prev) =>
-        prev.map((it) => (it.id === existing.id ? { ...it, ...formData, lastUpdated: today } : it))
-      );
+      const saved = await saveInventoryItem(formData);
 
       if (existing.availableQuantity !== formData.availableQuantity) {
         setMovements((prev) => [
           {
-            id: `MOV-2026-${String(prev.length + 19).padStart(3, '0')}`,
+            id: `MOV-${Date.now()}`,
             itemId: existing.id,
             productName: formData.productName,
             sku: formData.sku,
@@ -123,26 +115,20 @@ export default function Inventory() {
             previousStock: existing.availableQuantity,
             updatedStock: formData.availableQuantity,
             date: today,
-            reference: 'Manual Inventory Edit (Demo State)',
+            reference: 'Manual inventory edit',
           },
           ...prev,
         ]);
       }
 
-      showToast(`Updated "${formData.productName}" (${formData.sku}).`);
+      showToast(`Updated "${saved.productName}" (${saved.sku}) in the database.`);
     } else {
-      const nextNum = 110 + rawItems.length;
-      const newItem = {
-        id: `INV-${nextNum}`,
-        ...formData,
-        lastUpdated: today,
-      };
-      setRawItems((prev) => [newItem, ...prev]);
+      const newItem = await saveInventoryItem(formData);
 
       if (newItem.availableQuantity > 0) {
         setMovements((prev) => [
           {
-            id: `MOV-2026-${String(prev.length + 19).padStart(3, '0')}`,
+            id: `MOV-${Date.now()}`,
             itemId: newItem.id,
             productName: newItem.productName,
             sku: newItem.sku,
@@ -157,18 +143,29 @@ export default function Inventory() {
         ]);
       }
 
-      showToast(`Added "${newItem.productName}" (${newItem.sku}) to demonstration inventory.`);
+      showToast(`Added "${newItem.productName}" (${newItem.sku}) to the database.`);
     }
   };
 
-  const handleDeleteItem = (item) => {
-    setRawItems((prev) => prev.filter((it) => it.id !== item.id));
-    showToast(`Deleted inventory item "${item.productName}" (${item.sku}).`);
+  const handleDeleteItem = async (item) => {
+    try {
+      await removeInventoryItem(item);
+      showToast(`Deleted inventory item "${item.productName}" (${item.sku}).`);
+    } catch (error) {
+      showToast(error.message || 'Could not delete inventory item.');
+    }
   };
 
-  const handleSimulateRefresh = () => {
+  const handleSimulateRefresh = async () => {
     setLoadingDemo(true);
-    setTimeout(() => setLoadingDemo(false), 450);
+    try {
+      await loadInventory();
+      showToast('Inventory refreshed from Supabase.');
+    } catch (error) {
+      showToast(error.message || 'Could not refresh inventory.');
+    } finally {
+      setLoadingDemo(false);
+    }
   };
 
   return (
@@ -181,7 +178,7 @@ export default function Inventory() {
               Inventory Management
             </h2>
             <span className="rounded-full border border-[#CFE2FA] bg-[#EBF4FF] px-3 py-0.5 text-[11px] font-semibold text-[#2563EB]">
-              Frontend Demo Data
+              Supabase Database
             </span>
           </div>
           <p className="mt-1 text-sm text-slate-500">
@@ -208,6 +205,8 @@ export default function Inventory() {
           </button>
         </div>
       </div>
+
+      {inventoryError && <ErrorBanner title="Inventory could not be loaded" message={inventoryError} onRetry={loadInventory} />}
 
       {/* Toast Notification */}
       {notification && (
@@ -314,7 +313,12 @@ export default function Inventory() {
         <StockAlerts items={enrichedItems} onViewItem={(item) => setDetailItemId(item.id)} />
       )}
 
-      {activeTab === 'movements' && <StockMovementTable movements={movements} />}
+      {activeTab === 'movements' && (
+        <div className="space-y-3">
+          <p className="text-xs text-slate-500">Stock movement entries are kept for this browser session; current inventory quantities are saved in Supabase.</p>
+          <StockMovementTable movements={movements} />
+        </div>
+      )}
 
       {activeTab === 'check' && (
         <InventoryCheckPanel requests={availableRequests} items={enrichedItems} />
@@ -324,7 +328,7 @@ export default function Inventory() {
       <InventoryForm
         isOpen={formModalState.open}
         initialItem={formModalState.item}
-        existingItems={rawItems}
+        existingItems={inventory}
         suppliers={availableSuppliers}
         onClose={() => setFormModalState({ open: false, item: null })}
         onSubmit={handleSaveItem}
