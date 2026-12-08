@@ -45,6 +45,9 @@ class ResearchQuote(VendorQuote):
 
 class VendorResearchRequest(BaseModel):
     purchase_request_id: str | None = Field(default=None, max_length=100)
+    requested_item_description: str | None = Field(default=None, max_length=500)
+    requested_quantity: int | None = Field(default=None, ge=1, le=100000)
+    required_specifications: list[str] = Field(default_factory=list, max_length=30)
     maximum_delivery_days: int | None = Field(default=None, ge=0, le=3650)
     minimum_orders_for_reliability: int = Field(default=5, ge=1, le=10000)
     price_outlier_threshold_percent: Decimal = Field(default=Decimal("20"), gt=0, le=100)

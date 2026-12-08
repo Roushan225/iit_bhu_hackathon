@@ -15,6 +15,8 @@ from app.tools.vendor_research import (
     calculate_quote_checks,
     calculate_reliability,
     compare_delivery,
+    compare_quote_scope,
+    compare_specifications,
     flag_price_outlier,
 )
 
@@ -38,6 +40,14 @@ def run_vendor_research(request: VendorResearchRequest) -> VendorResearchRespons
     for quote in request.quotes:
         currency, total, quote_checks = calculated[quote.vendor_name]
         findings = compare_delivery(quote, request.maximum_delivery_days)
+        findings.extend(
+            compare_quote_scope(
+                quote,
+                request.requested_item_description,
+                request.requested_quantity,
+            )
+        )
+        findings.extend(compare_specifications(quote, request.required_specifications))
         variance = variances[quote.vendor_name]
         outlier = flag_price_outlier(variance, request.price_outlier_threshold_percent)
         if outlier:

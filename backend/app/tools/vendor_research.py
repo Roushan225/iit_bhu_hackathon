@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from decimal import Decimal, ROUND_HALF_UP
 from statistics import median
 
@@ -82,3 +83,52 @@ def compare_delivery(quote: ResearchQuote, maximum_delivery_days: int | None) ->
             f"Delivery is {quote.delivery_days} days; the request allows at most {maximum_delivery_days}."
         ]
     return []
+
+
+def compare_quote_scope(
+    quote: ResearchQuote,
+    requested_item_description: str | None,
+    requested_quantity: int | None,
+) -> list[str]:
+    """Check that a structured quote appears to cover the requested item and quantity."""
+    if not requested_item_description:
+        return []
+    normalize = lambda value: set(re.findall(r"[a-z0-9]+", value.casefold()))
+    requested_words = normalize(requested_item_description)
+    matching_lines = [
+        line for line in quote.line_items if requested_words <= normalize(line.description)
+    ]
+    if not matching_lines:
+        return ["Quote line descriptions do not clearly match the requested item; confirm scope manually."]
+    if requested_quantity is None:
+        return []
+    quoted_quantity = sum((line.quantity for line in matching_lines), Decimal("0"))
+    if quoted_quantity != Decimal(requested_quantity):
+        return [
+            f"Quote quantity is {quoted_quantity}; request or external inventory shortfall is {requested_quantity}."
+        ]
+    return []
+
+
+def compare_specifications(quote: ResearchQuote, required_specifications: list[str]) -> list[str]:
+    """Flag requested specifications that are not explicit in quote line descriptions."""
+    if not required_specifications:
+        return []
+    quoted_words = set(
+        re.findall(
+            r"[a-z0-9]+",
+            " ".join(line.description for line in quote.line_items).casefold(),
+        )
+    )
+    missing = [
+        specification
+        for specification in required_specifications
+        if not set(re.findall(r"[a-z0-9]+", specification.casefold())).issubset(quoted_words)
+    ]
+    if not missing:
+        return []
+    return [
+        "These requested specifications were not explicit in the quote line descriptions; confirm with the supplier: "
+        + ", ".join(missing)
+        + "."
+    ]

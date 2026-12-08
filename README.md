@@ -172,7 +172,9 @@ Use `POST /api/agents/vendor-research/evaluate`; `/docs` shows its request schem
 
 ## Procurement Coordinator
 
-The Coordinator calls Finance, Compliance, and Vendor Research together and returns their detailed reports. It may name a provisional preferred supplier only when one quote passes the supplied budget, compliance, arithmetic, and evidence checks. It never creates a purchase order or approves the purchase. The request accepts demo facts directly; optional policy or contract search uses the shared RAG database.
+The Coordinator can extract item, quantity, budget, specifications, and deadline from `request_text` with Gemini, or accept `request_details` directly. It checks the supplied inventory snapshot first, searches supplied previous-order records, and delegates sourcing checks to the Finance, Compliance, and Vendor Research Agents. Missing intake details lead to a clarification response. If stock is sufficient, supplier sourcing is skipped. Quotes are checked against the external quantity needed after available stock is deducted.
+
+When a provisional supplier passes the supplied checks, the Coordinator returns `awaiting_human_approval` and creates no order. Resubmit the same request with its `purchase_request_id` and `human_approval` set to `approved` or `rejected`; an approved request returns a response-only mock purchase order. Workflow state and snapshots are not saved yet. Inventory, previous orders, vendor data, approvals, and budget snapshots are request inputs until connected to authoritative data sources. Optional policy or contract searches use the shared RAG database. Natural-language parsing needs `GEMINI_API_KEY`; structured `request_details` can be used without calling Gemini.
 
 ## Shared cloud database for the team
 
