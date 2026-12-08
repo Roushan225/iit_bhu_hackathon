@@ -1,6 +1,6 @@
 # ProcurePilot
 
-ProcurePilot is a procurement workflow prototype for managing purchase requests, vendors, quotations, inventory, approvals, finance, and compliance. The repository contains a React + Vite frontend and a FastAPI backend with RAG and a first deterministic agent.
+ProcurePilot is a procurement workflow prototype for managing purchase requests, vendors, quotations, inventory, approvals, finance, and compliance. The repository contains a React + Vite frontend and a FastAPI backend with RAG and rule-based procurement agents.
 
 ## Current status
 
@@ -9,7 +9,7 @@ ProcurePilot is a procurement workflow prototype for managing purchase requests,
 - The AI Workspace includes a document upload and knowledge-chat panel connected to those routes.
 - RAG uses Gemini for embeddings and answer generation, and PostgreSQL with pgvector for storage and nearest-neighbor search.
 - RAG routes require a shared demo access token. This is a lightweight demo gate, not per-user authentication.
-- The Finance Agent has a deterministic quote and budget evaluation endpoint. Vendor Research, Compliance, and multi-agent orchestration are still planned.
+- Finance, Compliance, Vendor Research, and Procurement Coordinator endpoints are implemented with structured inputs and demo data. The agents are not yet connected to authoritative procurement data sources.
 
 ## Requirements
 
@@ -59,6 +59,9 @@ Check the backend with:
 - Health endpoint: <http://localhost:8000/health>
 - RAG readiness: <http://localhost:8000/api/rag/health> (requires the demo token)
 - Finance Agent: `POST http://localhost:8000/api/agents/finance/evaluate` (requires the same bearer token)
+- Compliance Agent: `POST http://localhost:8000/api/agents/compliance/evaluate` (requires the same bearer token)
+- Vendor Research Agent: `POST http://localhost:8000/api/agents/vendor-research/evaluate` (requires the same bearer token)
+- Procurement Coordinator: `POST http://localhost:8000/api/agents/procurement/evaluate` (requires the same bearer token)
 - Interactive API docs: <http://localhost:8000/docs>
 
 To stop either development server, press `Ctrl+C` in its terminal. To leave the Python environment, run `deactivate`.
@@ -101,6 +104,75 @@ Send `purchase_request_id`, `quotes`, and optionally a `budget` snapshot to `/ap
 ```
 
 The budget snapshot must be supplied by the caller until an authoritative budget data source is connected. `policy_question` is optional; when present, matching passages are retrieved from the shared RAG index and returned with document and page references. Verify those sources before treating a passage as an active policy.
+
+## Compliance Agent
+
+The Compliance Agent evaluates explicit structured requirements and supplied vendor facts. It checks vendor status, certification evidence and expiry, quote validity, warranty minimums, bid counts, and approval records. Use `pass`, `fail`, and `needs_review` findings to see the result of each check. Missing evidence is not treated as a pass.
+
+Policy and contract searches are optional. They return RAG passages with document and page references. Policy passages are evidence for a reviewer; they do not automatically become executable rules. Contract review includes a small keyword scan for candidate clauses and requires a human to review the original contract.
+
+Example request for `POST /api/agents/compliance/evaluate`:
+
+```json
+{
+  "purchase_request_id": "PR-DEMO-001",
+  "assessment_date": "2026-12-08",
+  "purchase_amount": "3290.00",
+  "currency": "USD",
+  "vendors": [
+    {
+      "vendor_name": "Example Supplier",
+      "status": "active",
+      "status_evidence_reference": "vendor-registry record VEN-1001",
+      "quote_valid_until": "2027-01-31",
+      "quote_evidence_reference": "quotation.pdf, page 2",
+      "warranty_months": 24,
+      "warranty_evidence_reference": "quotation.pdf, page 3",
+      "certifications": [
+        {
+          "name": "SOC 2",
+          "verification_status": "verified",
+          "valid_until": "2027-06-30",
+          "evidence_reference": "SOC2-report.pdf, page 1"
+        }
+      ]
+    }
+  ],
+  "requirements": {
+    "policy_reference": "Procurement Policy v2.1, section 4",
+    "required_certifications": ["SOC 2"],
+    "certification_expiry_required": true,
+    "minimum_bid_count": 1,
+    "minimum_warranty_months": 12,
+    "approval_requirement": {
+      "amount_threshold": "2500.00",
+      "required_role": "Finance Manager"
+    }
+  },
+  "approvals": [
+    {
+      "role": "Finance Manager",
+      "status": "approved",
+      "approver_name": "Demo Approver",
+      "evidence_reference": "approval record APR-204"
+    }
+  ],
+  "policy_question": "What certifications are required for suppliers?",
+  "contract_question": "Find warranty, liability, and renewal clauses."
+}
+```
+
+Vendor status, certification verification, policy requirements, and approval records are caller-supplied facts in this first version; the endpoint does not connect to an authoritative vendor registry or approvals database. Add evidence references for recorded facts. The RAG index is shared and not separated into policy and contract collections, so verify every citation before relying on it.
+
+## Vendor Research Agent
+
+The Vendor Research Agent compares structured supplier quotes, reuses the Finance Agent's landed-cost checks, flags same-currency price outliers when at least three quotes are available, checks delivery against an optional SLA, and calculates on-time delivery rates only from sufficiently complete, referenced history. Quote and history facts are supplied in the request for now.
+
+Use `POST /api/agents/vendor-research/evaluate`; `/docs` shows its request schema. Prices are ranked only within each currency. The agent reports unknown or incomplete history instead of inventing a reliability score.
+
+## Procurement Coordinator
+
+The Coordinator calls Finance, Compliance, and Vendor Research together and returns their detailed reports. It may name a provisional preferred supplier only when one quote passes the supplied budget, compliance, arithmetic, and evidence checks. It never creates a purchase order or approves the purchase. The request accepts demo facts directly; optional policy or contract search uses the shared RAG database.
 
 ## Shared cloud database for the team
 
@@ -154,14 +226,14 @@ iit_bhu_hackathon/
 │       └── utils/
 ├── backend/
 │   ├── app/
-│   │   ├── agents/            # Finance Agent orchestration
+│   │   ├── agents/            # Specialist agents and Procurement Coordinator
 │   │   ├── api/               # RAG routes and demo-token gate
 │   │   ├── core/              # Settings and shared configuration
 │   │   ├── db/                # PostgreSQL access and RAG migrations
 │   │   ├── guardrails/        # Planned policy checks and approval gates
 │   │   ├── schemas/           # Planned request/response models
 │   │   ├── services/          # RAG ingestion, retrieval, and generation
-│   │   ├── tools/             # Deterministic finance tools
+│   │   ├── tools/             # Deterministic finance, compliance, and quote tools
 │   │   └── main.py            # FastAPI app and health endpoints
 │   ├── tests/
 │   ├── .env.example           # Local configuration template
