@@ -1,0 +1,36 @@
+from __future__ import annotations
+
+import logging
+
+from fastapi import APIRouter, Depends, HTTPException, status
+
+from app.agents.finance import run_finance_agent
+from app.api.auth import require_rag_access
+from app.core.config import get_settings
+from app.schemas.finance import FinanceEvaluationRequest, FinanceEvaluationResponse
+from app.services.rag.embeddings import EmbeddingProviderError
+from app.services.rag.repository import RetrievalDatabaseError
+
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/api/agents/finance", tags=["finance-agent"])
+
+
+@router.post(
+    "/evaluate",
+    response_model=FinanceEvaluationResponse,
+    dependencies=[Depends(require_rag_access)],
+)
+async def evaluate_finances(request: FinanceEvaluationRequest) -> FinanceEvaluationResponse:
+    """Calculate quote totals, check budget, compare terms, and optionally search policy."""
+    try:
+        return await run_finance_agent(request, get_settings())
+    except EmbeddingProviderError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+    except RetrievalDatabaseError as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.exception("Finance Agent evaluation failed")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Finance evaluation failed",
+        ) from exc
