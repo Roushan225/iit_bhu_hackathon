@@ -176,6 +176,8 @@ The Coordinator can extract item, quantity, budget, specifications, and deadline
 
 When a provisional supplier passes the supplied checks, the Coordinator returns `awaiting_human_approval` and creates no order. Resubmit the same request with its `purchase_request_id` and `human_approval` set to `approved` or `rejected`; an approved request returns a response-only mock purchase order. Workflow state and snapshots are not saved yet. Inventory, previous orders, vendor data, approvals, and budget snapshots are request inputs until connected to authoritative data sources. Optional policy or contract searches use the shared RAG database. Natural-language parsing needs `GEMINI_API_KEY`; structured `request_details` can be used without calling Gemini.
 
+See the [visual Orchestrator workflow guide](docs/orchestrator-langgraph-workflow.md) for the node flow, decisions, state, HITL pause, and current LangGraph implementation status.
+
 ## Shared cloud database for the team
 
 For team development and the presentation deployment, use one managed PostgreSQL project with pgvector (for example, Supabase). Teammates do not need to install PostgreSQL or Docker to use this shared database.
