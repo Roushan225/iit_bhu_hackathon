@@ -1,8 +1,10 @@
-export function formatCurrency(amount, compact = false, currency = 'USD') {
+export function formatCurrency(amount, compact = false, currency = 'INR') {
   if (amount == null || amount === '' || !Number.isFinite(Number(amount))) return '—';
-  return new Intl.NumberFormat('en-US', {
+  const code = currency || 'INR';
+  const locale = code === 'INR' ? 'en-IN' : 'en-US';
+  return new Intl.NumberFormat(locale, {
     style: 'currency',
-    currency: currency || 'USD',
+    currency: code,
     notation: compact ? 'compact' : 'standard',
     maximumFractionDigits: compact ? 1 : 2,
   }).format(Number(amount));

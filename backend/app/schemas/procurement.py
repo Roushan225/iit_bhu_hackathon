@@ -13,6 +13,7 @@ from app.schemas.compliance import (
     ComplianceVendor,
 )
 from app.schemas.finance import BudgetSnapshot, FinanceEvaluationResponse, Money
+from app.schemas.sourcing import Candidate
 from app.schemas.vendor_research import ResearchQuote, VendorResearchResponse
 
 
@@ -181,5 +182,7 @@ class ProcurementEvaluationResponse(BaseModel):
     mock_purchase_order: MockPurchaseOrder | None
     agent_errors: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
+    pending_candidates: list[Candidate] = Field(default_factory=list)
+    missing_requirements: list[str] = Field(default_factory=list)
     requires_human_approval: bool = True
     rationale: str

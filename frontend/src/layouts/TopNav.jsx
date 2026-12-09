@@ -12,9 +12,17 @@ export default function TopNav({ onOpenMobileMenu }) {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
+  const EXTRA_TITLES = {
+    '/requests': 'Purchase Requests',
+    '/quotations': 'Quotations',
+    '/finance': 'Finance',
+    '/compliance': 'Compliance',
+    '/analytics': 'Analytics',
+    '/activity-logs': 'Activity Logs',
+  };
   const currentPage =
-    location.pathname === '/requests'
-      ? { label: 'Purchase Requests' }
+    EXTRA_TITLES[location.pathname]
+      ? { label: EXTRA_TITLES[location.pathname] }
       : NAV_ITEMS.find((item) =>
           item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to)
         );

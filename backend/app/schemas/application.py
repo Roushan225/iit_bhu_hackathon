@@ -34,7 +34,9 @@ class PurchaseRequestInput(BaseModel):
     requestedBy: str = Field(min_length=2, max_length=200)
     justification: str = Field(min_length=5, max_length=3000)
     requiredDeliveryDate: date
-    currency: str = Field(default="USD", pattern=r"^[A-Z]{3}$")
+    currency: str = Field(default="INR", pattern=r"^[A-Z]{3}$")
+    deliveryLocation: str = Field(default="", max_length=240)
+    specifications: list[str] = Field(default_factory=list, max_length=30)
 
 
 class PurchaseRequestStatusUpdate(BaseModel):
@@ -75,7 +77,7 @@ class QuoteInput(BaseModel):
     fileName: str = Field(min_length=1, max_length=255)
     fileSizeKb: int = Field(default=0, ge=0)
     warrantyMonths: int | None = Field(default=None, ge=0, le=600)
-    currency: str = Field(default="USD", pattern=r"^[A-Z]{3}$")
+    currency: str = Field(default="INR", pattern=r"^[A-Z]{3}$")
     status: str = Field(default="Pending", max_length=40)
 
 
@@ -89,3 +91,5 @@ class InventoryDeleteResponse(BaseModel):
 
 class WorkflowApprovalInput(BaseModel):
     human_approval: str | None = Field(default=None, pattern=r"^(approved|rejected)$")
+    workflow_id: str | None = Field(default=None, max_length=60)
+    force: bool = False

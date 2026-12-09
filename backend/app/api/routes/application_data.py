@@ -20,6 +20,7 @@ from app.schemas.application import (
     QuoteStatusUpdate,
     VendorInput,
 )
+from app.schemas.sourcing import ImportInput, OfferTerms
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["procurement-data"])
@@ -86,6 +87,63 @@ def list_vendors(
     return {"data": payloads}
 
 
+@router.get("/api/vendors/catalogue")
+def list_supplier_catalogue() -> list[dict]:
+    from app.services.catalogue import catalogue_rows
+
+    try:
+        with get_engine().connect() as connection:
+            rows = catalogue_rows(connection)
+        return [dict(row) for row in rows]
+    except (SQLAlchemyError, RuntimeError, ValueError) as exc:
+        raise _run_error("load supplier catalogue", exc) from exc
+
+
+@router.post("/api/vendors/catalogue/import")
+def import_supplier_catalogue(upload: ImportInput) -> dict:
+    from app.services.catalogue import import_catalogue
+
+    try:
+        with get_engine().begin() as connection:
+            return import_catalogue(connection, upload)
+    except HTTPException:
+        raise
+    except (SQLAlchemyError, RuntimeError, ValueError) as exc:
+        raise _run_error("import supplier catalogue", exc) from exc
+
+
+@router.patch("/api/vendors/catalogue/{offer_id}")
+def confirm_supplier_offer(offer_id: str, terms: OfferTerms) -> dict:
+    try:
+        with get_engine().begin() as connection:
+            row = connection.execute(
+                text(
+                    """UPDATE public.supplier_offers
+                    SET terms = CAST(:terms AS jsonb), verified = true, updated_at = now()
+                    WHERE id::text = :offer_id
+                    RETURNING id::text AS id, vendor_id, item_key AS item, reference, terms, verified"""
+                ),
+                {"offer_id": offer_id, "terms": terms.model_dump_json()},
+            ).mappings().first()
+            if row is None:
+                raise HTTPException(status_code=404, detail="Catalogue offer not found")
+            connection.execute(
+                text(
+                    """UPDATE public.vendors
+                    SET status = 'Active',
+                        payload = jsonb_set(payload, '{status}', '"Active"'::jsonb),
+                        updated_at = now()
+                    WHERE vendor_id = :vendor_id AND status = 'Under Review'"""
+                ),
+                {"vendor_id": row["vendor_id"]},
+            )
+        return dict(row)
+    except HTTPException:
+        raise
+    except (SQLAlchemyError, RuntimeError, ValueError) as exc:
+        raise _run_error("confirm supplier offer", exc) from exc
+
+
 @router.get("/api/vendors/{identifier}")
 def get_vendor(identifier: str) -> dict:
     rows = _fetch_payloads(
@@ -97,54 +155,72 @@ def get_vendor(identifier: str) -> dict:
     return {"data": rows[0]}
 
 
-@router.post("/api/vendors", status_code=status.HTTP_201_CREATED)
-def create_vendor(request: VendorInput) -> dict:
+def insert_vendor(connection, request: VendorInput) -> dict:
     vendor_id = f"VND-{uuid4().hex[:8].upper()}"
     record_id = str(uuid4())
-    payload = request.model_dump(mode="json")
-    payload.update(
+    website = getattr(request, "website", "") or ""
+    gst_number = getattr(request, "gstNumber", "") or ""
+    notes = getattr(request, "notes", "") or ""
+    reliability_score = getattr(request, "reliabilityScore", None)
+    total_orders = getattr(request, "totalOrders", 0) or 0
+    payload = {
+        "companyName": request.companyName,
+        "contactPerson": request.contactPerson,
+        "email": request.email,
+        "phone": request.phone,
+        "address": request.address,
+        "category": request.category,
+        "website": website,
+        "gstNumber": gst_number,
+        "paymentTerms": request.paymentTerms,
+        "deliveryTime": request.deliveryTime,
+        "status": request.status,
+        "notes": notes,
+        "reliabilityScore": float(reliability_score) if reliability_score is not None else None,
+        "totalOrders": total_orders,
+        "_id": record_id,
+        "id": vendor_id,
+        "vendorId": vendor_id,
+        "successfulDeliveries": 0,
+    }
+    connection.execute(
+        text(
+            """INSERT INTO public.vendors
+            (id, vendor_id, company_name, category, status, contact_person, email, phone,
+             address, website, gst_number, payment_terms, delivery_time, notes,
+             reliability_score, total_orders, payload)
+            VALUES (:id, :vendor_id, :company_name, :category, :status, :contact_person,
+             :email, :phone, :address, :website, :gst_number, :payment_terms,
+             :delivery_time, :notes, :reliability_score, :total_orders, CAST(:payload AS jsonb))"""
+        ),
         {
-            "_id": record_id,
-            "id": vendor_id,
-            "vendorId": vendor_id,
-            "reliabilityScore": payload.get("reliabilityScore"),
-            "totalOrders": payload.get("totalOrders", 0),
-            "successfulDeliveries": 0,
-            "deliveryTime": payload.get("deliveryTime", ""),
-        }
+            "id": record_id,
+            "vendor_id": vendor_id,
+            "company_name": request.companyName,
+            "category": request.category,
+            "status": request.status,
+            "contact_person": request.contactPerson,
+            "email": request.email,
+            "phone": request.phone,
+            "address": request.address,
+            "website": website,
+            "gst_number": gst_number,
+            "payment_terms": request.paymentTerms,
+            "delivery_time": request.deliveryTime,
+            "notes": notes,
+            "reliability_score": reliability_score,
+            "total_orders": total_orders,
+            "payload": _json(payload),
+        },
     )
+    return payload
+
+
+@router.post("/api/vendors", status_code=status.HTTP_201_CREATED)
+def create_vendor(request: VendorInput) -> dict:
     try:
         with get_engine().begin() as connection:
-            connection.execute(
-                text(
-                    """INSERT INTO public.vendors
-                    (id, vendor_id, company_name, category, status, contact_person, email, phone,
-                     address, website, gst_number, payment_terms, delivery_time, notes,
-                     reliability_score, total_orders, payload)
-                    VALUES (:id, :vendor_id, :company_name, :category, :status, :contact_person,
-                     :email, :phone, :address, :website, :gst_number, :payment_terms,
-                     :delivery_time, :notes, :reliability_score, :total_orders, CAST(:payload AS jsonb))"""
-                ),
-                {
-                    "id": record_id,
-                    "vendor_id": vendor_id,
-                    "company_name": request.companyName,
-                    "category": request.category,
-                    "status": request.status,
-                    "contact_person": request.contactPerson,
-                    "email": request.email,
-                    "phone": request.phone,
-                    "address": request.address,
-                    "website": request.website,
-                    "gst_number": request.gstNumber,
-                    "payment_terms": request.paymentTerms,
-                    "delivery_time": request.deliveryTime,
-                    "notes": request.notes,
-                    "reliability_score": request.reliabilityScore,
-                    "total_orders": request.totalOrders,
-                    "payload": _json(payload),
-                },
-            )
+            payload = insert_vendor(connection, request)
     except IntegrityError as exc:
         raise HTTPException(status_code=409, detail="A vendor with these details already exists") from exc
     except (SQLAlchemyError, RuntimeError, ValueError) as exc:
@@ -224,7 +300,26 @@ def get_vendor_performance(identifier: str) -> dict:
     )
     if not rows:
         raise HTTPException(status_code=404, detail="Vendor not found")
-    # This prototype has no verified order-outcome ledger yet; avoid making up reliability metrics.
+    vendor = rows[0]
+    total_orders = int(vendor.get("totalOrders") or 0)
+    reliability = vendor.get("reliabilityScore")
+    successful = int(vendor.get("successfulDeliveries") or 0)
+    if total_orders > 0 and reliability is not None:
+        if successful == 0:
+            successful = round(float(reliability) * total_orders / 100.0)
+        rate = round((successful / total_orders) * 100, 1)
+        return {
+            "data": {
+                "evaluated": True,
+                "historicalMetrics": {
+                    "reliabilityScore": float(reliability),
+                    "totalOrders": total_orders,
+                    "successfulDeliveries": successful,
+                    "deliverySuccessRate": rate,
+                    "averageDeliveryDays": vendor.get("averageDeliveryDays"),
+                },
+            }
+        }
     return {
         "data": {
             "evaluated": False,

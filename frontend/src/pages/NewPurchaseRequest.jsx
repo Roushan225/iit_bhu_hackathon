@@ -10,10 +10,10 @@ import { formatCurrency } from '../utils/formatters';
 import { evaluateSavedRequest } from '../services/procurementApi';
 
 const WORKFLOW_STEPS = [
-  'Save your request and check available stock.',
-  'Compare supplier quotes if more stock is needed.',
-  'Review the recommendation and supporting checks.',
-  'Approve an eligible recommendation to create a mock order.',
+  '1. Submit requirements — request is saved and inventory is checked.',
+  '2. Agents auto-search verified supplier offers, budget & compliance.',
+  '3. Provide missing info inline only if needed (auto-resumes).',
+  '4. Approve or reject recommendation to create a mock order.',
 ];
 
 export default function NewPurchaseRequest() {
@@ -28,10 +28,12 @@ export default function NewPurchaseRequest() {
     justification: '',
     quantity: '',
     estimatedUnitPrice: '',
-    currency: 'USD',
+    currency: 'INR',
     department: '',
     requestedBy: '',
     requiredDeliveryDate: '',
+    deliveryLocation: '',
+    specifications: '',
   });
 
   const [form, setForm] = useState(buildInitialForm);
@@ -128,7 +130,7 @@ export default function NewPurchaseRequest() {
       <div>
         <h2 className="font-display text-2xl font-bold tracking-tight text-[#13294B]">New Purchase Request</h2>
         <p className="mt-1 text-sm text-slate-500">
-          Describe what you need. On submit, ProcurePilot saves the request and checks it against current stock and supplier quotes.
+          Describe what you need. On submit, ProcurePilot saves the request and checks it against current stock and Indian supplier offers.
         </p>
       </div>
 
@@ -155,7 +157,7 @@ export default function NewPurchaseRequest() {
 
               <FormField label="Purchase Request Title" required error={errors.title}>
                 <TextInput
-                  placeholder="e.g., Q4 ML Cluster GPU Workstation Expansion"
+                  placeholder="e.g., Q4 Bengaluru Engineering Laptop Refresh"
                   value={form.title}
                   onChange={(e) => updateField('title', e.target.value)}
                 />
@@ -164,7 +166,7 @@ export default function NewPurchaseRequest() {
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <FormField label="Item Name" required error={errors.itemName}>
                   <TextInput
-                    placeholder="e.g., AI Compute Workstation (Dual RTX)"
+                    placeholder="e.g., Business Laptop or Office Monitor 27-inch"
                     value={form.itemName}
                     onChange={(e) => updateField('itemName', e.target.value)}
                   />
@@ -195,16 +197,27 @@ export default function NewPurchaseRequest() {
               )}
             </div>
 
-            {/* Section 2: Description & Justification */}
+            {/* Section 2: Description, Specs & Justification */}
             <div className="space-y-4 border-t border-[#EDF3FA] pt-6">
               <div className="flex items-center gap-2">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E6F8F5] text-[11px] font-bold text-[#0F766E]">
                   2
                 </span>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[#13294B]">
-                  Description &amp; Justification
+                  Specifications, Description &amp; Justification
                 </h3>
               </div>
+
+              <FormField
+                label="Required Specifications (Optional)"
+                hint="Comma-separated technical specs for multi-vendor filtering (leave blank to compare all variants)."
+              >
+                <TextInput
+                  placeholder="e.g., 16GB RAM, 512GB SSD"
+                  value={form.specifications}
+                  onChange={(e) => updateField('specifications', e.target.value)}
+                />
+              </FormField>
 
               <FormField label="Purchase Description" required error={errors.description}>
                 <TextAreaInput
@@ -228,8 +241,6 @@ export default function NewPurchaseRequest() {
                   onChange={(e) => updateField('justification', e.target.value)}
                 />
               </FormField>
-
-
             </div>
 
             {/* Section 3: Costing, Department & Timeline */}
@@ -261,10 +272,11 @@ export default function NewPurchaseRequest() {
 
                 <FormField label="Currency" required>
                   <SelectInput value={form.currency} onChange={(e) => updateField('currency', e.target.value)}>
-                    <option value="USD">USD · US dollar</option>
-                    <option value="INR">INR · Indian rupee</option>
+                    <option value="INR">INR · Indian rupee (₹)</option>
+                    <option value="USD">USD · US dollar ($)</option>
                   </SelectInput>
                 </FormField>
+
                 <FormField label={'Estimated Unit Price (' + form.currency + ')'} required error={errors.estimatedUnitPrice}>
                   <TextInput
                     type="number"
@@ -289,7 +301,7 @@ export default function NewPurchaseRequest() {
 
                 <FormField label="Requested By" required error={errors.requestedBy}>
                   <TextInput
-                    placeholder="Employee name or ID"
+                    placeholder="e.g., Aarav Sharma"
                     value={form.requestedBy}
                     onChange={(e) => updateField('requestedBy', e.target.value)}
                   />
@@ -300,6 +312,17 @@ export default function NewPurchaseRequest() {
                     type="date"
                     value={form.requiredDeliveryDate}
                     onChange={(e) => updateField('requiredDeliveryDate', e.target.value)}
+                  />
+                </FormField>
+
+                <FormField
+                  label="Delivery City (Optional)"
+                  hint="Leave blank to include Pan-India suppliers."
+                >
+                  <TextInput
+                    placeholder="e.g., Bengaluru, Mumbai, Delhi NCR"
+                    value={form.deliveryLocation}
+                    onChange={(e) => updateField('deliveryLocation', e.target.value)}
                   />
                 </FormField>
               </div>

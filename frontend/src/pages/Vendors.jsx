@@ -23,6 +23,7 @@ import { SelectInput, TextInput } from '../components/common/FormControls';
 import { EmptyState, ErrorBanner, LoadingSkeleton } from '../components/common/StateFeedback';
 import VendorFormModal from '../components/vendors/VendorFormModal';
 import VendorDetailModal from '../components/vendors/VendorDetailModal';
+import SupplierCatalogue from '../components/vendors/SupplierCatalogue';
 import { getStatusVariant } from '../utils/formatters';
 
 const CATEGORIES = [
@@ -48,6 +49,7 @@ export default function Vendors() {
 
   const [formModalState, setFormModalState] = useState({ open: false, vendor: null });
   const [detailVendorId, setDetailVendorId] = useState(null);
+  const [activeTab, setActiveTab] = useState('directory');
   const [successBanner, setSuccessBanner] = useState('');
 
   const showSuccess = (message) => {
@@ -191,6 +193,26 @@ export default function Vendors() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <div className="inline-flex rounded-xl border border-[#DCE7F5] bg-[#F5F9FF] p-1">
+            <button
+              type="button"
+              onClick={() => setActiveTab('directory')}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                activeTab === 'directory' ? 'bg-white text-[#13294B] shadow-2xs' : 'text-slate-500'
+              }`}
+            >
+              Supplier Directory
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('catalogue')}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                activeTab === 'catalogue' ? 'bg-white text-[#13294B] shadow-2xs' : 'text-slate-500'
+              }`}
+            >
+              CSV Import &amp; Offer Catalogue
+            </button>
+          </div>
           <button
             type="button"
             onClick={() => loadVendors()}
@@ -210,6 +232,15 @@ export default function Vendors() {
         </div>
       </div>
 
+      {activeTab === 'catalogue' && (
+        <SupplierCatalogue
+          onImport={async () => {
+            await loadVendors();
+            showSuccess('CSV offers imported and directory refreshed.');
+          }}
+        />
+      )}
+
       {successBanner && (
         <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#BDECE4] bg-[#E6F8F5] px-4 py-3 text-xs font-semibold text-[#0F766E]">
           <div className="flex items-center gap-2">
@@ -223,6 +254,8 @@ export default function Vendors() {
       )}
 
       {/* Search & Filters */}
+      {activeTab === 'directory' && (
+        <>
       <Card className="p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-1 flex-wrap items-center gap-3">
@@ -465,6 +498,8 @@ export default function Vendors() {
             );
           })}
         </div>
+      )}
+        </>
       )}
 
       {/* Add / Edit Vendor Modal */}
