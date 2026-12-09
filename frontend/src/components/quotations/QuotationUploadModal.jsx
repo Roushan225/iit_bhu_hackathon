@@ -6,18 +6,19 @@ import { ErrorBanner } from '../common/StateFeedback';
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
-function buildInitialForm(vendors, requests) {
+function buildInitialForm(vendors, requests, preferredRequest) {
+  const request = requests.find((r) => r.id === preferredRequest) || requests[0];
   const today = new Date();
   const validity = new Date(today);
   validity.setDate(validity.getDate() + 30);
   return {
     vendorId: vendors[0]?.id || '',
-    requestId: requests[0]?.id || '',
+    requestId: request?.id || '',
     referenceNumber: '',
     quotationDate: today.toISOString().slice(0, 10),
     validityDate: validity.toISOString().slice(0, 10),
-    productDetails: '',
-    quantity: '',
+    productDetails: request?.itemName || '',
+    quantity: request?.quantity ?? '',
     unitPrice: '',
     tax: '',
     deliveryCharges: '',
@@ -28,24 +29,25 @@ function buildInitialForm(vendors, requests) {
   };
 }
 
-export default function QuotationUploadModal({ isOpen, onClose, vendors, requests, onUpload }) {
-  const [form, setForm] = useState(() => buildInitialForm(vendors, requests));
+export default function QuotationUploadModal({ isOpen, onClose, vendors, requests, preferredRequest, onUpload }) {
+  const [form, setForm] = useState(() => buildInitialForm(vendors, requests, preferredRequest));
   const [selectedFile, setSelectedFile] = useState(null);
   const [dragActive, setDragActive] = useState(false);
   const [errors, setErrors] = useState({});
   const [fileError, setFileError] = useState('');
-  const [simulating, setSimulating] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
-      setForm(buildInitialForm(vendors, requests));
+      setForm(buildInitialForm(vendors, requests, preferredRequest));
       setSelectedFile(null);
       setErrors({});
       setFileError('');
-      setSimulating(false);
+      setSaving(false);
     }
-  }, [isOpen, vendors, requests]);
+  }, [isOpen, vendors, requests, preferredRequest]);
 
+  const currency = requests.find((r) => r.id === form.requestId)?.currency || 'USD';
   const recomputeTotal = (nextForm) => {
     if (!nextForm.autoCalculateTotal) return nextForm;
     const qty = Number(nextForm.quantity || 0);
@@ -53,7 +55,7 @@ export default function QuotationUploadModal({ isOpen, onClose, vendors, request
     const tax = Number(nextForm.tax || 0);
     const deliv = Number(nextForm.deliveryCharges || 0);
     const sum = qty * price + tax + deliv;
-    return { ...nextForm, totalAmount: Number.isFinite(sum) && sum > 0 ? String(sum) : '0' };
+    return { ...nextForm, totalAmount: Number.isFinite(sum) && sum > 0 ? sum.toFixed(2) : '0' };
   };
 
   const updateField = (field, value) => {
@@ -112,8 +114,11 @@ export default function QuotationUploadModal({ isOpen, onClose, vendors, request
     if (!form.quantity || Number(form.quantity) < 1) nextErrors.quantity = 'Quantity must be at least 1.';
     if (!form.unitPrice || Number(form.unitPrice) <= 0) nextErrors.unitPrice = 'Unit price must be greater than 0.';
     if (!form.totalAmount || Number(form.totalAmount) <= 0) nextErrors.totalAmount = 'Total amount must be greater than 0.';
-    if (!form.deliveryDays || Number(form.deliveryDays) < 1) nextErrors.deliveryDays = 'Delivery days must be >= 1.';
+    if (!form.deliveryDays || Number(form.deliveryDays) < 0) nextErrors.deliveryDays = 'Delivery days must be zero or greater.';
 
+    if (form.tax === '' || Number(form.tax) < 0) nextErrors.tax = 'Enter the tax, or 0 for no tax.';
+    if (form.deliveryCharges === '' || Number(form.deliveryCharges) < 0) nextErrors.deliveryCharges = 'Enter shipping, or 0 for free delivery.';
+    if (!form.paymentTerms.trim()) nextErrors.paymentTerms = 'Enter the payment terms from the quote.';
     setErrors(nextErrors);
     return Boolean(selectedFile) && Object.keys(nextErrors).length === 0;
   };
@@ -125,14 +130,13 @@ export default function QuotationUploadModal({ isOpen, onClose, vendors, request
     const vendor = vendors.find((v) => v.id === form.vendorId);
     const req = requests.find((r) => r.id === form.requestId);
 
-    setSimulating(true);
+    setSaving(true);
     try {
       await onUpload({
         referenceNumber: form.referenceNumber.trim(),
         vendorId: vendor?.id || form.vendorId,
         vendorName: vendor?.companyName || 'Selected Vendor',
-        vendorEmail: vendor?.email || 'contact@vendor.com',
-        vendorPhone: vendor?.phone || 'N/A',
+        currency,
         vendorReliabilityScore: vendor?.reliabilityScore ?? null,
         requestId: req?.id || form.requestId,
         requestTitle: req?.title || form.requestId,
@@ -154,7 +158,7 @@ export default function QuotationUploadModal({ isOpen, onClose, vendors, request
     } catch (error) {
       setFileError(error.message || 'Could not save this quotation.');
     } finally {
-      setSimulating(false);
+      setSaving(false);
     }
   };
 
@@ -301,7 +305,7 @@ export default function QuotationUploadModal({ isOpen, onClose, vendors, request
               onChange={(e) => updateField('quantity', e.target.value)}
             />
           </FormField>
-          <FormField label="Unit Price ($)" required error={errors.unitPrice}>
+          <FormField label={'Unit Price (' + currency + ')'} required error={errors.unitPrice}>
             <TextInput
               type="number"
               min="1"
@@ -309,7 +313,7 @@ export default function QuotationUploadModal({ isOpen, onClose, vendors, request
               onChange={(e) => updateField('unitPrice', e.target.value)}
             />
           </FormField>
-          <FormField label="Tax ($)" hint="Enter 0 if the quote has no tax">
+          <FormField label={'Tax (' + currency + ')'} required error={errors.tax} hint="Enter 0 if the quote has no tax">
             <TextInput
               type="number"
               min="0"
@@ -318,7 +322,7 @@ export default function QuotationUploadModal({ isOpen, onClose, vendors, request
               onChange={(e) => updateField('tax', e.target.value)}
             />
           </FormField>
-          <FormField label="Delivery ($)" hint="Enter 0 if delivery is free">
+          <FormField label={'Delivery (' + currency + ')'} required error={errors.deliveryCharges} hint="Enter 0 if delivery is free">
             <TextInput
               type="number"
               min="0"
@@ -338,7 +342,7 @@ export default function QuotationUploadModal({ isOpen, onClose, vendors, request
               onChange={(e) => updateField('deliveryDays', e.target.value)}
             />
           </FormField>
-          <FormField label="Payment Terms" hint="Clear to test missing-terms flag">
+          <FormField label="Payment Terms" required error={errors.paymentTerms}>
             <TextInput
               placeholder="e.g., Net 30"
               value={form.paymentTerms}
@@ -346,7 +350,7 @@ export default function QuotationUploadModal({ isOpen, onClose, vendors, request
             />
           </FormField>
           <FormField
-            label="Stated Total ($)"
+            label={'Stated Total (' + currency + ')'}
             required
             error={errors.totalAmount}
           >
@@ -384,10 +388,10 @@ export default function QuotationUploadModal({ isOpen, onClose, vendors, request
           </button>
           <button
             type="submit"
-            disabled={simulating}
+            disabled={saving}
             className="rounded-xl bg-gradient-to-r from-[#3B82F6] to-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(59,130,246,0.25)] transition hover:brightness-105 disabled:opacity-60"
           >
-            {simulating ? 'Saving quotation...' : 'Save Quotation'}
+            {saving ? 'Saving quotation...' : 'Save Quotation'}
           </button>
         </div>
       </form>

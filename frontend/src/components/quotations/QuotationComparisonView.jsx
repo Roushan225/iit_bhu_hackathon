@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Award, CheckSquare, Clock, DollarSign, Sparkles, Square } from 'lucide-react';
+import { AlertTriangle, CheckSquare, Clock, DollarSign, Sparkles, Square } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import Badge from '../common/Badge';
 import { Card, CardHeader } from '../common/Card';
 import { SelectInput } from '../common/FormControls';
@@ -95,7 +96,7 @@ export default function QuotationComparisonView({
                     <Square className="h-3.5 w-3.5 text-slate-400" />
                   )}
                   <span>{q.vendorName}</span>
-                  <span className="font-mono text-[11px] text-slate-500">({formatCurrency(q.totalAmount)})</span>
+                  <span className="font-mono text-[11px] text-slate-500">({formatCurrency(q.totalAmount, false, q.currency)})</span>
                 </button>
               );
             })}
@@ -117,6 +118,7 @@ export default function QuotationComparisonView({
               </span>
             </div>
             <p className="mt-1 text-xs leading-relaxed text-slate-600">{comparison.summary}</p>
+            {selectedRequestId && <Link className="text-sm font-semibold text-teal-700" to={'/ai-workspace?request=' + encodeURIComponent(selectedRequestId)}>Open evaluation →</Link>}
           </div>
         </div>
       </div>
@@ -155,7 +157,7 @@ export default function QuotationComparisonView({
                 {activeQuotes.map((q) => {
                   const isLowest = comparison.lowestPriceId === q.id;
                   const isFastest = comparison.fastestDeliveryId === q.id;
-                  const isBestOverall = comparison.bestOverallId === q.id;
+
                   const hasReliability =
                     q.vendorReliabilityScore !== null && q.vendorReliabilityScore !== undefined;
 
@@ -163,20 +165,12 @@ export default function QuotationComparisonView({
                     <tr
                       key={q.id}
                       onClick={() => onViewDetails(q)}
-                      className={`cursor-pointer transition-colors ${
-                        isBestOverall ? 'bg-[#E6F8F5]/35 hover:bg-[#E6F8F5]/60' : 'hover:bg-[#F7FAFF]'
-                      }`}
+                      className={`cursor-pointer transition-colors hover:bg-[#F7FAFF]`}
                     >
                       <td className="px-5 py-4 align-top">
                         <p className="font-bold text-[#13294B]">{q.vendorName}</p>
                         <p className="font-mono text-[11px] text-slate-400">{q.id}</p>
                         <div className="mt-2 flex flex-wrap gap-1">
-                          {isBestOverall && (
-                            <Badge variant="teal">
-                              <Award className="h-3 w-3" />
-                              Best Overall
-                            </Badge>
-                          )}
                           {isLowest && (
                             <Badge variant="sky">
                               <DollarSign className="h-3 w-3" />
@@ -193,28 +187,28 @@ export default function QuotationComparisonView({
                       </td>
 
                       <td className="px-4 py-4 text-right tabular-nums text-[#13294B]">
-                        {formatCurrency(q.unitPrice)}
+                        {formatCurrency(q.unitPrice, false, q.currency)}
                       </td>
                       <td className="px-4 py-4 text-right tabular-nums text-slate-600">{q.quantity}</td>
                       <td className="px-4 py-4 text-right tabular-nums text-[#13294B]">
-                        {formatCurrency(q.subtotal)}
+                        {formatCurrency(q.subtotal, false, q.currency)}
                       </td>
                       <td className="px-4 py-4 text-right tabular-nums">
                         {q.tax === null ? (
                           <span className="font-semibold text-rose-600">Missing</span>
                         ) : (
-                          formatCurrency(q.tax)
+                          formatCurrency(q.tax, false, q.currency)
                         )}
                       </td>
                       <td className="px-4 py-4 text-right tabular-nums">
                         {q.deliveryCharges === null ? (
                           <span className="font-semibold text-rose-600">Missing</span>
                         ) : (
-                          formatCurrency(q.deliveryCharges)
+                          formatCurrency(q.deliveryCharges, false, q.currency)
                         )}
                       </td>
                       <td className="px-4 py-4 text-right font-bold text-[#13294B] tabular-nums">
-                        {formatCurrency(q.totalAmount)}
+                        {formatCurrency(q.totalAmount, false, q.currency)}
                       </td>
                       <td className="px-4 py-4 font-medium text-[#13294B]">{q.deliveryTimeline}</td>
                       <td className="px-4 py-4">

@@ -335,7 +335,7 @@ export default function RagChatPanel() {
       <aside className="space-y-4">
         <section className="rounded-2xl border border-[#DCE7F5] bg-white/85 p-4 shadow-2xs">
           <label htmlFor="rag-access-token" className="text-xs font-semibold text-[#13294B]">
-            Demo access key
+            Document API access key
           </label>
           <input
             id="rag-access-token"

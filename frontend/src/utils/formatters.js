@@ -1,18 +1,11 @@
-export function formatCurrency(amount, compact = false) {
-  if (typeof amount !== 'number' || Number.isNaN(amount)) return '$0';
-  if (compact && Math.abs(amount) >= 1000) {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      notation: 'compact',
-      maximumFractionDigits: 1,
-    }).format(amount);
-  }
+export function formatCurrency(amount, compact = false, currency = 'USD') {
+  if (amount == null || amount === '' || !Number.isFinite(Number(amount))) return '—';
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
-    currency: 'USD',
-    maximumFractionDigits: 0,
-  }).format(amount);
+    currency: currency || 'USD',
+    notation: compact ? 'compact' : 'standard',
+    maximumFractionDigits: compact ? 1 : 2,
+  }).format(Number(amount));
 }
 
 export function formatINR(amount, compact = false) {

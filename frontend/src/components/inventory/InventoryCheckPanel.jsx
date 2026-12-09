@@ -1,16 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, ClipboardCheck, Info, PackageCheck, Play, ShoppingCart } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { CheckCircle2, ClipboardCheck, Info, PackageCheck, ShoppingCart } from 'lucide-react';
 import Badge from '../common/Badge';
 import { Card, CardHeader } from '../common/Card';
 import { FormField, SelectInput } from '../common/FormControls';
-import { runSimulatedInventoryCheck } from '../../services/inventoryService';
+import { previewInventory } from '../../services/inventoryService';
 import { getStatusVariant } from '../../utils/formatters';
 
 export default function InventoryCheckPanel({ requests, items }) {
   const [selectedRequestId, setSelectedRequestId] = useState(requests[0]?.id || '');
   const [selectedItemId, setSelectedItemId] = useState('AUTO');
-  const [running, setRunning] = useState(false);
-  const [result, setResult] = useState(null);
 
   const selectedRequest = useMemo(
     () => requests.find((r) => r.id === selectedRequestId) || requests[0],
@@ -23,8 +21,7 @@ export default function InventoryCheckPanel({ requests, items }) {
     return (
       items.find(
         (it) =>
-          it.productName.toLowerCase().includes(targetName) ||
-          targetName.includes(it.productName.toLowerCase())
+          it.productName.toLowerCase() === targetName
       ) || null
     );
   }, [selectedRequest, items]);
@@ -34,21 +31,7 @@ export default function InventoryCheckPanel({ requests, items }) {
     return items.find((it) => it.id === selectedItemId) || null;
   }, [selectedItemId, autoMatchedItem, items]);
 
-  // Run initial check when component loads or request changes
-  useEffect(() => {
-    if (selectedRequest) {
-      setResult(runSimulatedInventoryCheck(selectedRequest, effectiveItem));
-    }
-  }, [selectedRequest, effectiveItem]);
-
-  const handleRunCheck = () => {
-    if (!selectedRequest) return;
-    setRunning(true);
-    setTimeout(() => {
-      setResult(runSimulatedInventoryCheck(selectedRequest, effectiveItem));
-      setRunning(false);
-    }, 350);
-  };
+  const result = selectedRequest ? previewInventory(selectedRequest, effectiveItem) : null;
 
   const fulfillPct =
     result && result.requestedQuantity > 0
@@ -61,7 +44,7 @@ export default function InventoryCheckPanel({ requests, items }) {
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
         <span>
           <strong>Inventory availability preview:</strong> Compares the selected saved request with current saved stock.
-          This preview does not reserve or change inventory; the procurement workflow performs its own availability check.
+          The workflow checks stock again when you evaluate the request.
         </span>
       </div>
 
@@ -71,7 +54,7 @@ export default function InventoryCheckPanel({ requests, items }) {
           title="Purchase Request Inventory Check"
           subtitle="Select a purchase request to verify whether warehouse stock can fulfill it before sourcing vendors"
         />
-        <div className="grid grid-cols-1 gap-4 p-6 lg:grid-cols-3 lg:items-end">
+        <div className="grid grid-cols-1 gap-4 p-6 sm:grid-cols-2">
           <FormField label="Select Purchase Request">
             <SelectInput
               value={selectedRequestId}
@@ -101,17 +84,7 @@ export default function InventoryCheckPanel({ requests, items }) {
             </SelectInput>
           </FormField>
 
-          <div>
-            <button
-              type="button"
-              onClick={handleRunCheck}
-              disabled={running || !selectedRequest}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#3B82F6] to-[#14B8A6] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(59,130,246,0.24)] transition hover:brightness-105 disabled:opacity-60"
-            >
-              <Play className={`h-3.5 w-3.5 ${running ? 'animate-pulse' : ''}`} />
-              {running ? 'Running Inventory Check...' : 'Run Inventory Check'}
-            </button>
-          </div>
+
         </div>
       </Card>
 

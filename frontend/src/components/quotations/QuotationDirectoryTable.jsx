@@ -63,7 +63,7 @@ export default function QuotationDirectoryTable({
       align: 'right',
       render: (row) => (
         <div className="text-right tabular-nums">
-          <p className="font-bold text-[#13294B]">{formatCurrency(row.totalAmount)}</p>
+          <p className="font-bold text-[#13294B]">{formatCurrency(row.totalAmount, false, row.currency)}</p>
           {row.anomalies?.length > 0 && (
             <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600">
               <AlertTriangle className="h-3 w-3" />

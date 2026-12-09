@@ -9,11 +9,13 @@ import Quotations from './pages/Quotations';
 import Inventory from './pages/Inventory';
 import Finance from './pages/Finance';
 import Compliance from './pages/Compliance';
-import AIWorkspace from './pages/AIWorkspace';
+import { lazy, Suspense } from 'react';
 import PurchaseOrders from './pages/PurchaseOrders';
 import Approvals from './pages/Approvals';
 import Analytics from './pages/Analytics';
 import ActivityLogs from './pages/ActivityLogs';
+
+const AIWorkspace = lazy(() => import('./pages/AIWorkspace'));
 
 export default function App() {
   return (
@@ -29,7 +31,7 @@ export default function App() {
             <Route path="/inventory" element={<Inventory />} />
             <Route path="/finance" element={<Finance />} />
             <Route path="/compliance" element={<Compliance />} />
-            <Route path="/ai-workspace" element={<AIWorkspace />} />
+            <Route path="/ai-workspace" element={<Suspense fallback={<p role="status">Opening workspace…</p>}><AIWorkspace /></Suspense>} />
             <Route path="/purchase-orders" element={<PurchaseOrders />} />
             <Route path="/approvals" element={<Approvals />} />
             <Route path="/analytics" element={<Analytics />} />

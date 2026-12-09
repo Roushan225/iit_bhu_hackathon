@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { Calendar, CheckCircle2, Package, User } from 'lucide-react';
 import { fetchPurchaseRequestById } from '../../services/requestApi';
@@ -102,13 +103,13 @@ export default function RequestDetailModal({ requestId, isOpen, onClose }) {
             <div>
               <span className="block text-slate-400">Est. Unit Price</span>
               <span className="mt-0.5 font-bold text-[#13294B] tabular-nums">
-                {formatCurrency(request.estimatedUnitPrice)}
+                {formatCurrency(request.estimatedUnitPrice, false, request.currency)}
               </span>
             </div>
             <div>
               <span className="block text-slate-400">Est. Total Cost</span>
               <span className="mt-0.5 font-display text-sm font-extrabold text-[#2563EB] tabular-nums">
-                {formatCurrency(request.estimatedTotalCost)}
+                {formatCurrency(request.estimatedTotalCost, false, request.currency)}
               </span>
             </div>
             <div>
@@ -141,10 +142,11 @@ export default function RequestDetailModal({ requestId, isOpen, onClose }) {
             <span className="font-mono">Created: {String(request.createdAt).slice(0, 10)}</span>
           </div>
 
+          <Link className="inline-block text-sm font-semibold text-teal-700 underline" onClick={onClose} to={'/ai-workspace?request=' + encodeURIComponent(request.requestId)}>Review evaluation and order approval →</Link>
           {/* Status Update Form */}
           <form onSubmit={handleStatusUpdate} className="space-y-3.5 border-t border-[#EDF3FA] pt-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FormField label="Update Request Status">
+              <FormField label="Update request record status" hint="Order approvals are recorded in the evaluation workspace.">
                 <SelectInput value={nextStatus} onChange={(e) => setNextStatus(e.target.value)}>
                   {STATUS_OPTIONS.map((opt) => (
                     <option key={opt} value={opt}>

@@ -1,3 +1,4 @@
+import { Link, useSearchParams } from 'react-router-dom';
 import { useMemo, useState } from 'react';
 import { CheckCircle2, FileUp, GitCompare, LayoutDashboard, RefreshCw } from 'lucide-react';
 import { useProcurement } from '../context/ProcurementContext';
@@ -12,8 +13,11 @@ import { LoadingSkeleton } from '../components/common/StateFeedback';
 import { ErrorBanner } from '../components/common/StateFeedback';
 
 export default function Quotations() {
-  const { vendors: liveVendors, purchaseRequests: liveRequests, quotations: rawQuotations, quotationsError, addQuotation, loadQuotations, loadVendors, loadPurchaseRequests } = useProcurement();
+  const { vendors: liveVendors, purchaseRequests: liveRequests, quotations: rawQuotations, quotationsError, quotationsLoading, vendorsLoading, requestsLoading, vendorsError, requestsError, addQuotation, loadQuotations, loadVendors, loadPurchaseRequests } = useProcurement();
 
+  const [params] = useSearchParams();
+  const linkedRequest = params.get('request') || '';
+  const [statusError, setStatusError] = useState('');
   const [recentActivity, setRecentActivity] = useState([]);
   const [activeTab, setActiveTab] = useState('directory'); // 'directory' | 'compare'
   const [refreshing, setRefreshing] = useState(false);
@@ -21,14 +25,14 @@ export default function Quotations() {
   // Filters & sorting
   const [search, setSearch] = useState('');
   const [vendorFilter, setVendorFilter] = useState('All');
-  const [requestFilter, setRequestFilter] = useState('All');
+  const [requestFilter, setRequestFilter] = useState(linkedRequest || 'All');
   const [statusFilter, setStatusFilter] = useState('All');
   const [sortBy, setSortBy] = useState('submission_desc');
 
   // Modals & comparison state
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [selectedQuotationId, setSelectedQuotationId] = useState(null);
-  const [compareRequestId, setCompareRequestId] = useState('');
+  const [compareRequestId, setCompareRequestId] = useState(linkedRequest);
   const [notification, setNotification] = useState('');
 
   const showToast = (msg) => {
@@ -53,6 +57,7 @@ export default function Quotations() {
       title: r.title,
       itemName: r.itemName,
       quantity: r.quantity,
+      currency: r.currency,
     }));
     return liveMapped;
   }, [liveRequests]);
@@ -100,10 +105,9 @@ export default function Quotations() {
   const handleUploadQuotation = async (quoteInput) => {
     const provisional = { id: quoteInput.referenceNumber, ...quoteInput };
     const anomalies = analyzeQuotationAnomalies(provisional, rawQuotations);
-    const initialStatus = anomalies.length > 0 ? 'Flagged' : 'Pending';
+    const initialStatus = 'Pending';
     const created = await addQuotation({
       ...quoteInput,
-      currency: 'USD',
       status: initialStatus,
     });
     setRecentActivity((prev) => [
@@ -124,14 +128,20 @@ export default function Quotations() {
 
     showToast(
       anomalies.length > 0
-        ? `Quotation ${created.id} added and flagged with ${anomalies.length} discrepancy warning(s).`
+        ? `Quotation ${created.id} saved with ${anomalies.length} discrepancy warning(s).`
         : `Quotation ${created.id} saved for ${created.requestId}.`
     );
     await loadQuotations();
   };
 
   const handleUpdateQuotationStatus = async (quotationId, nextStatus) => {
-    await apiUpdateQuoteStatus(quotationId, nextStatus);
+    try {
+      await apiUpdateQuoteStatus(quotationId, nextStatus);
+    } catch (error) {
+      setStatusError(error.message);
+      return;
+    }
+    setStatusError('');
     await loadQuotations();
     setRecentActivity((prev) => [
       {
@@ -157,7 +167,7 @@ export default function Quotations() {
     setRefreshing(true);
     try {
       await Promise.all([loadQuotations(), loadVendors(), loadPurchaseRequests()]);
-      showToast('Quotations refreshed from Supabase.');
+
     } catch (error) {
       showToast(error.message || 'Could not refresh quotations.');
     } finally {
@@ -194,6 +204,7 @@ export default function Quotations() {
           </button>
           <button
             type="button"
+            disabled={!availableVendors.length || !availableRequests.length}
             onClick={() => setShowUploadModal(true)}
             className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#3B82F6] to-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(59,130,246,0.28)] transition hover:brightness-105"
           >
@@ -203,6 +214,12 @@ export default function Quotations() {
         </div>
       </div>
 
+      {linkedRequest && <p className="rounded-xl bg-teal-50 p-4 text-sm text-teal-900">
+        Save quotes for {linkedRequest}, then <Link className="font-bold underline" to={'/ai-workspace?request=' + encodeURIComponent(linkedRequest)}>return to its evaluation</Link> and re-evaluate.
+      </p>}
+      {!vendorsLoading && !requestsLoading && !vendorsError && !requestsError && (!availableVendors.length || !availableRequests.length) && <p className="text-sm text-slate-600">A quotation needs a <Link className="underline" to="/vendors">registered vendor</Link> and a <Link className="underline" to="/requests/new">saved purchase request</Link>.</p>}
+      {(vendorsError || requestsError) && <ErrorBanner title="Could not load quote inputs" message={vendorsError || requestsError} onRetry={handleRefresh} />}
+      {statusError && <ErrorBanner title="Quote status update failed" message={statusError} />}
       {quotationsError && <ErrorBanner title="Quotations could not be loaded" message={quotationsError} onRetry={loadQuotations} />}
 
       {/* Success Toast */}
@@ -247,7 +264,7 @@ export default function Quotations() {
       </div>
 
       {/* Main Content */}
-      {refreshing ? (
+      {refreshing || quotationsLoading ? (
         <div className="rounded-[18px] border border-[#E2ECF7] bg-white">
           <LoadingSkeleton rows={6} />
         </div>
@@ -289,6 +306,7 @@ export default function Quotations() {
         onClose={() => setShowUploadModal(false)}
         vendors={availableVendors}
         requests={availableRequests}
+        preferredRequest={linkedRequest}
         onUpload={handleUploadQuotation}
       />
 
