@@ -11,7 +11,7 @@ export default function AgentDetailsPanel({ agent, isOpen, onClose }) {
       isOpen={isOpen}
       onClose={onClose}
       title={agent.name}
-      subtitle={`${agent.role} • Demonstration Agent Profile`}
+      subtitle={agent.role}
       maxWidth="max-w-3xl"
       footer={
         <button
@@ -28,11 +28,10 @@ export default function AgentDetailsPanel({ agent, isOpen, onClose }) {
         <div className="rounded-2xl border border-[#DCE7F5] bg-[#F6FAFF] p-4 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Badge variant={getStatusVariant(agent.status)} dot>
-              Demo Status: {agent.status}
+              Status: {agent.status}
             </Badge>
             <span className="font-mono text-[11px] text-slate-500">
-              Completed Tasks: <strong className="text-[#13294B]">{agent.completedTasksCount}</strong> • Last Active:{' '}
-              {agent.lastActivity}
+              {agent.lastActivity ? `Last active: ${agent.lastActivity}` : 'No workflow activity yet'}
             </span>
           </div>
           <p className="leading-relaxed text-slate-700">{agent.description}</p>
@@ -57,10 +56,10 @@ export default function AgentDetailsPanel({ agent, isOpen, onClose }) {
             <div className="flex items-center justify-between">
               <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                 <Wrench className="h-3.5 w-3.5 text-[#3B82F6]" />
-                Planned Tools (Future AI)
+                Agent Tool Names
               </p>
               <span className="rounded-full bg-[#F2F7FD] px-2 py-0.5 text-[10px] font-semibold text-[#2563EB]">
-                Not Connected
+                Backend
               </span>
             </div>
             <div className="flex flex-wrap gap-2 pt-1">
@@ -74,7 +73,7 @@ export default function AgentDetailsPanel({ agent, isOpen, onClose }) {
               ))}
             </div>
             <p className="pt-1 text-[11px] text-slate-500">
-              These tool interfaces will be executed via LangGraph + Gemini when backend AI orchestration is connected.
+              These names describe the tool capabilities used by the procurement workflow.
             </p>
           </div>
         </div>
@@ -84,13 +83,13 @@ export default function AgentDetailsPanel({ agent, isOpen, onClose }) {
           <div className="rounded-2xl border border-[#CFE2FA] bg-[#F4F9FF] p-4 space-y-2">
             <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#2563EB]">
               <Sparkles className="h-3.5 w-3.5" />
-              Demonstration Findings
+              Latest Findings
             </p>
-            <ul className="space-y-1.5 text-slate-700">
+            {agent.findings.length ? <ul className="space-y-1.5 text-slate-700">
               {agent.findings.map((f, idx) => (
                 <li key={idx}>• {f}</li>
               ))}
-            </ul>
+            </ul> : <p className="text-slate-500">No findings recorded for the current run.</p>}
           </div>
 
           <div className="rounded-2xl border border-[#FDE2B8] bg-[#FFF7E8]/70 p-4 space-y-2">

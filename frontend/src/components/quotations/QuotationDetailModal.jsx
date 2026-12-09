@@ -87,7 +87,7 @@ export default function QuotationDetailModal({
                 Price Discrepancy &amp; Anomaly Warnings ({anomalies.length})
               </div>
               <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-semibold text-rose-700">
-                Demo Rule Check
+                Validation finding
               </span>
             </div>
             <ul className="space-y-1.5">
@@ -207,16 +207,16 @@ export default function QuotationDetailModal({
                 {quotation.fileName}
               </span>
               <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-semibold text-slate-500">
-                {quotation.fileSizeKb || 320} KB • Demo PDF Preview
+                {quotation.fileSizeKb ? `${quotation.fileSizeKb} KB` : 'File size unavailable'} · Extracted quotation details
               </span>
             </div>
 
-            {/* Simulated Paper Sheet */}
+            {/* Structured fields extracted from the saved quotation */}
             <div className="flex-1 rounded-xl border border-[#DCE7F5] bg-white p-5 shadow-xs space-y-4 text-xs">
               <div className="flex items-start justify-between border-b border-slate-100 pb-3">
                 <div>
                   <p className="font-display text-sm font-extrabold text-[#13294B]">{quotation.vendorName}</p>
-                  <p className="text-[11px] text-slate-400">Official Supplier Quotation</p>
+                  <p className="text-[11px] text-slate-400">Saved supplier quotation details</p>
                 </div>
                 <div className="text-right font-mono">
                   <p className="text-[11px] font-bold text-[#2563EB]">{quotation.referenceNumber}</p>
@@ -225,7 +225,7 @@ export default function QuotationDetailModal({
               </div>
 
               <div className="rounded-lg bg-[#F8FBFF] p-3 text-[11px] text-slate-600">
-                <p className="font-semibold text-[#13294B]">Prepared For: ProcurePilot Enterprise</p>
+                <p className="font-semibold text-[#13294B]">Prepared for procurement review</p>
                 <p>Requisition Ref: {quotation.requestId}</p>
                 <p>Valid Until: {quotation.validityDate}</p>
               </div>

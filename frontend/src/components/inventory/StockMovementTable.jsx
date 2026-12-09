@@ -81,8 +81,8 @@ export default function StockMovementTable({ movements }) {
       <div className="flex items-start gap-2.5 rounded-2xl border border-[#CFE2FA] bg-[#EBF4FF]/70 px-4 py-3 text-xs text-[#13294B]">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
         <span>
-          <strong>Demonstration Stock Ledger:</strong> Showing mock stock movement records alongside any local add/edit
-          updates made in this browser session.
+          <strong>Session stock updates:</strong> These entries reflect inventory edits made in this browser session.
+          Inventory balances are saved in the database; movement history is not persisted yet.
         </span>
       </div>
 

@@ -12,11 +12,11 @@ function buildFormState(item, suppliers) {
       category: INVENTORY_CATEGORIES[0],
       description: '',
       unitOfMeasurement: 'Units',
-      availableQuantity: '10',
+      availableQuantity: '',
       reservedQuantity: '0',
-      minimumStockLevel: '5',
-      unitPrice: '500',
-      storageLocation: 'BLR-DC-01 / Rack A1',
+      minimumStockLevel: '',
+      unitPrice: '',
+      storageLocation: '',
       supplierName: suppliers[0] || '',
     };
   }

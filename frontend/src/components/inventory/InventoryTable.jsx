@@ -150,7 +150,7 @@ export default function InventoryTable({
     <Card>
       <CardHeader
         title="Inventory Directory"
-        subtitle={`Showing ${items.length} of ${totalCount} demonstration SKU(s)`}
+        subtitle={`Showing ${items.length} of ${totalCount} saved inventory item(s)`}
         action={
           <SelectInput
             value={sortBy}

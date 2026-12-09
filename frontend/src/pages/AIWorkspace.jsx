@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Award, Bot, CheckCircle2, History, MessageSquareText } from 'lucide-react';
 import { useProcurement } from '../context/ProcurementContext';
-import { DEMO_AGENTS } from '../data/agentData';
+import { AGENT_CATALOG } from '../data/agentData';
 import { WORKFLOW_STAGES_TEMPLATE } from '../data/workflowData';
 import AIOverviewStats from '../components/ai-workspace/AIOverviewStats';
 import AgentCard from '../components/ai-workspace/AgentCard';
@@ -10,7 +10,6 @@ import WorkflowTimeline from '../components/ai-workspace/WorkflowTimeline';
 import StartWorkflowModal from '../components/ai-workspace/StartWorkflowModal';
 import AgentActivityPanel from '../components/ai-workspace/AgentActivityPanel';
 import RecommendationPanel from '../components/ai-workspace/RecommendationPanel';
-import WorkflowAlerts from '../components/ai-workspace/WorkflowAlerts';
 import WorkflowHistoryTable from '../components/ai-workspace/WorkflowHistoryTable';
 import RagChatPanel from '../components/ai-workspace/RagChatPanel';
 import { evaluateSavedRequest, fetchWorkflowHistory } from '../services/procurementApi';
@@ -84,11 +83,10 @@ function mapRecommendation(response, workflowId) {
 export default function AIWorkspace() {
   const { purchaseRequests: liveRequests, inventory, quotations: liveQuotes } = useProcurement();
 
-  const [agents, setAgents] = useState(DEMO_AGENTS);
+  const [agents, setAgents] = useState(AGENT_CATALOG);
   const [workflows, setWorkflows] = useState([]);
   const [activeWorkflowId, setActiveWorkflowId] = useState(null);
   const [activities, setActivities] = useState([]);
-  const [alerts, setAlerts] = useState([]);
   const [recommendationsMap, setRecommendationsMap] = useState({});
 
   const [activeTab, setActiveTab] = useState('orchestration'); // workspace section
@@ -130,7 +128,6 @@ export default function AIWorkspace() {
         vendorName: q.vendorName,
         amount: q.totalAmount,
       })),
-      isLive: true,
     }));
     return liveMapped;
   }, [liveRequests, inventory, liveQuotes]);
@@ -150,7 +147,6 @@ export default function AIWorkspace() {
     [recommendationsMap, activeWorkflow]
   );
 
-  const openAlertsCount = alerts.filter((a) => a.status !== 'Resolved').length;
 
   const pushActivity = (agentName, description, status, details) => {
     const nowTime = new Date().toISOString().replace('T', ' ').slice(0, 19);
@@ -207,19 +203,6 @@ export default function AIWorkspace() {
     }
   };
 
-  const handleRetryAlert = (alertId) => {
-    setAlerts((prev) =>
-      prev.map((a) => (a.id === alertId ? { ...a, status: 'Resolved' } : a))
-    );
-    const target = alerts.find((a) => a.id === alertId);
-    pushActivity(
-      'Procurement Agent',
-      `Simulated recovery completed for ${alertId} (${target?.title || 'Alert'})`,
-      'Completed',
-      'Local frontend retry demonstration resolved the flagged issue.'
-    );
-    showToast(`Simulated retry succeeded for ${alertId}.`);
-  };
 
   return (
     <div className="space-y-6">
@@ -295,11 +278,6 @@ export default function AIWorkspace() {
         >
           <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
           Alerts &amp; Workflow History
-          {openAlertsCount > 0 && (
-            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-              {openAlertsCount}
-            </span>
-          )}
         </button>
       </div>
 
@@ -368,7 +346,7 @@ export default function AIWorkspace() {
       {/* Tab 3: Alerts & Failure Recovery + Workflow History */}
       {activeTab === 'alerts_history' && (
         <div className="space-y-6">
-          <WorkflowAlerts alerts={alerts} onRetryAlert={handleRetryAlert} />
+          <div className="rounded-xl border border-dashed p-5 text-sm text-slate-500">No workflow alerts are available from the saved backend results.</div>
           <WorkflowHistoryTable
             workflows={workflows}
             activeWorkflowId={activeWorkflowId}

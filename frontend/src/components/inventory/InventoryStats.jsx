@@ -67,7 +67,7 @@ export default function InventoryStats({ stats, items, onSelectItem, onOpenAlert
         <Card>
           <CardHeader
             title="Category Distribution"
-            subtitle="Stock valuation breakdown by procurement category (demo data)"
+            subtitle="Stock valuation calculated from saved inventory records"
           />
           <div className="space-y-3.5 p-6">
             {stats.categoryDistribution.map((cat) => (
@@ -182,7 +182,7 @@ export default function InventoryStats({ stats, items, onSelectItem, onOpenAlert
         <Card>
           <CardHeader
             title="Low-Stock Alerts Panel"
-            subtitle="Demonstration alerts derived from current mock inventory levels"
+            subtitle="Alerts calculated from current saved inventory levels"
             action={
               <button
                 type="button"

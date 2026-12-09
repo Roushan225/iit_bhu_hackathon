@@ -7,7 +7,7 @@ import { NAV_ITEMS } from './Sidebar';
 export default function TopNav({ onOpenMobileMenu }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, notifications, markAllNotificationsRead, vendors, purchaseOrders, purchaseRequests, inventory } =
+  const { user, notifications, markAllNotificationsRead, vendors, purchaseRequests, inventory } =
     useProcurement();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -55,18 +55,13 @@ export default function TopNav({ onOpenMobileMenu }) {
         });
       }
     });
-    purchaseOrders.forEach((po) => {
-      if (po.id.toLowerCase().includes(q) || po.title.toLowerCase().includes(q)) {
-        results.push({ id: po.id, title: `${po.id} — ${po.title}`, meta: `PO • ${po.status}`, route: '/purchase-orders' });
-      }
-    });
     inventory.forEach((item) => {
       if (item.name.toLowerCase().includes(q) || item.sku.toLowerCase().includes(q)) {
         results.push({ id: item.id, title: item.name, meta: `Inventory • ${item.sku}`, route: '/inventory' });
       }
     });
     return results.slice(0, 6);
-  }, [searchQuery, purchaseRequests, vendors, purchaseOrders, inventory]);
+  }, [searchQuery, purchaseRequests, vendors, inventory]);
 
   return (
     <header className="sticky top-0 z-30 flex h-[70px] items-center justify-between gap-4 border-b border-[#E2ECF7] bg-white/85 px-5 backdrop-blur-md sm:px-8">

@@ -99,8 +99,8 @@ export default function StockAlerts({ items, onViewItem }) {
       <div className="flex items-start gap-2.5 rounded-2xl border border-[#CFE2FA] bg-[#EBF4FF]/70 px-4 py-3 text-xs text-[#13294B]">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
         <span>
-          <strong>Demonstration Threshold Alerts:</strong> Alerts below are computed client-side from your current
-          frontend inventory state and are not server-pushed notifications.
+          <strong>Current stock thresholds:</strong> Alerts are calculated from saved inventory levels and are not
+          stored as separate notification records.
         </span>
       </div>
 
