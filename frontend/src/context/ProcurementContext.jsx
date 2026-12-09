@@ -110,6 +110,13 @@ export function ProcurementProvider({ children }) {
   };
 
   const submitPurchaseRequest = async (formData) => {
+    const specsList = Array.isArray(formData.specifications)
+      ? formData.specifications
+      : String(formData.specifications || '')
+          .split(',')
+          .map((item) => item.trim())
+          .filter(Boolean);
+
     const payload = {
       title: formData.title.trim(),
       itemName: formData.itemName.trim(),
@@ -122,6 +129,8 @@ export function ProcurementProvider({ children }) {
       requestedBy: formData.requestedBy.trim(),
       justification: formData.justification.trim(),
       requiredDeliveryDate: formData.requiredDeliveryDate,
+      deliveryLocation: (formData.deliveryLocation || '').trim(),
+      specifications: specsList,
     };
 
     const response = await apiCreatePurchaseRequest(payload);

@@ -1,38 +1,39 @@
 import { NavLink } from 'react-router-dom';
 import {
-  Activity,
-  BarChart3,
   Bot,
   Building2,
   CheckSquare,
   ChevronLeft,
   ChevronRight,
   FilePlus2,
-  FileSpreadsheet,
-  IndianRupee,
   LayoutDashboard,
   Package,
   ReceiptText,
-  Scale,
   ShieldCheck,
   X,
 } from 'lucide-react';
 
-export const NAV_ITEMS = [
-  { label: 'Dashboard', to: '/', icon: LayoutDashboard },
-  { label: 'New Purchase Request', to: '/requests/new', icon: FilePlus2 },
-  { label: 'Purchase Requests', to: '/requests', icon: ReceiptText },
-  { label: 'Vendors', to: '/vendors', icon: Building2 },
-  { label: 'Quotations', to: '/quotations', icon: FileSpreadsheet },
-  { label: 'Inventory', to: '/inventory', icon: Package },
-  { label: 'Finance', to: '/finance', icon: IndianRupee },
-  { label: 'Compliance', to: '/compliance', icon: Scale },
-  { label: 'AI Workspace', to: '/ai-workspace', icon: Bot },
-  { label: 'Purchase Orders', to: '/purchase-orders', icon: ReceiptText },
-  { label: 'Approvals', to: '/approvals', icon: CheckSquare },
-  { label: 'Analytics', to: '/analytics', icon: BarChart3 },
-  { label: 'Activity Logs', to: '/activity-logs', icon: Activity },
+export const NAV_SECTIONS = [
+  {
+    title: 'Procurement Flow',
+    items: [
+      { label: 'Overview', to: '/', icon: LayoutDashboard },
+      { label: 'New Request', to: '/requests/new', icon: FilePlus2 },
+      { label: 'AI Workspace', to: '/ai-workspace', icon: Bot },
+      { label: 'Approvals', to: '/approvals', icon: CheckSquare },
+      { label: 'Purchase Orders', to: '/purchase-orders', icon: ReceiptText },
+    ],
+  },
+  {
+    title: 'Setup & Stock',
+    items: [
+      { label: 'Suppliers & CSV', to: '/vendors', icon: Building2 },
+      { label: 'Inventory', to: '/inventory', icon: Package },
+    ],
+  },
 ];
+
+export const NAV_ITEMS = NAV_SECTIONS.flatMap((section) => section.items);
 
 export default function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) {
   const navContent = (
@@ -78,41 +79,47 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobile
       </div>
 
       {/* Navigation Links */}
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-5">
-        {!collapsed && (
-          <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">Workspace</p>
-        )}
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
+      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-5" aria-label="Primary navigation">
+        {NAV_SECTIONS.map((section) => (
+          <div key={section.title} className="space-y-1">
+            {!collapsed && (
+              <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                {section.title}
+              </p>
+            )}
+            {section.items.map((item) => {
+              const Icon = item.icon;
 
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end
-              onClick={() => setMobileOpen(false)}
-              title={collapsed ? item.label : undefined}
-              className={({ isActive }) =>
-                `group relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] font-medium transition-all duration-150 ${
-                  isActive
-                    ? 'border border-[#CFE2FA] bg-gradient-to-r from-[#EBF4FF] to-[#E9F9F6] font-semibold text-[#13294B] shadow-[0_2px_10px_rgba(59,130,246,0.08)]'
-                    : 'border border-transparent text-slate-600 hover:bg-[#F4F8FE] hover:text-[#13294B]'
-                } ${collapsed ? 'justify-center px-2' : ''}`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <Icon
-                    className={`h-[17px] w-[17px] shrink-0 transition-colors ${
-                      isActive ? 'text-[#2563EB]' : 'text-slate-400 group-hover:text-[#3B82F6]'
-                    }`}
-                  />
-                  {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
-                </>
-              )}
-            </NavLink>
-          );
-        })}
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end
+                  onClick={() => setMobileOpen(false)}
+                  title={collapsed ? item.label : undefined}
+                  className={({ isActive }) =>
+                    `group relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] font-medium transition-all duration-150 ${
+                      isActive
+                        ? 'border border-[#CFE2FA] bg-gradient-to-r from-[#EBF4FF] to-[#E9F9F6] font-semibold text-[#13294B] shadow-[0_2px_10px_rgba(59,130,246,0.08)]'
+                        : 'border border-transparent text-slate-600 hover:bg-[#F4F8FE] hover:text-[#13294B]'
+                    } ${collapsed ? 'justify-center px-2' : ''}`
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <Icon
+                        className={`h-[17px] w-[17px] shrink-0 transition-colors ${
+                          isActive ? 'text-[#2563EB]' : 'text-slate-400 group-hover:text-[#3B82F6]'
+                        }`}
+                      />
+                      {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
+                    </>
+                  )}
+                </NavLink>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
       {/* Bottom Agent Pill */}
@@ -128,8 +135,8 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobile
           </span>
           {!collapsed && (
             <div className="min-w-0">
-              <p className="truncate text-xs font-bold text-[#13294B]">4 Agents Online</p>
-              <p className="truncate text-[11px] text-slate-500">Policy guardrails active</p>
+              <p className="truncate text-xs font-bold text-[#13294B]">Autonomous Agents</p>
+              <p className="truncate text-[11px] text-slate-500">3-step human-in-loop</p>
             </div>
           )}
         </div>

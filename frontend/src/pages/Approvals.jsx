@@ -29,7 +29,7 @@ export default function Approvals() {
     setWorkingId(workflow.workflowId);
     setError('');
     try {
-      await evaluateSavedRequest(requestId, decision);
+      await evaluateSavedRequest(requestId, decision, { workflowId: workflow.workflowId });
       await load();
     } catch (err) {
       setError(err.message || 'Could not save the approval decision.');

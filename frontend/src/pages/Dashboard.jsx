@@ -20,8 +20,8 @@ export default function Dashboard() {
   ];
   return <div className="space-y-6">
     <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50 to-teal-50 p-6">
-      <div><h1 className="text-2xl font-bold text-[#13294B]">Procurement overview</h1><p className="mt-2 text-sm text-slate-600">Start a purchase request, check supplier quotes and review the recommendation.</p></div>
-      <div className="flex gap-2"><button type="button" onClick={() => loadPurchaseRequests()} className="inline-flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-sm"><RefreshCw className={`h-4 w-4 ${requestsLoading ? 'animate-spin' : ''}`}/>Sync requests</button><Link to="/requests/new" className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white"><FilePlus2 className="h-4 w-4"/>New request</Link></div>
+      <div><h1 className="text-2xl font-bold text-[#13294B]">Procurement overview</h1><p className="mt-2 text-sm text-slate-600">Submit a request — agents check stock, auto-discover supplier offers, and pause only for inline missing info or final approval.</p></div>
+      <div className="flex flex-wrap gap-2"><button type="button" onClick={() => loadPurchaseRequests()} className="inline-flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-sm"><RefreshCw className={`h-4 w-4 ${requestsLoading ? 'animate-spin' : ''}`}/>Sync requests</button><Link to="/vendors" className="inline-flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-sm font-medium text-[#13294B]">Suppliers &amp; CSV</Link><Link to="/requests/new" className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white"><FilePlus2 className="h-4 w-4"/>New request</Link></div>
     </section>
     {(vendorsError || inventoryError || quotationsError) && <p role="alert" className="review-error">Some record counts could not be loaded. Open the relevant directory to retry.</p>}
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

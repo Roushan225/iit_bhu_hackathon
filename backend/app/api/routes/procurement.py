@@ -3,19 +3,21 @@ from __future__ import annotations
 import logging
 
 from fastapi import APIRouter, HTTPException, status
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.agents.procurement import run_procurement_coordinator
 from app.core.config import get_settings
+from app.db.session import get_engine
+from app.schemas.application import WorkflowApprovalInput
 from app.schemas.procurement import ProcurementEvaluationRequest, ProcurementEvaluationResponse
+from app.schemas.sourcing import ResumeInput
+from app.services.procurement_app import (
+    evaluate_saved,
+    list_saved_workflows,
+    resume_saved_workflow,
+)
 from app.services.rag.embeddings import EmbeddingProviderError
 from app.services.rag.repository import RetrievalDatabaseError
-from app.schemas.application import WorkflowApprovalInput
-from app.services.procurement_app import (
-    build_request_from_database,
-    ensure_pending_approval,
-    list_saved_workflows,
-    persist_workflow,
-)
 from app.tools.orchestrator import RequestUnderstandingError
 
 logger = logging.getLogger(__name__)
@@ -49,17 +51,14 @@ async def evaluate_procurement(
 
 
 @router.post("/requests/{request_id}/evaluate", response_model=ProcurementEvaluationResponse)
-async def evaluate_saved_procurement_request(
+def evaluate_saved_procurement_request(
     request_id: str,
     decision: WorkflowApprovalInput = WorkflowApprovalInput(),
 ) -> ProcurementEvaluationResponse:
-    """Load live app records, run the agents, and save the workflow result to Postgres."""
-    if decision.human_approval:
-        ensure_pending_approval(request_id)
-    agent_request, _ = build_request_from_database(request_id, decision)
+    """Discover offers, run specialists, and save/resume the workflow result in Postgres."""
     try:
-        response = await run_procurement_coordinator(agent_request, get_settings())
-        return persist_workflow(agent_request, response)
+        with get_engine().begin() as connection:
+            return evaluate_saved(connection, request_id, decision)
     except EmbeddingProviderError as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
     except RetrievalDatabaseError as exc:
@@ -68,11 +67,48 @@ async def evaluate_saved_procurement_request(
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     except HTTPException:
         raise
+    except (SQLAlchemyError, RuntimeError) as exc:
+        logger.exception("Database failure during procurement evaluation")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Could not load or save procurement workflow in Postgres",
+        ) from exc
     except Exception as exc:
         logger.exception("Saved procurement request evaluation failed")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Procurement evaluation failed",
+        ) from exc
+
+
+@router.post("/requests/{request_id}/resume", response_model=ProcurementEvaluationResponse)
+def resume_saved_procurement_request(
+    request_id: str,
+    payload: ResumeInput,
+) -> ProcurementEvaluationResponse:
+    """Persist inline missing data (stock or supplier offer confirmation) and auto-resume."""
+    try:
+        with get_engine().begin() as connection:
+            return resume_saved_workflow(connection, request_id, payload)
+    except EmbeddingProviderError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+    except RetrievalDatabaseError as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except HTTPException:
+        raise
+    except (SQLAlchemyError, RuntimeError) as exc:
+        logger.exception("Database failure while resuming procurement workflow")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Could not save inline confirmation or resume workflow",
+        ) from exc
+    except Exception as exc:
+        logger.exception("Resuming procurement request failed")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Could not resume procurement evaluation",
         ) from exc
 
 
