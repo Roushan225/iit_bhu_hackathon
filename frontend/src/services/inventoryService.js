@@ -1,5 +1,4 @@
-// Frontend-only inventory service layer (demonstration mode).
-// Pure calculation helpers ready to be backed by REST APIs later.
+// Pure calculations applied to inventory records loaded from the backend.
 
 export function getFulfillableQuantity(item) {
   const available = Number(item.availableQuantity || 0);

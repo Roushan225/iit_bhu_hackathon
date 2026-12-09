@@ -5,8 +5,7 @@ import Modal from '../common/Modal';
 import {
   calculatePoTotals,
   DELIVERY_TERMS_OPTIONS,
-  DEMO_COMPANY_INFO,
-  generateDemoPoNumber,
+  generatePoNumber,
   PAYMENT_TERMS_OPTIONS,
 } from '../../data/purchaseOrderData';
 import { formatINR } from '../../utils/formatters';
@@ -39,9 +38,9 @@ function buildInitialForm({ mode, initialPO, existingOrders, requestOptions, ven
       gstPercent: initialPO.gstPercent ?? 18,
       shippingCharges: initialPO.shippingCharges ?? 0,
       expectedDeliveryDate: initialPO.expectedDeliveryDate,
-      deliveryAddress: initialPO.deliveryAddress || DEMO_COMPANY_INFO.defaultDeliveryAddress,
-      billingAddress: initialPO.billingAddress || DEMO_COMPANY_INFO.billingAddress,
-      paymentTerms: initialPO.paymentTerms || 'Net 30',
+      deliveryAddress: initialPO.deliveryAddress || '',
+      billingAddress: initialPO.billingAddress || '',
+      paymentTerms: initialPO.paymentTerms || '',
       deliveryTerms: initialPO.deliveryTerms || DELIVERY_TERMS_OPTIONS[0],
       additionalNotes: initialPO.additionalNotes || '',
     };
@@ -50,7 +49,7 @@ function buildInitialForm({ mode, initialPO, existingOrders, requestOptions, ven
   if (initialPO && mode === 'duplicate') {
     return {
       ...initialPO,
-      poNumber: generateDemoPoNumber(existingOrders),
+      poNumber: generatePoNumber(existingOrders),
       poDate: today,
       additionalNotes: `${initialPO.additionalNotes ? initialPO.additionalNotes + ' ' : ''}(Duplicated from ${initialPO.poNumber})`.trim(),
     };
@@ -65,31 +64,31 @@ function buildInitialForm({ mode, initialPO, existingOrders, requestOptions, ven
     ) || quotationOptions.find((q) => q.requestId === defaultPr.requestId);
 
   return {
-    poNumber: generateDemoPoNumber(existingOrders),
+    poNumber: generatePoNumber(existingOrders),
     poDate: today,
-    requestId: defaultPr.requestId || 'PR-2026-1042',
+    requestId: defaultPr.requestId || '',
     quotationId: defaultQuote?.quotationId || '',
     isRecommendedQuote: Boolean(defaultQuote?.isRecommended),
-    vendorId: defaultVendor.vendorId || 'VND-001',
+    vendorId: defaultVendor.vendorId || '',
     vendorName: defaultVendor.vendorName || '',
     vendorEmail: defaultVendor.email || '',
     vendorPhone: defaultVendor.phone || '',
     vendorAddress: defaultVendor.address || '',
     vendorGstin: defaultVendor.gstin || '',
-    department: defaultPr.department || 'Operations',
-    requestedBy: defaultPr.requestedBy || 'Aarav Mehta',
+    department: defaultPr.department || '',
+    requestedBy: defaultPr.requestedBy || '',
     itemName: defaultQuote?.itemName || defaultPr.itemName || '',
     description: defaultQuote?.description || defaultPr.description || '',
     sku: defaultQuote?.sku || defaultPr.sku || '',
-    quantity: defaultQuote?.quantity || defaultPr.quantity || 1,
-    unitPrice: defaultQuote?.unitPrice || defaultPr.unitPrice || 0,
+    quantity: defaultQuote?.quantity || defaultPr.quantity || '',
+    unitPrice: defaultQuote?.unitPrice ?? defaultPr.unitPrice ?? '',
     discountPercent: defaultQuote?.discountPercent ?? defaultPr.discountPercent ?? 0,
-    gstPercent: defaultQuote?.gstPercent ?? defaultPr.gstPercent ?? 18,
+    gstPercent: defaultQuote?.gstPercent ?? defaultPr.gstPercent ?? 0,
     shippingCharges: defaultQuote?.shippingCharges ?? defaultPr.shippingCharges ?? 0,
     expectedDeliveryDate: defaultPr.requiredDeliveryDate || defaultDelivery,
-    deliveryAddress: DEMO_COMPANY_INFO.defaultDeliveryAddress,
-    billingAddress: DEMO_COMPANY_INFO.billingAddress,
-    paymentTerms: defaultQuote?.paymentTerms || defaultVendor.paymentTerms || 'Net 30',
+    deliveryAddress: '',
+    billingAddress: '',
+    paymentTerms: defaultQuote?.paymentTerms || defaultVendor.paymentTerms || '',
     deliveryTerms: DELIVERY_TERMS_OPTIONS[0],
     additionalNotes: '',
   };

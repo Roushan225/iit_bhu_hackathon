@@ -60,9 +60,8 @@ export default function InventoryCheckPanel({ requests, items }) {
       <div className="flex items-start gap-2.5 rounded-2xl border border-[#CFE2FA] bg-[#EBF4FF]/70 px-4 py-3 text-xs text-[#13294B]">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
         <span>
-          <strong>Simulated Inventory Check (Frontend Only):</strong> Evaluates requested quantities against current
-          demonstration inventory state (`Available - Reserved`). Server-side reservation and automated sourcing triggers
-          will be wired during backend integration.
+          <strong>Inventory availability preview:</strong> Compares the selected saved request with current saved stock.
+          This preview does not reserve or change inventory; the procurement workflow performs its own availability check.
         </span>
       </div>
 
@@ -83,7 +82,7 @@ export default function InventoryCheckPanel({ requests, items }) {
             >
               {requests.map((req) => (
                 <option key={req.id} value={req.id}>
-                  {req.id} — {req.itemName} ({req.quantity} units) {req.isLive ? '[Live DB]' : '[Demo]'}
+                  {req.id} — {req.itemName} ({req.quantity} units)
                 </option>
               ))}
             </SelectInput>

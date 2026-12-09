@@ -17,7 +17,6 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
-import { useProcurement } from '../context/ProcurementContext';
 
 export const NAV_ITEMS = [
   { label: 'Dashboard', to: '/', icon: LayoutDashboard },
@@ -29,19 +28,12 @@ export const NAV_ITEMS = [
   { label: 'Compliance', to: '/compliance', icon: Scale },
   { label: 'AI Workspace', to: '/ai-workspace', icon: Bot },
   { label: 'Purchase Orders', to: '/purchase-orders', icon: ReceiptText },
-  { label: 'Approvals', to: '/approvals', icon: CheckSquare, badgeKey: 'pendingApprovals' },
+  { label: 'Approvals', to: '/approvals', icon: CheckSquare },
   { label: 'Analytics', to: '/analytics', icon: BarChart3 },
   { label: 'Activity Logs', to: '/activity-logs', icon: Activity },
 ];
 
 export default function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) {
-  const { purchaseOrders } = useProcurement();
-  const pendingApprovals = purchaseOrders.filter((po) => po.status === 'Pending Approval').length;
-
-  const badgeCounts = {
-    pendingApprovals,
-  };
-
   const navContent = (
     <div className="flex h-full flex-col bg-white text-slate-600 select-none">
       {/* Brand Header */}
@@ -91,7 +83,6 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobile
         )}
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
-          const badgeCount = item.badgeKey ? badgeCounts[item.badgeKey] : 0;
 
           return (
             <NavLink
@@ -116,14 +107,6 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobile
                     }`}
                   />
                   {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
-                  {!collapsed && badgeCount > 0 && (
-                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-gradient-to-r from-[#3B82F6] to-[#14B8A6] px-1.5 text-[11px] font-bold text-white">
-                      {badgeCount}
-                    </span>
-                  )}
-                  {collapsed && badgeCount > 0 && (
-                    <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#14B8A6]" />
-                  )}
                 </>
               )}
             </NavLink>

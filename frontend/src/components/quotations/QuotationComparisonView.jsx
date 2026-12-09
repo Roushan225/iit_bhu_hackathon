@@ -113,7 +113,7 @@ export default function QuotationComparisonView({
             <div className="flex flex-wrap items-center gap-2">
               <h4 className="font-display text-sm font-bold text-[#13294B]">Comparison Summary</h4>
               <span className="rounded-full bg-white/85 px-2.5 py-0.5 text-[10px] font-semibold text-[#0F766E]">
-                Criteria-Based Highlighting (Demo)
+                Criteria-Based Comparison
               </span>
             </div>
             <p className="mt-1 text-xs leading-relaxed text-slate-600">{comparison.summary}</p>

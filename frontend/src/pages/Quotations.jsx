@@ -16,7 +16,7 @@ export default function Quotations() {
 
   const [recentActivity, setRecentActivity] = useState([]);
   const [activeTab, setActiveTab] = useState('directory'); // 'directory' | 'compare'
-  const [loadingDemo, setLoadingDemo] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   // Filters & sorting
   const [search, setSearch] = useState('');
@@ -28,7 +28,7 @@ export default function Quotations() {
   // Modals & comparison state
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [selectedQuotationId, setSelectedQuotationId] = useState(null);
-  const [compareRequestId, setCompareRequestId] = useState('PR-2026-1042');
+  const [compareRequestId, setCompareRequestId] = useState('');
   const [notification, setNotification] = useState('');
 
   const showToast = (msg) => {
@@ -43,7 +43,6 @@ export default function Quotations() {
       email: v.email,
       phone: v.phone,
       reliabilityScore: v.reliabilityScore ?? null,
-      isLive: true,
     }));
     return liveMapped;
   }, [liveVendors]);
@@ -54,7 +53,6 @@ export default function Quotations() {
       title: r.title,
       itemName: r.itemName,
       quantity: r.quantity,
-      isLive: true,
     }));
     return liveMapped;
   }, [liveRequests]);
@@ -99,7 +97,7 @@ export default function Quotations() {
     });
   }, [enrichedQuotations, search, vendorFilter, requestFilter, statusFilter, sortBy]);
 
-  const handleUploadDemoQuotation = async (quoteInput) => {
+  const handleUploadQuotation = async (quoteInput) => {
     const provisional = { id: quoteInput.referenceNumber, ...quoteInput };
     const anomalies = analyzeQuotationAnomalies(provisional, rawQuotations);
     const initialStatus = anomalies.length > 0 ? 'Flagged' : 'Pending';
@@ -155,15 +153,15 @@ export default function Quotations() {
     setActiveTab('compare');
   };
 
-  const handleSimulateRefresh = async () => {
-    setLoadingDemo(true);
+  const handleRefresh = async () => {
+    setRefreshing(true);
     try {
       await Promise.all([loadQuotations(), loadVendors(), loadPurchaseRequests()]);
       showToast('Quotations refreshed from Supabase.');
     } catch (error) {
       showToast(error.message || 'Could not refresh quotations.');
     } finally {
-      setLoadingDemo(false);
+      setRefreshing(false);
     }
   };
 
@@ -188,10 +186,10 @@ export default function Quotations() {
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
-            onClick={handleSimulateRefresh}
+            onClick={handleRefresh}
             className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE7F5] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#13294B] shadow-2xs transition hover:bg-[#F4F8FE]"
           >
-            <RefreshCw className={`h-3.5 w-3.5 text-[#3B82F6] ${loadingDemo ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 text-[#3B82F6] ${refreshing ? 'animate-spin' : ''}`} />
             Refresh
           </button>
           <button
@@ -249,7 +247,7 @@ export default function Quotations() {
       </div>
 
       {/* Main Content */}
-      {loadingDemo ? (
+      {refreshing ? (
         <div className="rounded-[18px] border border-[#E2ECF7] bg-white">
           <LoadingSkeleton rows={6} />
         </div>
@@ -291,7 +289,7 @@ export default function Quotations() {
         onClose={() => setShowUploadModal(false)}
         vendors={availableVendors}
         requests={availableRequests}
-        onUpload={handleUploadDemoQuotation}
+        onUpload={handleUploadQuotation}
       />
 
       {/* Detail & PDF Preview Modal */}

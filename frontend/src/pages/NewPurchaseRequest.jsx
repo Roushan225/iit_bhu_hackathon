@@ -25,11 +25,11 @@ export default function NewPurchaseRequest() {
     category: 'IT Infrastructure',
     description: '',
     justification: '',
-    quantity: '5',
-    estimatedUnitPrice: '1200',
-    department: 'AI Research & ML',
-    requestedBy: user?.name || 'Aarav Mehta',
-    requiredDeliveryDate: '2026-12-20',
+    quantity: '',
+    estimatedUnitPrice: '',
+    department: '',
+    requestedBy: user?.name || '',
+    requiredDeliveryDate: '',
   });
 
   const [form, setForm] = useState(buildInitialForm);

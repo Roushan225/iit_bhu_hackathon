@@ -18,7 +18,7 @@ export default function QuotationStatsOverview({ quotations, recentActivity }) {
         <StatCard
           title="Total Quotations"
           value={total}
-          change="Demo Dataset"
+          change="Saved records"
           trend="neutral"
           subtitle="Across active requisitions"
           icon={FileSpreadsheet}
@@ -58,7 +58,7 @@ export default function QuotationStatsOverview({ quotations, recentActivity }) {
         <Card className="lg:col-span-2">
           <CardHeader
             title="Quotation Status Overview"
-            subtitle="Distribution of verified, pending, and flagged supplier quotations (demonstration data)"
+            subtitle="Distribution of saved supplier quotations by review status"
           />
           <div className="space-y-5 p-6">
             <div className="flex h-4 w-full overflow-hidden rounded-full bg-[#EDF3FA]">

@@ -1,12 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
-  CURRENT_USER,
-  INITIAL_ACTIVITY_LOGS,
-  INITIAL_AGENT_PIPELINE,
-  INITIAL_NOTIFICATIONS,
-  INITIAL_PURCHASE_ORDERS,
-} from '../data/mockData';
-import {
   createPurchaseRequest as apiCreatePurchaseRequest,
   fetchPurchaseRequests as apiFetchPurchaseRequests,
   updatePurchaseRequestStatus as apiUpdatePurchaseRequestStatus,
@@ -24,8 +17,8 @@ import { fetchQuotes as apiFetchQuotes, createQuote as apiCreateQuote } from '..
 const ProcurementContext = createContext(null);
 
 export function ProcurementProvider({ children }) {
-  const [user] = useState(CURRENT_USER);
-  const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
+  const [user] = useState({ name: 'Procurement User' });
+  const [notifications, setNotifications] = useState([]);
   const [vendors, setVendors] = useState([]);
   const [vendorsLoading, setVendorsLoading] = useState(true);
   const [vendorsError, setVendorsError] = useState(null);
@@ -36,9 +29,7 @@ export function ProcurementProvider({ children }) {
   const [purchaseRequests, setPurchaseRequests] = useState([]);
   const [requestsLoading, setRequestsLoading] = useState(true);
   const [requestsError, setRequestsError] = useState(null);
-  const [purchaseOrders, setPurchaseOrders] = useState(INITIAL_PURCHASE_ORDERS);
-  const [agentPipeline, setAgentPipeline] = useState(INITIAL_AGENT_PIPELINE);
-  const [activityLogs, setActivityLogs] = useState(INITIAL_ACTIVITY_LOGS);
+  const [activityLogs, setActivityLogs] = useState([]);
 
   const appendLog = (entry) => {
     const now = new Date();
@@ -191,40 +182,6 @@ export function ProcurementProvider({ children }) {
     setInventory((prev) => prev.filter((candidate) => candidate.sku !== item.sku));
   };
 
-  const handleApprovalAction = (poId, decision, comment = '') => {
-    const statusMap = {
-      approve: 'Approved',
-      reject: 'Rejected',
-      changes: 'Changes Requested',
-    };
-    const nextStatus = statusMap[decision] || 'Pending Approval';
-
-    setPurchaseOrders((prev) =>
-      prev.map((po) =>
-        po.id === poId
-          ? {
-              ...po,
-              status: nextStatus,
-              managerNotes: comment || po.managerNotes,
-              reviewedAt: new Date().toISOString().slice(0, 10),
-              reviewedBy: user.name,
-            }
-          : po
-      )
-    );
-
-    const targetPo = purchaseOrders.find((po) => po.id === poId);
-
-    appendLog({
-      actor: user.name,
-      actorType: 'user',
-      action: `${nextStatus} Purchase Order ${poId}`,
-      target: targetPo?.vendorName || poId,
-      details: comment || `Manager action "${nextStatus}" recorded on ${poId}.`,
-      severity: decision === 'approve' ? 'success' : decision === 'reject' ? 'warning' : 'info',
-    });
-  };
-
   const addVendor = async (vendorInput) => {
     const response = await apiCreateVendor(vendorInput);
     const created = response.data;
@@ -284,18 +241,6 @@ export function ProcurementProvider({ children }) {
     return response;
   };
 
-  const triggerAgentRerun = () => {
-    setAgentPipeline((prev) => ({ ...prev }));
-    appendLog({
-      actor: 'Procurement Agent',
-      actorType: 'ai',
-      action: 'Re-evaluated Multi-Agent Pipeline',
-      target: agentPipeline.requestId,
-      details: 'Executed full re-verification across Vendor Research, Finance & Compliance nodes.',
-      severity: 'info',
-    });
-  };
-
   return (
     <ProcurementContext.Provider
       value={{
@@ -323,13 +268,9 @@ export function ProcurementProvider({ children }) {
         loadPurchaseRequests,
         submitPurchaseRequest,
         updateRequestStatus,
-        purchaseOrders,
-        agentPipeline,
         activityLogs,
         markAllNotificationsRead,
         addQuotation,
-        handleApprovalAction,
-        triggerAgentRerun,
       }}
     >
       {children}

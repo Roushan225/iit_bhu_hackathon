@@ -164,7 +164,7 @@ export default function VendorFormModal({ isOpen, onClose, initialVendor = null,
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <FormField label="Company Name" required error={errors.companyName}>
             <TextInput
-              placeholder="e.g., Zenith Enterprise Hardware"
+              placeholder="Enter company name"
               value={form.companyName}
               onChange={(e) => updateField('companyName', e.target.value)}
             />

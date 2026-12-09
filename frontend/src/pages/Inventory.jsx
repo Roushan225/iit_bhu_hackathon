@@ -27,7 +27,7 @@ export default function Inventory() {
 
   const [movements, setMovements] = useState([]);
   const [activeTab, setActiveTab] = useState('directory'); // 'directory' | 'alerts' | 'movements' | 'check'
-  const [loadingDemo, setLoadingDemo] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   // Filters & sorting
   const [search, setSearch] = useState('');
@@ -70,7 +70,6 @@ export default function Inventory() {
       itemName: r.itemName,
       department: r.department,
       quantity: r.quantity,
-      isLive: true,
     }));
     return liveMapped;
   }, [liveRequests]);
@@ -156,15 +155,15 @@ export default function Inventory() {
     }
   };
 
-  const handleSimulateRefresh = async () => {
-    setLoadingDemo(true);
+  const handleRefresh = async () => {
+    setRefreshing(true);
     try {
       await loadInventory();
       showToast('Inventory refreshed from Supabase.');
     } catch (error) {
       showToast(error.message || 'Could not refresh inventory.');
     } finally {
-      setLoadingDemo(false);
+      setRefreshing(false);
     }
   };
 
@@ -189,10 +188,10 @@ export default function Inventory() {
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
-            onClick={handleSimulateRefresh}
+            onClick={handleRefresh}
             className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE7F5] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#13294B] shadow-2xs transition hover:bg-[#F4F8FE]"
           >
-            <RefreshCw className={`h-3.5 w-3.5 text-[#3B82F6] ${loadingDemo ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 text-[#3B82F6] ${refreshing ? 'animate-spin' : ''}`} />
             Refresh
           </button>
           <button
@@ -302,7 +301,7 @@ export default function Inventory() {
             setStatusFilter={setStatusFilter}
             sortBy={sortBy}
             setSortBy={setSortBy}
-            loading={loadingDemo}
+            loading={refreshing}
             onViewItem={(item) => setDetailItemId(item.id)}
             onEditItem={(item) => setFormModalState({ open: true, item })}
           />

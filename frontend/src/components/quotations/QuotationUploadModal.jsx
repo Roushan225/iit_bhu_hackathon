@@ -13,18 +13,18 @@ function buildInitialForm(vendors, requests) {
   return {
     vendorId: vendors[0]?.id || '',
     requestId: requests[0]?.id || '',
-    referenceNumber: `QT-REF-${Math.floor(1000 + Math.random() * 9000)}`,
+    referenceNumber: '',
     quotationDate: today.toISOString().slice(0, 10),
     validityDate: validity.toISOString().slice(0, 10),
-    productDetails: requests[0]?.itemName || '',
-    quantity: String(requests[0]?.quantity || 5),
-    unitPrice: '1500',
-    tax: '675',
-    deliveryCharges: '150',
-    totalAmount: '8325',
+    productDetails: '',
+    quantity: '',
+    unitPrice: '',
+    tax: '',
+    deliveryCharges: '',
+    totalAmount: '',
     autoCalculateTotal: true,
-    deliveryDays: '5',
-    paymentTerms: 'Net 30',
+    deliveryDays: '',
+    paymentTerms: '',
   };
 }
 
@@ -241,7 +241,7 @@ export default function QuotationUploadModal({ isOpen, onClose, vendors, request
             <SelectInput value={form.vendorId} onChange={(e) => updateField('vendorId', e.target.value)}>
               {vendors.map((v) => (
                 <option key={v.id} value={v.id}>
-                  {v.companyName} {v.isLive ? '(Live DB)' : '(Demo)'}
+                  {v.companyName}
                 </option>
               ))}
             </SelectInput>

@@ -1,188 +1,84 @@
-import { useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Info, ShieldCheck } from 'lucide-react';
-import { useProcurement } from '../context/ProcurementContext';
-import ApprovalDecisionLogSection from '../components/approvals/ApprovalDecisionLogSection';
-import ApprovalDetailModal from '../components/approvals/ApprovalDetailModal';
-import ApprovalInboxTable from '../components/approvals/ApprovalInboxTable';
-import ApprovalOverviewStats from '../components/approvals/ApprovalOverviewStats';
-import { DEMO_APPROVAL_REQUESTS } from '../data/approvalData';
-
-function nowTimestamp() {
-  return new Date().toISOString().replace('T', ' ').slice(0, 16);
-}
+import { useCallback, useEffect, useState } from 'react';
+import { CheckCircle2, RefreshCw, XCircle } from 'lucide-react';
+import { evaluateSavedRequest, fetchWorkflowHistory } from '../services/procurementApi';
 
 export default function Approvals() {
-  const { user } = useProcurement();
-  const [approvals, setApprovals] = useState(DEMO_APPROVAL_REQUESTS);
-  const [selectedApprovalId, setSelectedApprovalId] = useState(null);
-  const [feedback, setFeedback] = useState({ type: '', message: '' });
+  const [workflows, setWorkflows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [workingId, setWorkingId] = useState(null);
+  const [error, setError] = useState('');
 
-  const selectedApproval = useMemo(
-    () => approvals.find((item) => item.id === selectedApprovalId) || null,
-    [approvals, selectedApprovalId]
-  );
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      setWorkflows(await fetchWorkflowHistory());
+    } catch (err) {
+      setError(err.message || 'Could not load saved workflow approvals.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-  const actorLabel = user?.name ? `${user.name} (Approver)` : 'Meera Iyer (Demo Approver)';
+  useEffect(() => { load(); }, [load]);
 
-  const notify = (type, message) => {
-    setFeedback({ type, message });
-    setTimeout(() => {
-      setFeedback((curr) => (curr.message === message ? { type: '', message: '' } : curr));
-    }, 5000);
+  const decide = async (workflow, decision) => {
+    const requestId = workflow.response?.purchase_request_id;
+    if (!requestId) return;
+    setWorkingId(workflow.workflowId);
+    setError('');
+    try {
+      await evaluateSavedRequest(requestId, decision);
+      await load();
+    } catch (err) {
+      setError(err.message || 'Could not save the approval decision.');
+    } finally {
+      setWorkingId(null);
+    }
   };
 
-  const handleMarkUnderReview = (approvalId) => {
-    const target = approvals.find((a) => a.id === approvalId);
-    if (!target || target.approvalStatus !== 'Pending') return;
-
-    setApprovals((prev) =>
-      prev.map((item) =>
-        item.id === approvalId
-          ? {
-              ...item,
-              approvalStatus: 'Under Review',
-              decisionHistory: [
-                ...(item.decisionHistory || []),
-                {
-                  id: `DH-${Date.now()}`,
-                  action: 'Marked Under Review',
-                  actor: actorLabel,
-                  timestamp: nowTimestamp(),
-                  comment: 'Approver opened request for detailed commercial & compliance check.',
-                  resultingApprovalStatus: 'Under Review',
-                  resultingPoStatus: item.poStatus,
-                },
-              ],
-            }
-          : item
-      )
-    );
-    notify('success', `${target.id} moved to "Under Review" (local demo state).`);
-  };
-
-  const handleDecisionConfirm = (approvalId, mode, comment) => {
-    const target = approvals.find((a) => a.id === approvalId);
-    if (!target) return;
-
-    const decisionMap = {
-      approve: {
-        approvalStatus: 'Approved',
-        poStatus: 'Approved',
-        action: 'Approved',
-        defaultComment: 'Approved in Approval Center; Purchase Order authorized for submission.',
-        toastType: 'success',
-        toastMsg: `${target.id} approved. Related Purchase Order ${target.poNumber} updated to "Approved" (demo state).`,
-      },
-      reject: {
-        approvalStatus: 'Rejected',
-        poStatus: 'Rejected',
-        action: 'Rejected',
-        defaultComment: 'Rejected in Approval Center.',
-        toastType: 'error',
-        toastMsg: `${target.id} rejected. Related Purchase Order ${target.poNumber} updated to "Rejected" (demo state).`,
-      },
-      return: {
-        approvalStatus: 'Returned for Correction',
-        poStatus: 'Draft (Correction Requested)',
-        action: 'Returned for Correction',
-        defaultComment: 'Returned for correction.',
-        toastType: 'warning',
-        toastMsg: `${target.id} returned for correction. ${target.poNumber} flagged for revision (demo state).`,
-      },
-    };
-
-    const config = decisionMap[mode];
-    if (!config) return;
-
-    setApprovals((prev) =>
-      prev.map((item) =>
-        item.id === approvalId
-          ? {
-              ...item,
-              approvalStatus: config.approvalStatus,
-              poStatus: config.poStatus,
-              decisionHistory: [
-                ...(item.decisionHistory || []),
-                {
-                  id: `DH-${Date.now()}`,
-                  action: config.action,
-                  actor: actorLabel,
-                  timestamp: nowTimestamp(),
-                  comment: comment || config.defaultComment,
-                  resultingApprovalStatus: config.approvalStatus,
-                  resultingPoStatus: config.poStatus,
-                },
-              ],
-            }
-          : item
-      )
-    );
-
-    notify(config.toastType, config.toastMsg);
-  };
+  const pending = workflows.filter((item) => item.response?.approval?.status === 'pending');
 
   return (
-    <div className="space-y-6">
-      {/* Frontend-Only Demo Disclaimer */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#CFE2FA] bg-[#EBF4FF] px-4 py-3 text-xs text-[#13294B]">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-[#2563EB] shadow-xs">
-            <Info className="h-4 w-4" />
-          </div>
-          <p>
-            <strong className="font-semibold">Demonstration Mode (Frontend Only):</strong> Manager approval decisions,
-            PO status synchronization, and AI recommendations operate on local React state using INR (₹) mock data.
-          </p>
+    <section className="space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-[#13294B]">Human approvals</h1>
+          <p className="mt-1 text-sm text-slate-500">Provisional recommendations saved by the procurement workflow.</p>
         </div>
-        <span className="inline-flex items-center gap-1 rounded-full border border-[#BDECE4] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0F766E]">
-          <ShieldCheck className="h-3.5 w-3.5" />
-          Human Authorization Gate
-        </span>
-      </div>
-
-      {/* Feedback Banner */}
-      {feedback.message && (
-        <div
-          className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold shadow-sm ${
-            feedback.type === 'error'
-              ? 'border-[#FECDD3] bg-[#FFF1F2] text-[#BE123C]'
-              : feedback.type === 'warning'
-              ? 'border-[#FDE2B8] bg-[#FFF7E8] text-[#B45309]'
-              : 'border-[#BDECE4] bg-[#E6F8F5] text-[#0F766E]'
-          }`}
-        >
-          {feedback.type === 'error' || feedback.type === 'warning' ? (
-            <AlertTriangle className="h-4 w-4 shrink-0" />
-          ) : (
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-          )}
-          <span>{feedback.message}</span>
-        </div>
-      )}
-
-      {/* Overview KPIs */}
-      <ApprovalOverviewStats approvals={approvals} />
-
-      {/* Approval Inbox Table */}
-      <ApprovalInboxTable
-        approvals={approvals}
-        onSelectApproval={(row) => setSelectedApprovalId(row.id)}
-      />
-
-      {/* Decision Activity Feed */}
-      <ApprovalDecisionLogSection
-        approvals={approvals}
-        onSelectApproval={(row) => setSelectedApprovalId(row.id)}
-      />
-
-      {/* Detailed Approval Review & Decision Modal */}
-      <ApprovalDetailModal
-        approval={selectedApproval}
-        isOpen={Boolean(selectedApproval)}
-        onClose={() => setSelectedApprovalId(null)}
-        onMarkUnderReview={handleMarkUnderReview}
-        onDecisionConfirm={handleDecisionConfirm}
-      />
-    </div>
+        <button onClick={load} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm" type="button">
+          <RefreshCw className="h-4 w-4" /> Refresh
+        </button>
+      </header>
+      {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+      {loading ? <p className="text-sm text-slate-500">Loading saved approvals…</p> : pending.length === 0 ? (
+        <div className="rounded-xl border border-dashed p-10 text-center text-sm text-slate-500">No saved workflows are awaiting approval.</div>
+      ) : pending.map((item) => {
+        const response = item.response;
+        return (
+          <article key={item.workflowId} className="rounded-xl border bg-white p-5 shadow-sm">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <h2 className="font-semibold text-[#13294B]">{response.request_details?.item_description || response.purchase_request_id}</h2>
+                <p className="mt-1 text-xs text-slate-500">Request {response.purchase_request_id} · Workflow {item.workflowId}</p>
+                <p className="mt-3 text-sm">Recommended vendor: <strong>{response.recommended_vendor || 'No vendor selected'}</strong></p>
+                <p className="mt-1 text-sm text-slate-600">{response.rationale || 'No rationale was saved.'}</p>
+              </div>
+              <div className="flex gap-2">
+                <button type="button" disabled={workingId === item.workflowId}
+                  onClick={() => decide(item, 'rejected')} className="inline-flex items-center gap-2 rounded-lg border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 disabled:opacity-50">
+                  <XCircle className="h-4 w-4" /> Reject
+                </button>
+                <button type="button" disabled={workingId === item.workflowId || !response.recommended_vendor}
+                  onClick={() => decide(item, 'approved')} className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                  {workingId === item.workflowId ? 'Saving…' : <><CheckCircle2 className="h-4 w-4" /> Approve</>}
+                </button>
+              </div>
+            </div>
+          </article>
+        );
+      })}
+      {!loading && workflows.length > 0 && pending.length === 0 && <p className="text-xs text-slate-400">Only workflows whose saved approval status is pending appear here.</p>}
+    </section>
   );
 }
