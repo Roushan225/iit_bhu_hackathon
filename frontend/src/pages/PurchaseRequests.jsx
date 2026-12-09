@@ -66,9 +66,9 @@ export default function PurchaseRequests() {
       align: 'right',
       render: (row) => (
         <div className="text-right tabular-nums">
-          <p className="font-bold text-[#13294B]">{formatCurrency(row.estimatedTotalCost)}</p>
+          <p className="font-bold text-[#13294B]">{formatCurrency(row.estimatedTotalCost, false, row.currency)}</p>
           <p className="text-[11px] text-slate-500">
-            {row.quantity} × {formatCurrency(row.estimatedUnitPrice)}
+            {row.quantity} × {formatCurrency(row.estimatedUnitPrice, false, row.currency)}
           </p>
         </div>
       ),
@@ -96,6 +96,8 @@ export default function PurchaseRequests() {
       label: '',
       align: 'right',
       render: (row) => (
+        <div className="flex items-center justify-end gap-3">
+          <Link className="text-xs font-semibold text-blue-700" to={'/ai-workspace?request=' + encodeURIComponent(row.requestId)} onClick={(e) => e.stopPropagation()}>Evaluation</Link>
         <button
           type="button"
           onClick={(e) => {
@@ -107,6 +109,7 @@ export default function PurchaseRequests() {
           <Eye className="h-3.5 w-3.5 text-[#3B82F6]" />
           Manage
         </button>
+        </div>
       ),
     },
   ];

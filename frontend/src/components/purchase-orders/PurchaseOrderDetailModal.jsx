@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import Badge from '../common/Badge';
 import Modal from '../common/Modal';
-import { calculatePoTotals } from '../../data/purchaseOrderData';
+import { calculatePoTotals, DEMO_COMPANY_INFO } from '../../data/purchaseOrderData';
 import { formatINR, getStatusVariant } from '../../utils/formatters';
 
 const WORKFLOW_STEPS = ['Draft', 'Awaiting Approval', 'Approved', 'Submitted'];
@@ -47,7 +47,8 @@ function downloadPrintableHtml(po, totals) {
 <body>
   <div class="header">
     <div>
-      <h2 style="margin:0;">Purchase Order</h2>
+      <h2 style="margin:0;">${DEMO_COMPANY_INFO.name}</h2>
+      <div style="font-size:12px;color:#475569;">GSTIN: ${DEMO_COMPANY_INFO.gstin} • ${DEMO_COMPANY_INFO.email}</div>
     </div>
     <div style="text-align:right;">
       <div style="font-size:20px;font-weight:bold;">PURCHASE ORDER</div>
@@ -408,7 +409,11 @@ export default function PurchaseOrderDetailModal({
             <div className="flex flex-col justify-between gap-4 border-b-2 border-[#13294B] pb-4 sm:flex-row sm:items-start">
               <div>
                 <p className="font-display text-lg font-extrabold tracking-tight text-[#13294B]">
-                  Purchase Order
+                  {DEMO_COMPANY_INFO.name}
+                </p>
+                <p className="mt-0.5 text-[11px] text-slate-500">{DEMO_COMPANY_INFO.billingAddress}</p>
+                <p className="mt-0.5 font-mono text-[11px] text-slate-500">
+                  GSTIN: {DEMO_COMPANY_INFO.gstin} • PAN: {DEMO_COMPANY_INFO.pan} • {DEMO_COMPANY_INFO.email}
                 </p>
               </div>
               <div className="sm:text-right">

@@ -17,7 +17,7 @@ export default function AgentActivityPanel({ activities }) {
     <Card>
       <CardHeader
         title="Live Agent Activity Feed"
-        subtitle="Agent activity recorded for the current workflow run"
+        subtitle="Sequential demonstration log of agent actions and expandable reasoning"
       />
       <div className="divide-y divide-[#EFF5FC] p-4 space-y-1">
         {activities.map((act) => {

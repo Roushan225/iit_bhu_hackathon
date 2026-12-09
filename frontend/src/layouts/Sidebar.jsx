@@ -21,6 +21,7 @@ import {
 export const NAV_ITEMS = [
   { label: 'Dashboard', to: '/', icon: LayoutDashboard },
   { label: 'New Purchase Request', to: '/requests/new', icon: FilePlus2 },
+  { label: 'Purchase Requests', to: '/requests', icon: ReceiptText },
   { label: 'Vendors', to: '/vendors', icon: Building2 },
   { label: 'Quotations', to: '/quotations', icon: FileSpreadsheet },
   { label: 'Inventory', to: '/inventory', icon: Package },
@@ -88,7 +89,7 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobile
             <NavLink
               key={item.to}
               to={item.to}
-              end={item.to === '/'}
+              end
               onClick={() => setMobileOpen(false)}
               title={collapsed ? item.label : undefined}
               className={({ isActive }) =>

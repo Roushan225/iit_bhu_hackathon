@@ -23,7 +23,7 @@ import InventoryCheckPanel from '../components/inventory/InventoryCheckPanel';
 import { ErrorBanner } from '../components/common/StateFeedback';
 
 export default function Inventory() {
-  const { vendors: liveVendors, purchaseRequests: liveRequests, inventory, inventoryError, loadInventory, saveInventoryItem, removeInventoryItem } = useProcurement();
+  const { vendors: liveVendors, purchaseRequests: liveRequests, inventory, inventoryLoading, inventoryError, loadInventory, saveInventoryItem, removeInventoryItem } = useProcurement();
 
   const [movements, setMovements] = useState([]);
   const [activeTab, setActiveTab] = useState('directory'); // 'directory' | 'alerts' | 'movements' | 'check'
@@ -159,7 +159,7 @@ export default function Inventory() {
     setRefreshing(true);
     try {
       await loadInventory();
-      showToast('Inventory refreshed from Supabase.');
+
     } catch (error) {
       showToast(error.message || 'Could not refresh inventory.');
     } finally {
@@ -301,7 +301,7 @@ export default function Inventory() {
             setStatusFilter={setStatusFilter}
             sortBy={sortBy}
             setSortBy={setSortBy}
-            loading={refreshing}
+            loading={refreshing || inventoryLoading}
             onViewItem={(item) => setDetailItemId(item.id)}
             onEditItem={(item) => setFormModalState({ open: true, item })}
           />

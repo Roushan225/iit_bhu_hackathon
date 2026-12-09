@@ -152,12 +152,12 @@ export default function QuotationDetailModal({
                 </div>
                 <div>
                   <span className="text-slate-400 block">Unit Price</span>
-                  <span className="font-bold text-[#13294B]">{formatCurrency(quotation.unitPrice)}</span>
+                  <span className="font-bold text-[#13294B]">{formatCurrency(quotation.unitPrice, false, quotation.currency)}</span>
                 </div>
                 <div>
                   <span className="text-slate-400 block">Tax</span>
                   <span className={`font-bold ${quotation.tax === null ? 'text-rose-600' : 'text-[#13294B]'}`}>
-                    {quotation.tax === null ? 'Missing' : formatCurrency(quotation.tax)}
+                    {quotation.tax === null ? 'Missing' : formatCurrency(quotation.tax, false, quotation.currency)}
                   </span>
                 </div>
                 <div>
@@ -165,7 +165,7 @@ export default function QuotationDetailModal({
                   <span
                     className={`font-bold ${quotation.deliveryCharges === null ? 'text-rose-600' : 'text-[#13294B]'}`}
                   >
-                    {quotation.deliveryCharges === null ? 'Missing' : formatCurrency(quotation.deliveryCharges)}
+                    {quotation.deliveryCharges === null ? 'Missing' : formatCurrency(quotation.deliveryCharges, false, quotation.currency)}
                   </span>
                 </div>
               </div>
@@ -207,7 +207,7 @@ export default function QuotationDetailModal({
                 {quotation.fileName}
               </span>
               <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-semibold text-slate-500">
-                {quotation.fileSizeKb ? `${quotation.fileSizeKb} KB` : 'File size unavailable'} · Extracted quotation details
+                {quotation.fileSizeKb ? `${quotation.fileSizeKb} KB` : 'File size unavailable'} · Manually entered quotation details
               </span>
             </div>
 
@@ -242,7 +242,7 @@ export default function QuotationDetailModal({
                   <tr>
                     <td className="py-2 pr-2 font-medium text-[#13294B]">{quotation.productDetails}</td>
                     <td className="py-2 text-right tabular-nums">{quotation.quantity}</td>
-                    <td className="py-2 text-right font-semibold tabular-nums">{formatCurrency(subtotal)}</td>
+                    <td className="py-2 text-right font-semibold tabular-nums">{formatCurrency(subtotal, false, quotation.currency)}</td>
                   </tr>
                 </tbody>
               </table>
@@ -250,21 +250,21 @@ export default function QuotationDetailModal({
               <div className="space-y-1 border-t border-slate-100 pt-3 text-[11px] tabular-nums">
                 <div className="flex justify-between text-slate-500">
                   <span>Subtotal</span>
-                  <span>{formatCurrency(subtotal)}</span>
+                  <span>{formatCurrency(subtotal, false, quotation.currency)}</span>
                 </div>
                 <div className="flex justify-between text-slate-500">
                   <span>Tax</span>
-                  <span>{quotation.tax === null ? 'Not Specified' : formatCurrency(quotation.tax)}</span>
+                  <span>{quotation.tax === null ? 'Not Specified' : formatCurrency(quotation.tax, false, quotation.currency)}</span>
                 </div>
                 <div className="flex justify-between text-slate-500">
                   <span>Delivery Charges</span>
                   <span>
-                    {quotation.deliveryCharges === null ? 'Not Specified' : formatCurrency(quotation.deliveryCharges)}
+                    {quotation.deliveryCharges === null ? 'Not Specified' : formatCurrency(quotation.deliveryCharges, false, quotation.currency)}
                   </span>
                 </div>
                 <div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-extrabold text-[#13294B]">
                   <span>Total Quoted Amount</span>
-                  <span className="text-[#2563EB]">{formatCurrency(quotation.totalAmount)}</span>
+                  <span className="text-[#2563EB]">{formatCurrency(quotation.totalAmount, false, quotation.currency)}</span>
                 </div>
               </div>
 

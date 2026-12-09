@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, RefreshCw, XCircle } from 'lucide-react';
 import { evaluateSavedRequest, fetchWorkflowHistory } from '../services/procurementApi';
@@ -37,7 +38,12 @@ export default function Approvals() {
     }
   };
 
-  const pending = workflows.filter((item) => item.response?.approval?.status === 'pending');
+  // History arrives newest first. A later decision supersedes an earlier pending run.
+  const latest = new Map();
+  for (const run of workflows) {
+    if (!latest.has(run.requestId)) latest.set(run.requestId, run);
+  }
+  const pending = Array.from(latest.values()).filter((run) => run.status === 'awaiting_human_approval');
 
   return (
     <section className="space-y-5">
@@ -51,7 +57,7 @@ export default function Approvals() {
         </button>
       </header>
       {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
-      {loading ? <p className="text-sm text-slate-500">Loading saved approvals…</p> : pending.length === 0 ? (
+      {error ? null : loading ? <p className="text-sm text-slate-500">Loading saved approvals…</p> : pending.length === 0 ? (
         <div className="rounded-xl border border-dashed p-10 text-center text-sm text-slate-500">No saved workflows are awaiting approval.</div>
       ) : pending.map((item) => {
         const response = item.response;
@@ -63,22 +69,23 @@ export default function Approvals() {
                 <p className="mt-1 text-xs text-slate-500">Request {response.purchase_request_id} · Workflow {item.workflowId}</p>
                 <p className="mt-3 text-sm">Recommended vendor: <strong>{response.recommended_vendor || 'No vendor selected'}</strong></p>
                 <p className="mt-1 text-sm text-slate-600">{response.rationale || 'No rationale was saved.'}</p>
+                <Link className="mt-2 inline-block text-sm font-semibold text-teal-700" to={'/ai-workspace?request=' + encodeURIComponent(item.requestId)}>Review agent findings →</Link>
               </div>
               <div className="flex gap-2">
-                <button type="button" disabled={workingId === item.workflowId}
+                <button type="button" disabled={Boolean(workingId)}
                   onClick={() => decide(item, 'rejected')} className="inline-flex items-center gap-2 rounded-lg border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 disabled:opacity-50">
                   <XCircle className="h-4 w-4" /> Reject
                 </button>
-                <button type="button" disabled={workingId === item.workflowId || !response.recommended_vendor}
+                <button type="button" disabled={Boolean(workingId) || !response.recommended_vendor}
                   onClick={() => decide(item, 'approved')} className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
-                  {workingId === item.workflowId ? 'Saving…' : <><CheckCircle2 className="h-4 w-4" /> Approve</>}
+                  {workingId === item.workflowId ? 'Saving…' : <><CheckCircle2 className="h-4 w-4" /> Approve mock order</>}
                 </button>
               </div>
             </div>
           </article>
         );
       })}
-      {!loading && workflows.length > 0 && pending.length === 0 && <p className="text-xs text-slate-400">Only workflows whose saved approval status is pending appear here.</p>}
+      {!error && !loading && workflows.length > 0 && pending.length === 0 && <p className="text-xs text-slate-400">Only workflows whose saved approval status is pending appear here.</p>}
     </section>
   );
 }

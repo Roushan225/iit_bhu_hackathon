@@ -1,23 +1,24 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, FileUp, Info, Layers, Send, Sparkles } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Info, Layers, Send, Sparkles } from 'lucide-react';
 import { useProcurement } from '../context/ProcurementContext';
 import { Card, CardHeader } from '../components/common/Card';
 import { FormField, SelectInput, TextAreaInput, TextInput } from '../components/common/FormControls';
 import { ErrorBanner } from '../components/common/StateFeedback';
 import { formatCurrency } from '../utils/formatters';
 
+import { evaluateSavedRequest } from '../services/procurementApi';
+
 const WORKFLOW_STEPS = [
-  'Purchase request saved to Supabase Postgres',
-  'Inventory availability check',
-  'Vendor Research & Quotation comparison',
-  'Finance & Compliance verification',
-  'Purchase Order draft prepared',
-  'Human manager approval before dispatch',
+  'Save your request and check available stock.',
+  'Compare supplier quotes if more stock is needed.',
+  'Review the recommendation and supporting checks.',
+  'Approve an eligible recommendation to create a mock order.',
 ];
 
 export default function NewPurchaseRequest() {
-  const { user, submitPurchaseRequest, inventory } = useProcurement();
+  const navigate = useNavigate();
+  const { submitPurchaseRequest, inventory } = useProcurement();
 
   const buildInitialForm = () => ({
     title: '',
@@ -27,21 +28,21 @@ export default function NewPurchaseRequest() {
     justification: '',
     quantity: '',
     estimatedUnitPrice: '',
+    currency: 'USD',
     department: '',
-    requestedBy: user?.name || '',
+    requestedBy: '',
     requiredDeliveryDate: '',
   });
 
   const [form, setForm] = useState(buildInitialForm);
-  const [specFileName, setSpecFileName] = useState('');
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [apiError, setApiError] = useState('');
-  const [submittedRequest, setSubmittedRequest] = useState(null);
+  const [evaluating, setEvaluating] = useState(false);
 
   const matchingInventory =
-    form.itemName.trim().length > 2
-      ? inventory.find((item) => item.productName?.toLowerCase().includes(form.itemName.trim().toLowerCase()))
+    form.itemName.trim().length >= 2
+      ? inventory.find((item) => item.productName?.toLowerCase() === form.itemName.trim().toLowerCase())
       : null;
 
   const qtyNum = Number(form.quantity);
@@ -79,8 +80,9 @@ export default function NewPurchaseRequest() {
     if (!form.estimatedUnitPrice || !Number.isFinite(Number(form.estimatedUnitPrice)) || Number(form.estimatedUnitPrice) <= 0) {
       nextErrors.estimatedUnitPrice = 'Estimated unit price must be greater than 0.';
     }
-    if (!form.requestedBy.trim()) {
-      nextErrors.requestedBy = 'Requester name is required.';
+    if (!form.department) nextErrors.department = 'Choose a department.';
+    if (form.requestedBy.trim().length < 2) {
+      nextErrors.requestedBy = 'Enter at least two characters for the requester.';
     }
     if (!form.requiredDeliveryDate) {
       nextErrors.requiredDeliveryDate = 'Required delivery date is required.';
@@ -98,10 +100,14 @@ export default function NewPurchaseRequest() {
     setSubmitting(true);
     try {
       const created = await submitPurchaseRequest(form);
-      setSubmittedRequest(created);
-      setForm(buildInitialForm());
-      setSpecFileName('');
-      setErrors({});
+      const workspace = '/ai-workspace?request=' + encodeURIComponent(created.requestId);
+      setEvaluating(true);
+      try {
+        await evaluateSavedRequest(created.requestId);
+        navigate(workspace);
+      } catch (error) {
+        navigate(workspace, { state: { evaluationError: error.message } });
+      }
     } catch (err) {
       setApiError(err.message || 'Unable to submit purchase request. Please try again.');
       if (Array.isArray(err.fieldErrors) && err.fieldErrors.length > 0) {
@@ -113,6 +119,7 @@ export default function NewPurchaseRequest() {
       }
     } finally {
       setSubmitting(false);
+      setEvaluating(false);
     }
   };
 
@@ -121,52 +128,9 @@ export default function NewPurchaseRequest() {
       <div>
         <h2 className="font-display text-2xl font-bold tracking-tight text-[#13294B]">New Purchase Request</h2>
         <p className="mt-1 text-sm text-slate-500">
-          Submit a structured requisition to save it in Supabase and make it available for procurement review.
+          Describe what you need. On submit, ProcurePilot saves the request and checks it against current stock and supplier quotes.
         </p>
       </div>
-
-      {submittedRequest && (
-        <div className="rounded-[20px] border border-[#BDECE4] bg-gradient-to-r from-[#E6F8F5] to-[#EBF4FF] p-5 shadow-xs">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-[#0D9488] shadow-2xs">
-                <CheckCircle2 className="h-6 w-6" />
-              </div>
-              <div>
-                <h3 className="font-display text-sm font-bold text-[#13294B]">
-                  Purchase Request Created ({submittedRequest.requestId})
-                </h3>
-                <p className="mt-0.5 text-xs text-slate-600">
-                  <span className="font-semibold text-[#13294B]">{submittedRequest.title}</span> saved with status{' '}
-                  <span className="font-semibold text-[#0F766E]">{submittedRequest.status}</span> and server-calculated
-                  total{' '}
-                  <span className="font-bold text-[#2563EB] tabular-nums">
-                    {formatCurrency(submittedRequest.estimatedTotalCost)}
-                  </span>
-                  .
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2.5 shrink-0">
-              <Link
-                to="/requests"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#3B82F6] to-[#2563EB] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:brightness-105"
-              >
-                View All Requests
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-              <button
-                type="button"
-                onClick={() => setSubmittedRequest(null)}
-                className="rounded-xl border border-[#DCE7F5] bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-[#F4F8FE]"
-              >
-                Dismiss
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {apiError && <ErrorBanner title="Submission failed" message={apiError} />}
 
@@ -174,8 +138,8 @@ export default function NewPurchaseRequest() {
         {/* Form Card */}
         <Card className="lg:col-span-2">
           <CardHeader
-            title="Requisition Intake Form"
-            subtitle="All fields are validated both client-side and by the backend API"
+            title="Request details"
+            subtitle="The estimated total is used as the budget for this evaluation."
           />
           <form onSubmit={handleSubmit} className="space-y-7 p-6" noValidate>
             {/* Section 1: Item & Title */}
@@ -265,28 +229,7 @@ export default function NewPurchaseRequest() {
                 />
               </FormField>
 
-              <label className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-dashed border-[#BBD4F4] bg-[#F6FAFF] px-5 py-4 transition hover:border-[#3B82F6] hover:bg-[#EDF5FF]">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#3B82F6] shadow-2xs">
-                    <FileUp className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold text-[#13294B]">
-                      {specFileName ? `Attached: ${specFileName}` : 'Attach Specification Sheet or BoQ (Optional)'}
-                    </p>
-                    <p className="text-[11px] text-slate-500">PDF, DOCX, or XLSX reference document</p>
-                  </div>
-                </div>
-                <span className="rounded-lg border border-[#DCE7F5] bg-white px-3 py-1.5 text-[11px] font-semibold text-[#2563EB]">
-                  Browse
-                </span>
-                <input
-                  type="file"
-                  accept=".pdf,.doc,.docx,.xlsx"
-                  onChange={(e) => setSpecFileName(e.target.files?.[0]?.name || '')}
-                  className="hidden"
-                />
-              </label>
+
             </div>
 
             {/* Section 3: Costing, Department & Timeline */}
@@ -301,7 +244,7 @@ export default function NewPurchaseRequest() {
                   </h3>
                 </div>
                 <div className="rounded-full border border-[#CFE2FA] bg-[#F2F7FD] px-3 py-1 text-xs font-semibold text-[#13294B] tabular-nums">
-                  Est. Total: <span className="text-[#2563EB]">{formatCurrency(previewTotal)}</span>
+                  Est. Total: <span className="text-[#2563EB]">{formatCurrency(previewTotal, false, form.currency)}</span>
                 </div>
               </div>
 
@@ -316,7 +259,13 @@ export default function NewPurchaseRequest() {
                   />
                 </FormField>
 
-                <FormField label="Estimated Unit Price (USD)" required error={errors.estimatedUnitPrice}>
+                <FormField label="Currency" required>
+                  <SelectInput value={form.currency} onChange={(e) => updateField('currency', e.target.value)}>
+                    <option value="USD">USD · US dollar</option>
+                    <option value="INR">INR · Indian rupee</option>
+                  </SelectInput>
+                </FormField>
+                <FormField label={'Estimated Unit Price (' + form.currency + ')'} required error={errors.estimatedUnitPrice}>
                   <TextInput
                     type="number"
                     min="0.01"
@@ -326,8 +275,9 @@ export default function NewPurchaseRequest() {
                   />
                 </FormField>
 
-                <FormField label="Requesting Department" required>
+                <FormField label="Requesting Department" required error={errors.department}>
                   <SelectInput value={form.department} onChange={(e) => updateField('department', e.target.value)}>
+                    <option value="">Choose a department</option>
                     <option>AI Research &amp; ML</option>
                     <option>Core Infrastructure</option>
                     <option>Product Engineering</option>
@@ -361,7 +311,6 @@ export default function NewPurchaseRequest() {
                 onClick={() => {
                   setForm(buildInitialForm());
                   setErrors({});
-                  setSpecFileName('');
                   setApiError('');
                 }}
                 className="rounded-xl border border-[#DCE7F5] bg-white px-4 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-[#F4F8FE]"
@@ -374,7 +323,7 @@ export default function NewPurchaseRequest() {
                 className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#3B82F6] to-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(59,130,246,0.28)] transition hover:brightness-105 disabled:opacity-60"
               >
                 <Send className="h-3.5 w-3.5" />
-                {submitting ? 'Submitting Request...' : 'Submit Purchase Request'}
+                {evaluating ? 'Checking saved request…' : submitting ? 'Saving request…' : 'Submit and evaluate'}
               </button>
             </div>
           </form>
@@ -414,7 +363,7 @@ export default function NewPurchaseRequest() {
               Server-Side Cost Calculation
             </div>
             <p className="mt-2 text-xs leading-relaxed text-slate-600">
-              Total estimated cost (<span className="font-bold text-[#13294B]">{formatCurrency(previewTotal)}</span>) is
+              Total estimated cost (<span className="font-bold text-[#13294B]">{formatCurrency(previewTotal, false, form.currency)}</span>) is
               recomputed and validated by the backend before saving to Supabase Postgres.
             </p>
           </div>

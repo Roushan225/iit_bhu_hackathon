@@ -82,7 +82,7 @@ export function computeInventoryStats(enrichedItems) {
   };
 }
 
-export function runSimulatedInventoryCheck(request, matchedItem) {
+export function previewInventory(request, matchedItem) {
   const requestedQuantity = Number(request?.quantity || 0);
 
   if (!matchedItem) {

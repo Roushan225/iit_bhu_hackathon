@@ -23,8 +23,10 @@ export function ProcurementProvider({ children }) {
   const [vendorsLoading, setVendorsLoading] = useState(true);
   const [vendorsError, setVendorsError] = useState(null);
   const [inventory, setInventory] = useState([]);
+  const [inventoryLoading, setInventoryLoading] = useState(true);
   const [inventoryError, setInventoryError] = useState(null);
   const [quotations, setQuotations] = useState([]);
+  const [quotationsLoading, setQuotationsLoading] = useState(true);
   const [quotationsError, setQuotationsError] = useState(null);
   const [purchaseRequests, setPurchaseRequests] = useState([]);
   const [requestsLoading, setRequestsLoading] = useState(true);
@@ -71,24 +73,28 @@ export function ProcurementProvider({ children }) {
   }, []);
 
   const loadInventory = useCallback(async () => {
+    setInventoryLoading(true);
     setInventoryError(null);
     try {
       const response = await apiFetchInventory();
       setInventory(response.data || []);
     } catch (err) {
       setInventoryError(err.message || 'Unable to load inventory from Supabase.');
-      setInventory([]);
+    } finally {
+      setInventoryLoading(false);
     }
   }, []);
 
   const loadQuotations = useCallback(async () => {
+    setQuotationsLoading(true);
     setQuotationsError(null);
     try {
       const response = await apiFetchQuotes();
       setQuotations(response.data || []);
     } catch (err) {
       setQuotationsError(err.message || 'Unable to load quotations from Supabase.');
-      setQuotations([]);
+    } finally {
+      setQuotationsLoading(false);
     }
   }, []);
 
@@ -110,6 +116,7 @@ export function ProcurementProvider({ children }) {
       category: formData.category,
       description: formData.description.trim(),
       quantity: Number(formData.quantity),
+      currency: formData.currency,
       estimatedUnitPrice: Number(formData.estimatedUnitPrice),
       department: formData.department,
       requestedBy: formData.requestedBy.trim(),
@@ -127,7 +134,7 @@ export function ProcurementProvider({ children }) {
       actorType: 'user',
       action: 'Submitted Purchase Request',
       target: created.requestId,
-      details: `Created "${created.title}" (${created.quantity}x ${created.itemName}, Est. Total: $${created.estimatedTotalCost.toLocaleString()}).`,
+      details: `Created "${created.title}" (${created.quantity}x ${created.itemName}, Est. total ${created.currency} ${created.estimatedTotalCost.toLocaleString()}).`,
       severity: 'info',
     });
 
@@ -163,7 +170,7 @@ export function ProcurementProvider({ children }) {
       actorType: 'user',
       action: 'Uploaded Vendor Quotation',
       target: newQuote.id,
-      details: `Added ${newQuote.fileName} from ${newQuote.vendorName} ($${totalCost.toLocaleString()}).`,
+      details: `Added ${newQuote.fileName} from ${newQuote.vendorName} (${newQuote.currency} ${totalCost.toLocaleString()}).`,
       severity: 'info',
     });
 
@@ -258,8 +265,10 @@ export function ProcurementProvider({ children }) {
         removeVendor,
         inventory,
         inventoryError,
+        inventoryLoading,
         quotations,
         quotationsError,
+        quotationsLoading,
         saveInventoryItem,
         removeInventoryItem,
         purchaseRequests,
