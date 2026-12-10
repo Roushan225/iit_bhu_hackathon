@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, status
 
 from app.agents.finance import run_finance_agent
 from app.core.config import get_settings
+from app.core.tracing import langsmith_trace_context
 from app.schemas.finance import FinanceEvaluationRequest, FinanceEvaluationResponse
 from app.services.rag.embeddings import EmbeddingProviderError
 from app.services.rag.repository import RetrievalDatabaseError
@@ -21,7 +22,9 @@ router = APIRouter(prefix="/api/agents/finance", tags=["finance-agent"])
 async def evaluate_finances(request: FinanceEvaluationRequest) -> FinanceEvaluationResponse:
     """Calculate quote totals, check budget, compare terms, and optionally search policy."""
     try:
-        return await run_finance_agent(request, get_settings())
+        settings = get_settings()
+        with langsmith_trace_context(settings, "agent", "finance"):
+            return await run_finance_agent(request, settings)
     except EmbeddingProviderError as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
     except RetrievalDatabaseError as exc:

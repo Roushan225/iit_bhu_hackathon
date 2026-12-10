@@ -54,6 +54,8 @@ python3 -c 'import secrets; print(secrets.token_urlsafe(32))'
 
 Enter that token in the AI Workspace's **Demo access key** field for RAG requests. It stays in the browser tab's session storage and is sent as a bearer token to the backend.
 
+To send agent runs to LangSmith, set `LANGSMITH_TRACING=true`, `LANGSMITH_API_KEY`, and `LANGSMITH_PROJECT` in `backend/.env` (the endpoint defaults to `https://api.smith.langchain.com`). Existing `LANGCHAIN_TRACING_V2`, `LANGCHAIN_API_KEY`, `LANGCHAIN_ENDPOINT`, and `LANGCHAIN_PROJECT` names are also accepted. Restart the backend after changing these values. Procurement coordinator and specialist API runs will appear as traces in the configured project; this does not register agents as LangSmith Deployments. Traces include request and response data, so enable them only for data you are permitted to send to LangSmith.
+
 Check the backend with:
 
 - Health endpoint: <http://localhost:8000/health>

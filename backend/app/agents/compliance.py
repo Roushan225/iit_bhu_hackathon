@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from app.core.config import Settings
+from app.core.tracing import trace_inputs, traceable
 from app.schemas.compliance import (
     ComplianceEvaluationRequest,
     ComplianceEvaluationResponse,
@@ -49,6 +50,7 @@ async def search_contract(question: str, settings: Settings) -> list[ComplianceE
     )
 
 
+@traceable(name="Compliance Agent", run_type="chain", process_inputs=trace_inputs)
 async def run_compliance_agent(
     request: ComplianceEvaluationRequest, settings: Settings
 ) -> ComplianceEvaluationResponse:

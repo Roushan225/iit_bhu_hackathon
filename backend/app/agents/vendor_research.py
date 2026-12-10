@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 from decimal import Decimal
 
+from app.core.tracing import trace_inputs, traceable
 from app.schemas.vendor_research import (
     VendorQuoteResearch,
     VendorResearchRequest,
@@ -21,6 +22,7 @@ from app.tools.vendor_research import (
 )
 
 
+@traceable(name="Vendor Research Agent", run_type="chain", process_inputs=trace_inputs)
 def run_vendor_research(request: VendorResearchRequest) -> VendorResearchResponse:
     """Compare landed costs, delivery, quote arithmetic, and supplied vendor history."""
     calculated: dict[str, tuple[str, Decimal, list[str]]] = {}

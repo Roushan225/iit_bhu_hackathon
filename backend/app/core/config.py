@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import AliasChoices, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 RAG_EMBEDDING_DIMENSIONS = 768
@@ -10,6 +10,23 @@ class Settings(BaseSettings):
     database_url: str | None = Field(default=None, repr=False)
     gemini_api_key: SecretStr | None = Field(default=None, repr=False)
     rag_api_token: SecretStr | None = Field(default=None, repr=False)
+    langsmith_tracing: bool = Field(
+        default=False,
+        validation_alias=AliasChoices("LANGSMITH_TRACING", "LANGCHAIN_TRACING_V2"),
+    )
+    langsmith_api_key: SecretStr | None = Field(
+        default=None,
+        repr=False,
+        validation_alias=AliasChoices("LANGSMITH_API_KEY", "LANGCHAIN_API_KEY"),
+    )
+    langsmith_endpoint: str = Field(
+        default="https://api.smith.langchain.com",
+        validation_alias=AliasChoices("LANGSMITH_ENDPOINT", "LANGCHAIN_ENDPOINT"),
+    )
+    langsmith_project: str = Field(
+        default="default",
+        validation_alias=AliasChoices("LANGSMITH_PROJECT", "LANGCHAIN_PROJECT"),
+    )
     cors_origins: str = Field(default="http://localhost:5173,http://127.0.0.1:5173")
     rag_embedding_model: str = Field(default="gemini-embedding-001", pattern=r"^[A-Za-z0-9._-]+$")
     rag_generation_model: str = Field(default="gemini-3.5-flash-lite", pattern=r"^[A-Za-z0-9._-]+$")
@@ -23,12 +40,20 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        populate_by_name=True,
     )
 
     @model_validator(mode="after")
     def validate_rag_chunk_settings(self) -> "Settings":
         if self.rag_chunk_overlap >= self.rag_chunk_size:
             raise ValueError("RAG_CHUNK_OVERLAP must be less than RAG_CHUNK_SIZE")
+        if self.langsmith_tracing:
+            if not self.langsmith_api_key or not self.langsmith_api_key.get_secret_value().strip():
+                raise ValueError(
+                    "LANGSMITH_API_KEY (or LANGCHAIN_API_KEY) is required when tracing is enabled"
+                )
+            if not self.langsmith_endpoint.strip() or not self.langsmith_project.strip():
+                raise ValueError("LangSmith endpoint and project must not be empty")
         return self
 
 

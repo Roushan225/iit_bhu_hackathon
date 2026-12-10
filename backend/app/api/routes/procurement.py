@@ -7,6 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.agents.procurement import run_procurement_coordinator
 from app.core.config import get_settings
+from app.core.tracing import langsmith_trace_context
 from app.db.session import get_engine
 from app.schemas.application import WorkflowApprovalInput
 from app.schemas.procurement import ProcurementEvaluationRequest, ProcurementEvaluationResponse
@@ -33,7 +34,9 @@ async def evaluate_procurement(
 ) -> ProcurementEvaluationResponse:
     """Run specialist agents and prepare a provisional human-review recommendation."""
     try:
-        return await run_procurement_coordinator(request, get_settings())
+        settings = get_settings()
+        with langsmith_trace_context(settings, "agent", "procurement"):
+            return await run_procurement_coordinator(request, settings)
     except RequestUnderstandingError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     except EmbeddingProviderError as exc:
@@ -57,8 +60,9 @@ def evaluate_saved_procurement_request(
 ) -> ProcurementEvaluationResponse:
     """Discover offers, run specialists, and save/resume the workflow result in Postgres."""
     try:
-        with get_engine().begin() as connection:
-            return evaluate_saved(connection, request_id, decision)
+        with langsmith_trace_context(get_settings(), "agent", "procurement", "saved-workflow"):
+            with get_engine().begin() as connection:
+                return evaluate_saved(connection, request_id, decision)
     except EmbeddingProviderError as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
     except RetrievalDatabaseError as exc:
@@ -88,8 +92,9 @@ def resume_saved_procurement_request(
 ) -> ProcurementEvaluationResponse:
     """Persist inline missing data (stock or supplier offer confirmation) and auto-resume."""
     try:
-        with get_engine().begin() as connection:
-            return resume_saved_workflow(connection, request_id, payload)
+        with langsmith_trace_context(get_settings(), "agent", "procurement", "resume"):
+            with get_engine().begin() as connection:
+                return resume_saved_workflow(connection, request_id, payload)
     except EmbeddingProviderError as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
     except RetrievalDatabaseError as exc:
