@@ -14,6 +14,7 @@ from urllib.request import Request, urlopen
 from uuid import uuid4
 
 from app.core.config import Settings
+from app.core.tracing import trace_inputs, traceable
 from app.schemas.procurement import (
     HumanApprovalGate,
     InventoryAssessment,
@@ -31,6 +32,7 @@ class RequestUnderstandingError(RuntimeError):
     """The natural-language request could not be safely converted to structured data."""
 
 
+@traceable(name="Request Understanding", run_type="llm", process_inputs=trace_inputs)
 def extract_request_details(request_text: str, settings: Settings) -> PurchaseRequestDetails:
     """Ask Gemini to extract only explicit procurement facts; never fill missing values."""
     key = settings.gemini_api_key

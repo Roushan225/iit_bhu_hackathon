@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from app.core.config import Settings
+from app.core.tracing import trace_inputs, traceable
 from app.schemas.finance import (
     FinanceEvaluationRequest,
     FinanceEvaluationResponse,
@@ -39,6 +40,7 @@ async def retrieve_finance_policy(question: str, settings: Settings) -> list[Fin
     ]
 
 
+@traceable(name="Finance Agent", run_type="chain", process_inputs=trace_inputs)
 async def run_finance_agent(
     request: FinanceEvaluationRequest, settings: Settings
 ) -> FinanceEvaluationResponse:

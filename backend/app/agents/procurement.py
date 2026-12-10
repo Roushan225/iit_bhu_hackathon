@@ -10,6 +10,7 @@ from app.agents.compliance import run_compliance_agent
 from app.agents.finance import run_finance_agent
 from app.agents.vendor_research import run_vendor_research
 from app.core.config import Settings
+from app.core.tracing import trace_inputs, traceable
 from app.schemas.compliance import (
     ComplianceEvaluationRequest,
     ComplianceEvaluationResponse,
@@ -150,6 +151,11 @@ def _response(
     )
 
 
+@traceable(
+    name="Procurement Coordinator",
+    run_type="chain",
+    process_inputs=trace_inputs,
+)
 async def run_procurement_coordinator(
     request: ProcurementEvaluationRequest, settings: Settings
 ) -> ProcurementEvaluationResponse:
