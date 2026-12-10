@@ -1,3 +1,59 @@
+export function getVendorKey(vendor) {
+  return vendor?.vendorId || vendor?._id || vendor?.id || '';
+}
+
+export function getRequestKey(request) {
+  return request?.requestId || request?._id || request?.id || '';
+}
+
+export function getQuoteKey(quote) {
+  return quote?.quoteId || quote?.id || '';
+}
+
+export function formatShortDate(value) {
+  if (!value) return null;
+  const str = String(value).trim();
+  if (!str || str === 'undefined' || str === 'null') return null;
+  const isoMatch = str.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (isoMatch) return isoMatch[1];
+  const parsed = new Date(str);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return parsed.toISOString().slice(0, 10);
+}
+
+export function formatTimestamp(value) {
+  if (!value) return null;
+  const str = String(value).trim();
+  if (!str || str === 'undefined' || str === 'null') return null;
+  const parsed = new Date(str);
+  if (Number.isNaN(parsed.getTime())) return str;
+  return parsed.toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+}
+
+export function getLocalTodayIso() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function groupMonetaryTotals(items, getAmount, getCurrency) {
+  const totals = new Map();
+  for (const item of items || []) {
+    const amount = Number(getAmount(item));
+    if (!Number.isFinite(amount)) continue;
+    const currency = (getCurrency(item) || 'INR').toUpperCase();
+    totals.set(currency, (totals.get(currency) || 0) + amount);
+  }
+  return Array.from(totals.entries()).map(([currency, total]) => ({ currency, total }));
+}
+
+export function formatCurrencyGroups(groups, compact = true) {
+  if (!groups || groups.length === 0) return '—';
+  return groups.map(({ currency, total }) => formatCurrency(total, compact, currency)).join(' · ');
+}
+
 export function formatCurrency(amount, compact = false, currency = 'INR') {
   if (amount == null || amount === '' || !Number.isFinite(Number(amount))) return '—';
   const code = currency || 'INR';

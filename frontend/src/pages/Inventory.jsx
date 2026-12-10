@@ -1,17 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
-  CheckCircle2,
   ClipboardCheck,
   History,
   LayoutDashboard,
   Plus,
   RefreshCw,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { useProcurement } from '../context/ProcurementContext';
-import {
-  INVENTORY_CATEGORIES,
-} from '../data/inventoryData';
+import { INVENTORY_CATEGORIES } from '../data/inventoryData';
 import { computeInventoryStats, enrichInventoryItem } from '../services/inventoryService';
 import InventoryStats from '../components/inventory/InventoryStats';
 import InventoryTable from '../components/inventory/InventoryTable';
@@ -23,26 +22,50 @@ import InventoryCheckPanel from '../components/inventory/InventoryCheckPanel';
 import { ErrorBanner } from '../components/common/StateFeedback';
 
 export default function Inventory() {
-  const { vendors: liveVendors, purchaseRequests: liveRequests, inventory, inventoryLoading, inventoryError, loadInventory, saveInventoryItem, removeInventoryItem } = useProcurement();
+  const {
+    vendors: liveVendors,
+    purchaseRequests: liveRequests,
+    inventory,
+    inventoryLoading,
+    inventoryError,
+    loadInventory,
+    saveInventoryItem,
+    removeInventoryItem,
+  } = useProcurement();
 
   const [movements, setMovements] = useState([]);
-  const [activeTab, setActiveTab] = useState('directory'); // 'directory' | 'alerts' | 'movements' | 'check'
+  const [activeTab, setActiveTab] = useState('directory');
   const [refreshing, setRefreshing] = useState(false);
 
-  // Filters & sorting
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
   const [sortBy, setSortBy] = useState('updated_desc');
 
-  // Modals & toast
+  const [searchParams, setSearchParams] = useSearchParams();
   const [formModalState, setFormModalState] = useState({ open: false, item: null });
-  const [detailItemId, setDetailItemId] = useState(null);
-  const [notification, setNotification] = useState('');
+  const [detailItemId, setDetailItemId] = useState(() => searchParams.get('selected'));
 
-  const showToast = (msg) => {
-    setNotification(msg);
-    setTimeout(() => setNotification(''), 4500);
+  useEffect(() => {
+    const paramSelected = searchParams.get('selected');
+    if (paramSelected) {
+      setActiveTab('directory');
+      setDetailItemId(paramSelected);
+    }
+  }, [searchParams]);
+
+  const closeDetailModal = () => {
+    setDetailItemId(null);
+    if (searchParams.has('selected')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('selected');
+      setSearchParams(next, { replace: true });
+    }
+  };
+
+  const showToast = (msg, isError = false) => {
+    if (isError) toast.error(msg);
+    else toast.success(msg);
   };
 
   const enrichedItems = useMemo(() => inventory.map(enrichInventoryItem), [inventory]);
@@ -54,7 +77,7 @@ export default function Inventory() {
   );
 
   const selectedDetailItem = useMemo(
-    () => enrichedItems.find((i) => i.id === detailItemId) || null,
+    () => enrichedItems.find((i) => i.id === detailItemId || i.sku === detailItemId) || null,
     [enrichedItems, detailItemId]
   );
 
@@ -63,16 +86,17 @@ export default function Inventory() {
     return [...new Set(liveNames)];
   }, [liveVendors]);
 
-  const availableRequests = useMemo(() => {
-    const liveMapped = liveRequests.map((r) => ({
-      id: r.requestId,
-      title: r.title,
-      itemName: r.itemName,
-      department: r.department,
-      quantity: r.quantity,
-    }));
-    return liveMapped;
-  }, [liveRequests]);
+  const availableRequests = useMemo(
+    () =>
+      liveRequests.map((r) => ({
+        id: r.requestId,
+        title: r.title,
+        itemName: r.itemName,
+        department: r.department,
+        quantity: r.quantity,
+      })),
+    [liveRequests]
+  );
 
   const filteredAndSorted = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -91,7 +115,7 @@ export default function Inventory() {
       if (sortBy === 'name_asc') return a.productName.localeCompare(b.productName);
       if (sortBy === 'stock_asc') return a.availableQuantity - b.availableQuantity;
       if (sortBy === 'value_desc') return b.totalValue - a.totalValue;
-      return b.lastUpdated.localeCompare(a.lastUpdated);
+      return (b.lastUpdated || '').localeCompare(a.lastUpdated || '');
     });
   }, [enrichedItems, search, categoryFilter, statusFilter, sortBy]);
 
@@ -147,21 +171,16 @@ export default function Inventory() {
   };
 
   const handleDeleteItem = async (item) => {
-    try {
-      await removeInventoryItem(item);
-      showToast(`Deleted inventory item "${item.productName}" (${item.sku}).`);
-    } catch (error) {
-      showToast(error.message || 'Could not delete inventory item.');
-    }
+    await removeInventoryItem(item);
+    showToast(`Deleted inventory item "${item.productName}" (${item.sku}).`);
   };
 
   const handleRefresh = async () => {
     setRefreshing(true);
     try {
       await loadInventory();
-
     } catch (error) {
-      showToast(error.message || 'Could not refresh inventory.');
+      showToast(error.message || 'Could not refresh inventory.', true);
     } finally {
       setRefreshing(false);
     }
@@ -172,15 +191,17 @@ export default function Inventory() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
+          <p className="micro-label mb-1.5 flex items-center gap-2 text-[#2DD4BF]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#2DD4BF]" />
+            WAREHOUSE TELEMETRY
+          </p>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="font-display text-2xl font-bold tracking-tight text-[#13294B]">
-              Inventory Management
-            </h2>
-            <span className="rounded-full border border-[#CFE2FA] bg-[#EBF4FF] px-3 py-0.5 text-[11px] font-semibold text-[#2563EB]">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-white">Inventory Management</h1>
+            <span className="rounded-full border border-[#2DD4BF]/25 bg-[#2DD4BF]/10 px-3 py-0.5 text-[11px] font-semibold text-[#2DD4BF]">
               Supabase Database
             </span>
           </div>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-400">
             Monitor warehouse stock levels, threshold alerts, movement history, and purchase request availability.
           </p>
         </div>
@@ -189,15 +210,15 @@ export default function Inventory() {
           <button
             type="button"
             onClick={handleRefresh}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE7F5] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#13294B] shadow-2xs transition hover:bg-[#F4F8FE]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.09] bg-[#0D0F14] px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-[#2DD4BF]/40 hover:text-white"
           >
-            <RefreshCw className={`h-3.5 w-3.5 text-[#3B82F6] ${refreshing ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 text-[#2DD4BF] ${refreshing ? 'animate-spin' : ''}`} />
             Refresh
           </button>
           <button
             type="button"
             onClick={() => setFormModalState({ open: true, item: null })}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#3B82F6] to-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(59,130,246,0.28)] transition hover:brightness-105"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#2DD4BF] px-4 py-2 text-xs font-bold text-[#06070A] transition hover:bg-[#5EEAD4]"
           >
             <Plus className="h-4 w-4" />
             Add Inventory Item
@@ -207,47 +228,30 @@ export default function Inventory() {
 
       {inventoryError && <ErrorBanner title="Inventory could not be loaded" message={inventoryError} onRetry={loadInventory} />}
 
-      {/* Toast Notification */}
-      {notification && (
-        <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#BDECE4] bg-[#E6F8F5] px-4 py-3 text-xs font-semibold text-[#0F766E]">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0D9488]" />
-            <span>{notification}</span>
-          </div>
-          <button type="button" onClick={() => setNotification('')} className="text-[11px] underline">
-            Dismiss
-          </button>
-        </div>
-      )}
-
       {/* Navigation Tabs */}
-      <div className="flex flex-wrap gap-1.5 rounded-2xl border border-[#DCE7F5] bg-white p-1.5 shadow-2xs w-fit">
+      <div className="flex w-fit flex-wrap gap-1 rounded-xl border border-white/[0.09] bg-[#0D0F14] p-1">
         <button
           type="button"
           onClick={() => setActiveTab('directory')}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
-            activeTab === 'directory'
-              ? 'border border-[#CFE2FA] bg-gradient-to-r from-[#EBF4FF] to-[#E6F8F5] text-[#13294B]'
-              : 'text-slate-500 hover:text-[#13294B]'
+          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition ${
+            activeTab === 'directory' ? 'bg-[#2DD4BF]/15 text-[#2DD4BF]' : 'text-slate-400 hover:text-white'
           }`}
         >
-          <LayoutDashboard className="h-3.5 w-3.5 text-[#2563EB]" />
+          <LayoutDashboard className="h-3.5 w-3.5" />
           Overview &amp; Directory
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('alerts')}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
-            activeTab === 'alerts'
-              ? 'border border-[#CFE2FA] bg-gradient-to-r from-[#EBF4FF] to-[#E6F8F5] text-[#13294B]'
-              : 'text-slate-500 hover:text-[#13294B]'
+          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition ${
+            activeTab === 'alerts' ? 'bg-[#2DD4BF]/15 text-[#2DD4BF]' : 'text-slate-400 hover:text-white'
           }`}
         >
-          <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
+          <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
           Stock Alerts
           {alertCount > 0 && (
-            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+            <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-bold text-amber-400">
               {alertCount}
             </span>
           )}
@@ -256,74 +260,73 @@ export default function Inventory() {
         <button
           type="button"
           onClick={() => setActiveTab('movements')}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
-            activeTab === 'movements'
-              ? 'border border-[#CFE2FA] bg-gradient-to-r from-[#EBF4FF] to-[#E6F8F5] text-[#13294B]'
-              : 'text-slate-500 hover:text-[#13294B]'
+          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition ${
+            activeTab === 'movements' ? 'bg-[#2DD4BF]/15 text-[#2DD4BF]' : 'text-slate-400 hover:text-white'
           }`}
         >
-          <History className="h-3.5 w-3.5 text-[#3B82F6]" />
+          <History className="h-3.5 w-3.5 text-[#A78BFA]" />
           Stock Movements
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('check')}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
-            activeTab === 'check'
-              ? 'border border-[#CFE2FA] bg-gradient-to-r from-[#EBF4FF] to-[#E6F8F5] text-[#13294B]'
-              : 'text-slate-500 hover:text-[#13294B]'
+          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition ${
+            activeTab === 'check' ? 'bg-[#2DD4BF]/15 text-[#2DD4BF]' : 'text-slate-400 hover:text-white'
           }`}
         >
-          <ClipboardCheck className="h-3.5 w-3.5 text-[#0D9488]" />
+          <ClipboardCheck className="h-3.5 w-3.5 text-emerald-400" />
           PR Inventory Check
         </button>
       </div>
 
       {/* Tab Content */}
-      {activeTab === 'directory' && (
-        <div className="space-y-6">
-          <InventoryStats
-            stats={stats}
-            items={enrichedItems}
-            onSelectItem={(item) => setDetailItemId(item.id)}
-            onOpenAlerts={() => setActiveTab('alerts')}
-          />
-          <InventoryTable
-            items={filteredAndSorted}
-            totalCount={enrichedItems.length}
-            categories={INVENTORY_CATEGORIES}
-            search={search}
-            setSearch={setSearch}
-            categoryFilter={categoryFilter}
-            setCategoryFilter={setCategoryFilter}
-            statusFilter={statusFilter}
-            setStatusFilter={setStatusFilter}
-            sortBy={sortBy}
-            setSortBy={setSortBy}
-            loading={refreshing || inventoryLoading}
-            onViewItem={(item) => setDetailItemId(item.id)}
-            onEditItem={(item) => setFormModalState({ open: true, item })}
-          />
-        </div>
+      {inventoryError ? null : (
+        <>
+          {activeTab === 'directory' && (
+            <div className="space-y-6">
+              <InventoryStats
+                stats={stats}
+                items={enrichedItems}
+                onSelectItem={(item) => setDetailItemId(item.id || item.sku)}
+                onOpenAlerts={() => setActiveTab('alerts')}
+              />
+              <InventoryTable
+                items={filteredAndSorted}
+                totalCount={enrichedItems.length}
+                categories={INVENTORY_CATEGORIES}
+                search={search}
+                setSearch={setSearch}
+                categoryFilter={categoryFilter}
+                setCategoryFilter={setCategoryFilter}
+                statusFilter={statusFilter}
+                setStatusFilter={setStatusFilter}
+                sortBy={sortBy}
+                setSortBy={setSortBy}
+                loading={refreshing || inventoryLoading}
+                onViewItem={(item) => setDetailItemId(item.id || item.sku)}
+                onEditItem={(item) => setFormModalState({ open: true, item })}
+              />
+            </div>
+          )}
+
+          {activeTab === 'alerts' && (
+            <StockAlerts items={enrichedItems} onViewItem={(item) => setDetailItemId(item.id || item.sku)} />
+          )}
+
+          {activeTab === 'movements' && (
+            <div className="space-y-3">
+              <p className="text-xs text-slate-400">
+                Stock movement entries are kept for this browser session; current inventory quantities are saved in Supabase.
+              </p>
+              <StockMovementTable movements={movements} />
+            </div>
+          )}
+
+          {activeTab === 'check' && <InventoryCheckPanel requests={availableRequests} items={enrichedItems} />}
+        </>
       )}
 
-      {activeTab === 'alerts' && (
-        <StockAlerts items={enrichedItems} onViewItem={(item) => setDetailItemId(item.id)} />
-      )}
-
-      {activeTab === 'movements' && (
-        <div className="space-y-3">
-          <p className="text-xs text-slate-500">Stock movement entries are kept for this browser session; current inventory quantities are saved in Supabase.</p>
-          <StockMovementTable movements={movements} />
-        </div>
-      )}
-
-      {activeTab === 'check' && (
-        <InventoryCheckPanel requests={availableRequests} items={enrichedItems} />
-      )}
-
-      {/* Add / Edit Item Modal */}
       <InventoryForm
         isOpen={formModalState.open}
         initialItem={formModalState.item}
@@ -333,11 +336,10 @@ export default function Inventory() {
         onSubmit={handleSaveItem}
       />
 
-      {/* Item Detail Modal */}
       <InventoryDetailModal
         item={selectedDetailItem}
         isOpen={Boolean(selectedDetailItem)}
-        onClose={() => setDetailItemId(null)}
+        onClose={closeDetailModal}
         onEdit={(item) => setFormModalState({ open: true, item })}
         onDelete={handleDeleteItem}
       />

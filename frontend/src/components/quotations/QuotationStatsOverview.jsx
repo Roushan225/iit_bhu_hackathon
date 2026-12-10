@@ -14,7 +14,7 @@ export default function QuotationStatsOverview({ quotations, recentActivity }) {
   return (
     <div className="space-y-6">
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           title="Total Quotations"
           value={total}
@@ -49,7 +49,7 @@ export default function QuotationStatsOverview({ quotations, recentActivity }) {
           trend={flagged > 0 ? 'down' : 'up'}
           subtitle="Requires review"
           icon={AlertTriangle}
-          accent="navy"
+          accent="rose"
         />
       </div>
 
@@ -61,17 +61,17 @@ export default function QuotationStatsOverview({ quotations, recentActivity }) {
             subtitle="Distribution of saved supplier quotations by review status"
           />
           <div className="space-y-5 p-6">
-            <div className="flex h-4 w-full overflow-hidden rounded-full bg-[#EDF3FA]">
+            <div className="flex h-3 w-full overflow-hidden rounded-full bg-slate-800">
               {verified > 0 && (
                 <div
-                  className="bg-gradient-to-r from-[#0D9488] to-[#14B8A6] transition-all duration-500"
+                  className="bg-[#2DD4BF] transition-all duration-500"
                   style={{ width: `${pct(verified)}%` }}
                   title={`Verified: ${verified}`}
                 />
               )}
               {pending > 0 && (
                 <div
-                  className="bg-[#60A5FA] transition-all duration-500"
+                  className="bg-blue-400 transition-all duration-500"
                   style={{ width: `${pct(pending)}%` }}
                   title={`Pending: ${pending}`}
                 />
@@ -86,31 +86,31 @@ export default function QuotationStatsOverview({ quotations, recentActivity }) {
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div className="rounded-2xl border border-[#BDECE4] bg-[#E6F8F5]/60 p-4">
+              <div className="rounded-xl border border-[#2DD4BF]/25 bg-[#06070A] p-4">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[#0F766E]">Verified</span>
-                  <span className="font-bold text-[#13294B] tabular-nums">{pct(verified)}%</span>
+                  <span className="font-semibold text-[#2DD4BF]">Verified</span>
+                  <span className="font-bold text-white tabular-nums">{pct(verified)}%</span>
                 </div>
-                <p className="font-display mt-1.5 text-xl font-bold text-[#13294B] tabular-nums">{verified}</p>
-                <p className="mt-0.5 text-[11px] text-slate-500">Clean totals &amp; valid terms</p>
+                <p className="font-display mt-1.5 text-xl font-bold text-white tabular-nums">{verified}</p>
+                <p className="mt-0.5 text-[11px] text-slate-400">Clean totals &amp; valid terms</p>
               </div>
 
-              <div className="rounded-2xl border border-[#CFE2FA] bg-[#EBF4FF]/70 p-4">
+              <div className="rounded-xl border border-blue-400/25 bg-[#06070A] p-4">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[#2563EB]">Pending</span>
-                  <span className="font-bold text-[#13294B] tabular-nums">{pct(pending)}%</span>
+                  <span className="font-semibold text-blue-400">Pending</span>
+                  <span className="font-bold text-white tabular-nums">{pct(pending)}%</span>
                 </div>
-                <p className="font-display mt-1.5 text-xl font-bold text-[#13294B] tabular-nums">{pending}</p>
-                <p className="mt-0.5 text-[11px] text-slate-500">Queued for line-item audit</p>
+                <p className="font-display mt-1.5 text-xl font-bold text-white tabular-nums">{pending}</p>
+                <p className="mt-0.5 text-[11px] text-slate-400">Queued for line-item audit</p>
               </div>
 
-              <div className="rounded-2xl border border-rose-200 bg-rose-50/70 p-4">
+              <div className="rounded-xl border border-rose-500/25 bg-[#06070A] p-4">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-rose-700">Flagged</span>
-                  <span className="font-bold text-[#13294B] tabular-nums">{pct(flagged)}%</span>
+                  <span className="font-semibold text-rose-400">Flagged</span>
+                  <span className="font-bold text-white tabular-nums">{pct(flagged)}%</span>
                 </div>
-                <p className="font-display mt-1.5 text-xl font-bold text-[#13294B] tabular-nums">{flagged}</p>
-                <p className="mt-0.5 text-[11px] text-slate-500">Anomalies or missing fields</p>
+                <p className="font-display mt-1.5 text-xl font-bold text-white tabular-nums">{flagged}</p>
+                <p className="mt-0.5 text-[11px] text-slate-400">Anomalies or missing fields</p>
               </div>
             </div>
           </div>
@@ -118,20 +118,26 @@ export default function QuotationStatsOverview({ quotations, recentActivity }) {
 
         <Card>
           <CardHeader title="Recent Quotation Activity" subtitle="Latest uploads and rule checks" />
-          <div className="divide-y divide-[#EFF5FC] px-6 py-2">
-            {recentActivity.slice(0, 4).map((item) => (
-              <div key={item.id} className="py-3.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-bold text-[#2563EB]">{item.quotationId}</span>
-                  <Badge variant={getStatusVariant(item.type)}>{item.type}</Badge>
+          <div className="divide-y divide-white/[0.04] px-6 py-2">
+            {recentActivity.length === 0 ? (
+              <p className="py-8 text-center text-xs text-slate-500">
+                Upload or review a quotation in this session to see activity updates here.
+              </p>
+            ) : (
+              recentActivity.slice(0, 4).map((item) => (
+                <div key={item.id} className="py-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-bold text-[#2DD4BF]">{item.quotationId}</span>
+                    <Badge variant={getStatusVariant(item.type)}>{item.type}</Badge>
+                  </div>
+                  <p className="mt-1 text-xs font-semibold text-white">
+                    {item.action} • {item.actor}
+                  </p>
+                  <p className="mt-0.5 line-clamp-1 text-[11px] text-slate-400">{item.detail}</p>
+                  <p className="mt-1 text-[10px] text-slate-500">{item.time}</p>
                 </div>
-                <p className="mt-1 text-xs font-semibold text-[#13294B]">
-                  {item.action} • {item.actor}
-                </p>
-                <p className="mt-0.5 text-[11px] text-slate-500 line-clamp-1">{item.detail}</p>
-                <p className="mt-1 text-[10px] text-slate-400">{item.time}</p>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </Card>
       </div>

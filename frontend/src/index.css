@@ -1,47 +1,233 @@
 @import "tailwindcss";
 
+@theme {
+  --color-slate-500: #8496ad;
+}
+
 @layer base {
+  :root {
+    color-scheme: dark;
+    --bg-canvas: #06070A;
+    --bg-surface: #0D0F14;
+    --bg-elevated: #12151C;
+    --border-hairline: rgba(255, 255, 255, 0.08);
+    --accent-teal: #2DD4BF;
+    --accent-violet: #A78BFA;
+    --accent-emerald: #34D399;
+    --accent-amber: #FBBF24;
+  }
+
   body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: #f2f7fd;
+    background-color: #06070A;
     background-image:
-      radial-gradient(at 0% 0%, rgba(186, 220, 255, 0.35) 0px, transparent 50%),
-      radial-gradient(at 100% 0%, rgba(178, 240, 234, 0.25) 0px, transparent 45%);
+      radial-gradient(ellipse 65% 40% at 15% 0%, rgba(45, 212, 191, 0.055) 0px, transparent 60%),
+      radial-gradient(ellipse 50% 35% at 88% 0%, rgba(167, 139, 250, 0.045) 0px, transparent 55%);
     background-attachment: fixed;
-    color: #13294b;
+    color: #CBD5E1;
+    -webkit-font-smoothing: antialiased;
   }
 
   h1, h2, h3, h4, .font-display {
-    font-family: 'Manrope', 'Inter', sans-serif;
+    font-family: 'Inter', 'Manrope', sans-serif;
+    letter-spacing: -0.025em;
   }
 
   code, pre, .font-mono {
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid #2DD4BF;
+    outline-offset: 2px;
+  }
 }
 
-/* Soft diffused scrollbar for pastel enterprise surfaces */
+/* Futuristic Near-Black Surface Utilities */
+.bg-obsidian-950 { background-color: #06070A; }
+.bg-obsidian-900 { background-color: #0D0F14; }
+.bg-obsidian-800 { background-color: #161922; }
+.border-obsidian-800 { border-color: rgba(255, 255, 255, 0.08); }
+
+.glass-panel {
+  background: rgba(13, 15, 20, 0.82);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.showcase-card {
+  background:
+    radial-gradient(circle at 85% 20%, rgba(45, 212, 191, 0.08), transparent 45%),
+    radial-gradient(circle at 10% 90%, rgba(167, 139, 250, 0.06), transparent 45%),
+    #0B0D12;
+  border: 1px solid rgba(45, 212, 191, 0.25);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 0 40px rgba(45, 212, 191, 0.05);
+}
+
+.micro-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.status-glow-teal {
+  box-shadow: 0 0 10px rgba(45, 212, 191, 0.45);
+}
+
+.status-glow-violet {
+  box-shadow: 0 0 10px rgba(167, 139, 250, 0.45);
+}
+
+.sidebar-item {
+  transition: all 0.18s ease;
+}
+.sidebar-item:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.chart-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+.animate-pulse-soft {
+  animation: pulse-soft 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes flow {
+  to { stroke-dashoffset: -100; }
+}
+.workflow-line {
+  stroke-dasharray: 4;
+  animation: flow 20s linear infinite;
+}
+
+/* Ultra-slim Dark Scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: #06070A;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 179, 214, 0.45);
+  background: rgba(255, 255, 255, 0.12);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 139, 184, 0.65);
+  background: rgba(45, 212, 191, 0.35);
+}
+
+/* cmdk Command Palette Styling */
+.cmdk-group [cmdk-group-heading] {
+  padding: 0.45rem 0.75rem 0.3rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.cmdk-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.65rem;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.cmdk-item[data-selected='true'],
+.cmdk-item:hover {
+  background: rgba(45, 212, 191, 0.1);
+  color: #ffffff;
+}
+
+/* React Flow Dark Theme Polish */
+.react-flow__controls {
+  background: #0D0F14 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 0.75rem !important;
+  overflow: hidden;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6) !important;
+}
+
+.react-flow__controls-button {
+  background: #0D0F14 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #94a3b8 !important;
+  fill: #94a3b8 !important;
+}
+
+.react-flow__controls-button:hover {
+  background: #161922 !important;
+  color: #2DD4BF !important;
+  fill: #2DD4BF !important;
+}
+
+.react-flow__minimap {
+  background: #080A0F !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 0.75rem !important;
+}
+
+.react-flow__attribution {
+  display: none !important;
+}
+
+@keyframes routeEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-route-enter {
+  animation: routeEnter 0.16s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-route-enter,
+  .animate-pulse-soft,
+  .workflow-line,
+  .animate-pulse,
+  .animate-spin {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 @media print {
   body {
     background: #ffffff !important;
+    background-image: none !important;
+    color: #0f172a !important;
   }
   body * {
     visibility: hidden;
@@ -55,9 +241,17 @@
     left: 0;
     top: 0;
     width: 100%;
-    border: none !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
     box-shadow: none !important;
-    padding: 0 !important;
+    padding: 16px !important;
     margin: 0 !important;
+  }
+  #po-print-sheet * {
+    color: #0f172a !important;
+    background: transparent !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: none !important;
   }
 }

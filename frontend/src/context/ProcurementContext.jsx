@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   createPurchaseRequest as apiCreatePurchaseRequest,
   fetchPurchaseRequests as apiFetchPurchaseRequests,
@@ -13,12 +13,24 @@ import {
 } from '../services/vendorApi';
 import { fetchInventory as apiFetchInventory, saveInventoryItem as apiSaveInventory, deleteInventoryItem as apiDeleteInventory } from '../services/inventoryApi';
 import { fetchQuotes as apiFetchQuotes, createQuote as apiCreateQuote } from '../services/quoteApi';
+import { fetchWorkflowHistory as apiFetchWorkflowHistory } from '../services/procurementApi';
 
 const ProcurementContext = createContext(null);
+const READ_ALERTS_KEY = 'procurepilot.readAlertIds';
+
+function loadReadAlertIds() {
+  try {
+    const raw = window.sessionStorage.getItem(READ_ALERTS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 export function ProcurementProvider({ children }) {
-  const [user] = useState({ name: 'Procurement User' });
-  const [notifications, setNotifications] = useState([]);
+  const [user] = useState({ name: 'Jordan Miller', role: 'Head of Sourcing', initials: 'JM' });
+  const [readAlertIds, setReadAlertIds] = useState(loadReadAlertIds);
   const [vendors, setVendors] = useState([]);
   const [vendorsLoading, setVendorsLoading] = useState(true);
   const [vendorsError, setVendorsError] = useState(null);
@@ -31,9 +43,13 @@ export function ProcurementProvider({ children }) {
   const [purchaseRequests, setPurchaseRequests] = useState([]);
   const [requestsLoading, setRequestsLoading] = useState(true);
   const [requestsError, setRequestsError] = useState(null);
+  const [requestsErrorStatus, setRequestsErrorStatus] = useState(null);
+  const [workflows, setWorkflows] = useState([]);
+  const [workflowsLoading, setWorkflowsLoading] = useState(true);
+  const [workflowsError, setWorkflowsError] = useState(null);
   const [activityLogs, setActivityLogs] = useState([]);
 
-  const appendLog = (entry) => {
+  const appendLog = useCallback((entry) => {
     const now = new Date();
     const timestamp = now.toISOString().replace('T', ' ').slice(0, 19);
     setActivityLogs((prev) => [
@@ -44,16 +60,22 @@ export function ProcurementProvider({ children }) {
       },
       ...prev,
     ]);
-  };
+  }, []);
 
   const loadPurchaseRequests = useCallback(async (filters = {}) => {
     setRequestsLoading(true);
     setRequestsError(null);
+    setRequestsErrorStatus(null);
     try {
       const response = await apiFetchPurchaseRequests(filters);
       setPurchaseRequests(response.data || []);
     } catch (err) {
-      setRequestsError(err.message || 'Unable to load purchase requests from the server.');
+      setRequestsErrorStatus(err?.status ?? null);
+      setRequestsError(
+        err?.status === 500
+          ? 'Purchase requests endpoint returned HTTP 500 (Internal Server Error). Backend /api/requests requires attention.'
+          : err.message || 'Unable to load purchase requests from the server.'
+      );
     } finally {
       setRequestsLoading(false);
     }
@@ -98,18 +120,55 @@ export function ProcurementProvider({ children }) {
     }
   }, []);
 
+  const loadWorkflows = useCallback(async () => {
+    setWorkflowsLoading(true);
+    setWorkflowsError(null);
+    try {
+      const rows = await apiFetchWorkflowHistory();
+      setWorkflows(Array.isArray(rows) ? rows : []);
+    } catch (err) {
+      setWorkflowsError(err.message || 'Unable to load workflow history from the server.');
+    } finally {
+      setWorkflowsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadPurchaseRequests();
     loadVendors();
     loadInventory();
     loadQuotations();
-  }, [loadPurchaseRequests, loadVendors, loadInventory, loadQuotations]);
+    loadWorkflows();
+  }, [loadPurchaseRequests, loadVendors, loadInventory, loadQuotations, loadWorkflows]);
 
-  const markAllNotificationsRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
+  const persistReadAlertIds = (nextIds) => {
+    try {
+      window.sessionStorage.setItem(READ_ALERTS_KEY, JSON.stringify(nextIds));
+    } catch {
+      // Ignore storage quota / privacy mode errors
+    }
   };
 
-  const submitPurchaseRequest = async (formData) => {
+  const markNotificationRead = useCallback((alertId) => {
+    if (!alertId) return;
+    setReadAlertIds((prev) => {
+      if (prev.includes(alertId)) return prev;
+      const next = [...prev, alertId];
+      persistReadAlertIds(next);
+      return next;
+    });
+  }, []);
+
+  const markAllNotificationsRead = useCallback((alertIds = []) => {
+    if (!Array.isArray(alertIds) || alertIds.length === 0) return;
+    setReadAlertIds((prev) => {
+      const merged = Array.from(new Set([...prev, ...alertIds]));
+      persistReadAlertIds(merged);
+      return merged;
+    });
+  }, []);
+
+  const submitPurchaseRequest = useCallback(async (formData) => {
     const specsList = Array.isArray(formData.specifications)
       ? formData.specifications
       : String(formData.specifications || '')
@@ -148,13 +207,17 @@ export function ProcurementProvider({ children }) {
     });
 
     return created;
-  };
+  }, [appendLog]);
 
-  const updateRequestStatus = async (id, status, statusNotes = '') => {
+  const updateRequestStatus = useCallback(async (id, status, statusNotes = '') => {
     const response = await apiUpdatePurchaseRequestStatus(id, { status, statusNotes });
     const updated = response.data;
 
-    setPurchaseRequests((prev) => prev.map((req) => (req._id === updated._id ? updated : req)));
+    setPurchaseRequests((prev) =>
+      prev.map((req) =>
+        (updated._id && req._id === updated._id) || req.requestId === updated.requestId ? updated : req
+      )
+    );
 
     appendLog({
       actor: user.name,
@@ -166,9 +229,9 @@ export function ProcurementProvider({ children }) {
     });
 
     return updated;
-  };
+  }, [appendLog, user.name]);
 
-  const addQuotation = async (quoteInput) => {
+  const addQuotation = useCallback(async (quoteInput) => {
     const response = await apiCreateQuote(quoteInput);
     const newQuote = response.data;
     setQuotations((prev) => [newQuote, ...prev]);
@@ -184,21 +247,40 @@ export function ProcurementProvider({ children }) {
     });
 
     return newQuote;
-  };
+  }, [appendLog, user.name]);
 
-  const saveInventoryItem = async (itemInput) => {
+  const saveInventoryItem = useCallback(async (itemInput) => {
     const response = await apiSaveInventory(itemInput.sku, itemInput);
     const saved = response.data;
-    setInventory((prev) => [saved, ...prev.filter((item) => item.sku !== saved.sku)]);
+    setInventory((prev) => [
+      saved,
+      ...prev.filter((item) => item.sku?.toLowerCase() !== saved.sku?.toLowerCase()),
+    ]);
+    appendLog({
+      actor: user.name,
+      actorType: 'user',
+      action: 'Saved Inventory SKU',
+      target: saved.sku,
+      details: `Updated ${saved.productName} (${saved.availableQuantity} available, ${saved.reservedQuantity} reserved).`,
+      severity: 'info',
+    });
     return saved;
-  };
+  }, [appendLog, user.name]);
 
-  const removeInventoryItem = async (item) => {
+  const removeInventoryItem = useCallback(async (item) => {
     await apiDeleteInventory(item.sku);
-    setInventory((prev) => prev.filter((candidate) => candidate.sku !== item.sku));
-  };
+    setInventory((prev) => prev.filter((candidate) => candidate.sku?.toLowerCase() !== item.sku?.toLowerCase()));
+    appendLog({
+      actor: user.name,
+      actorType: 'user',
+      action: 'Deleted Inventory SKU',
+      target: item.sku,
+      details: `Removed ${item.productName || item.sku} from warehouse inventory.`,
+      severity: 'warning',
+    });
+  }, [appendLog, user.name]);
 
-  const addVendor = async (vendorInput) => {
+  const addVendor = useCallback(async (vendorInput) => {
     const response = await apiCreateVendor(vendorInput);
     const created = response.data;
     setVendors((prev) => [created, ...prev]);
@@ -211,12 +293,16 @@ export function ProcurementProvider({ children }) {
       severity: 'info',
     });
     return created;
-  };
+  }, [appendLog, user.name]);
 
-  const editVendor = async (id, vendorInput) => {
+  const editVendor = useCallback(async (id, vendorInput) => {
     const response = await apiUpdateVendor(id, vendorInput);
     const updated = response.data;
-    setVendors((prev) => prev.map((v) => (v._id === updated._id ? updated : v)));
+    setVendors((prev) =>
+      prev.map((v) =>
+        (updated._id && v._id === updated._id) || v.vendorId === updated.vendorId ? updated : v
+      )
+    );
     appendLog({
       actor: user.name,
       actorType: 'user',
@@ -226,12 +312,16 @@ export function ProcurementProvider({ children }) {
       severity: 'info',
     });
     return updated;
-  };
+  }, [appendLog, user.name]);
 
-  const changeVendorStatus = async (id, status) => {
+  const changeVendorStatus = useCallback(async (id, status) => {
     const response = await apiUpdateVendorStatus(id, status);
     const updated = response.data;
-    setVendors((prev) => prev.map((v) => (v._id === updated._id ? updated : v)));
+    setVendors((prev) =>
+      prev.map((v) =>
+        (updated._id && v._id === updated._id) || v.vendorId === updated.vendorId ? updated : v
+      )
+    );
     appendLog({
       actor: user.name,
       actorType: 'user',
@@ -241,9 +331,9 @@ export function ProcurementProvider({ children }) {
       severity: updated.status === 'Active' ? 'success' : 'warning',
     });
     return updated;
-  };
+  }, [appendLog, user.name]);
 
-  const removeVendor = async (id, label = '') => {
+  const removeVendor = useCallback(async (id, label = '') => {
     const response = await apiDeleteVendor(id);
     setVendors((prev) => prev.filter((v) => v._id !== id && v.vendorId !== id));
     appendLog({
@@ -255,42 +345,103 @@ export function ProcurementProvider({ children }) {
       severity: 'warning',
     });
     return response;
-  };
+  }, [appendLog, user.name]);
+
+  const refreshAll = useCallback(
+    () =>
+      Promise.all([
+        loadPurchaseRequests(),
+        loadVendors(),
+        loadInventory(),
+        loadQuotations(),
+        loadWorkflows(),
+      ]),
+    [loadPurchaseRequests, loadVendors, loadInventory, loadQuotations, loadWorkflows]
+  );
+
+  const contextValue = useMemo(
+    () => ({
+      user,
+      vendors,
+      vendorsLoading,
+      vendorsError,
+      loadVendors,
+      loadInventory,
+      loadQuotations,
+      addVendor,
+      editVendor,
+      changeVendorStatus,
+      removeVendor,
+      inventory,
+      inventoryError,
+      inventoryLoading,
+      quotations,
+      quotationsError,
+      quotationsLoading,
+      saveInventoryItem,
+      removeInventoryItem,
+      purchaseRequests,
+      requestsLoading,
+      requestsError,
+      requestsErrorStatus,
+      loadPurchaseRequests,
+      refreshAll,
+      workflows,
+      workflowsLoading,
+      workflowsError,
+      loadWorkflows,
+      submitPurchaseRequest,
+      updateRequestStatus,
+      activityLogs,
+      appendLog,
+      readAlertIds,
+      markNotificationRead,
+      markAllNotificationsRead,
+      addQuotation,
+    }),
+    [
+      user,
+      vendors,
+      vendorsLoading,
+      vendorsError,
+      loadVendors,
+      loadInventory,
+      loadQuotations,
+      addVendor,
+      editVendor,
+      changeVendorStatus,
+      removeVendor,
+      inventory,
+      inventoryError,
+      inventoryLoading,
+      quotations,
+      quotationsError,
+      quotationsLoading,
+      saveInventoryItem,
+      removeInventoryItem,
+      purchaseRequests,
+      requestsLoading,
+      requestsError,
+      requestsErrorStatus,
+      loadPurchaseRequests,
+      refreshAll,
+      workflows,
+      workflowsLoading,
+      workflowsError,
+      loadWorkflows,
+      submitPurchaseRequest,
+      updateRequestStatus,
+      activityLogs,
+      appendLog,
+      readAlertIds,
+      markNotificationRead,
+      markAllNotificationsRead,
+      addQuotation,
+    ]
+  );
 
   return (
-    <ProcurementContext.Provider
-      value={{
-        user,
-        notifications,
-        vendors,
-        vendorsLoading,
-        vendorsError,
-        loadVendors,
-        loadInventory,
-        loadQuotations,
-        addVendor,
-        editVendor,
-        changeVendorStatus,
-        removeVendor,
-        inventory,
-        inventoryError,
-        inventoryLoading,
-        quotations,
-        quotationsError,
-        quotationsLoading,
-        saveInventoryItem,
-        removeInventoryItem,
-        purchaseRequests,
-        requestsLoading,
-        requestsError,
-        loadPurchaseRequests,
-        submitPurchaseRequest,
-        updateRequestStatus,
-        activityLogs,
-        markAllNotificationsRead,
-        addQuotation,
-      }}
-    >
+    <ProcurementContext.Provider value={contextValue}>
       {children}
     </ProcurementContext.Provider>
   );
