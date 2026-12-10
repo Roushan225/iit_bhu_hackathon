@@ -8,6 +8,8 @@ from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+import logfire
+
 from app.core.config import Settings
 from app.services.rag.retrieval import retrieve_chunks
 
@@ -87,42 +89,46 @@ def _generate_with_gemini(question: str, matches: list[dict[str, Any]], settings
 
 async def generate_answer(question: str, *, top_k: int, settings: Settings) -> dict[str, Any]:
     """Retrieve relevant chunks, then answer only from those chunks."""
-    pipeline_started = perf_counter()
-    retrieval = await retrieve_chunks(question, top_k=top_k, settings=settings)
-    matches: list[dict[str, Any]] = retrieval["results"]
-    sources = [
-        {
-            "source_label": f"S{index}",
-            "document_id": match["document_id"],
-            "filename": match["filename"],
-            "chunk_index": match["chunk_index"],
-            "page_number": match["page_number"],
-            "similarity_score": match["similarity_score"],
-        }
-        for index, match in enumerate(matches, start=1)
-    ]
-    retrieval_ms = retrieval["timings"]["total_retrieval_ms"]
+    with logfire.span("rag.generate", model=settings.rag_generation_model, top_k=top_k) as span:
+        pipeline_started = perf_counter()
+        retrieval = await retrieve_chunks(question, top_k=top_k, settings=settings)
+        matches: list[dict[str, Any]] = retrieval["results"]
+        sources = [
+            {
+                "source_label": f"S{index}",
+                "document_id": match["document_id"],
+                "filename": match["filename"],
+                "chunk_index": match["chunk_index"],
+                "page_number": match["page_number"],
+                "similarity_score": match["similarity_score"],
+            }
+            for index, match in enumerate(matches, start=1)
+        ]
+        retrieval_ms = retrieval["timings"]["total_retrieval_ms"]
+        span.set_attribute("matches_count", len(matches))
 
-    if not matches:
+        if not matches:
+            span.set_attribute("abstained", True)
+            return {
+                "answer": ABSTENTION_ANSWER,
+                "sources": [],
+                "timings": {
+                    "retrieval_latency_ms": retrieval_ms,
+                    "generation_latency_ms": 0.0,
+                    "total_pipeline_latency_ms": round((perf_counter() - pipeline_started) * 1000, 2),
+                },
+            }
+
+        generation_started = perf_counter()
+        answer = await asyncio.to_thread(_generate_with_gemini, question, matches, settings)
+        generation_ms = (perf_counter() - generation_started) * 1000
+        span.set_attribute("abstained", False)
         return {
-            "answer": ABSTENTION_ANSWER,
-            "sources": [],
+            "answer": answer,
+            "sources": sources,
             "timings": {
                 "retrieval_latency_ms": retrieval_ms,
-                "generation_latency_ms": 0.0,
+                "generation_latency_ms": round(generation_ms, 2),
                 "total_pipeline_latency_ms": round((perf_counter() - pipeline_started) * 1000, 2),
             },
         }
-
-    generation_started = perf_counter()
-    answer = await asyncio.to_thread(_generate_with_gemini, question, matches, settings)
-    generation_ms = (perf_counter() - generation_started) * 1000
-    return {
-        "answer": answer,
-        "sources": sources,
-        "timings": {
-            "retrieval_latency_ms": retrieval_ms,
-            "generation_latency_ms": round(generation_ms, 2),
-            "total_pipeline_latency_ms": round((perf_counter() - pipeline_started) * 1000, 2),
-        },
-    }

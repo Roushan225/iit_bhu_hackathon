@@ -13,6 +13,8 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from uuid import uuid4
 
+import logfire
+
 from app.core.config import Settings
 from app.core.tracing import trace_inputs, traceable
 from app.schemas.procurement import (
@@ -170,15 +172,19 @@ class DelegationResult:
 
 async def delegate_task(agent_name: str, action: Awaitable[T]) -> DelegationResult:
     """Run a specialist without letting one failure cancel the other agents."""
-    try:
-        return DelegationResult(agent_name=agent_name, value=await action, error=None)
-    except Exception:
-        logger.exception("%s failed during procurement coordination", agent_name)
-        return DelegationResult(
-            agent_name=agent_name,
-            value=None,
-            error=f"{agent_name} failed; review the task inputs and retry that agent.",
-        )
+    with logfire.span("procurement.agent", agent_name=agent_name) as span:
+        try:
+            value = await action
+            span.set_attribute("status", "ok")
+            return DelegationResult(agent_name=agent_name, value=value, error=None)
+        except Exception:
+            span.set_attribute("status", "error")
+            logger.exception("%s failed during procurement coordination", agent_name)
+            return DelegationResult(
+                agent_name=agent_name,
+                value=None,
+                error=f"{agent_name} failed; review the task inputs and retry that agent.",
+            )
 
 
 def request_approval(recommended_vendor: str | None, decision: str | None) -> HumanApprovalGate:

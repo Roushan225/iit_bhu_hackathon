@@ -10,6 +10,9 @@ class Settings(BaseSettings):
     database_url: str | None = Field(default=None, repr=False)
     gemini_api_key: SecretStr | None = Field(default=None, repr=False)
     rag_api_token: SecretStr | None = Field(default=None, repr=False)
+    logfire_token: SecretStr | None = Field(default=None, repr=False)
+    logfire_service_name: str = Field(default="procurepilot-api")
+    logfire_environment: str = Field(default="development")
     langsmith_tracing: bool = Field(
         default=False,
         validation_alias=AliasChoices("LANGSMITH_TRACING", "LANGCHAIN_TRACING_V2"),

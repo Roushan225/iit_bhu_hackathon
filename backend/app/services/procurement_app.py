@@ -6,6 +6,7 @@ from datetime import date
 from decimal import Decimal
 from uuid import UUID, uuid4
 
+import logfire
 from fastapi import HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -197,6 +198,21 @@ def evaluate_saved(
     connection, request_id: str, decision: WorkflowApprovalInput
 ) -> ProcurementEvaluationResponse:
     """Evaluate a saved request (or apply a single-use human approval) and persist the run."""
+    with logfire.span(
+        "procurement.evaluate_saved",
+        request_id=request_id,
+        human_approval=decision.human_approval or "",
+        force=decision.force,
+    ) as span:
+        result = _evaluate_saved_impl(connection, request_id, decision)
+        span.set_attribute("workflow_status", result.workflow_status)
+        span.set_attribute("recommended_vendor", result.recommended_vendor or "")
+        return result
+
+
+def _evaluate_saved_impl(
+    connection, request_id: str, decision: WorkflowApprovalInput
+) -> ProcurementEvaluationResponse:
     request_row = connection.execute(
         text("SELECT payload FROM public.purchase_requests WHERE request_id=:id"),
         {"id": request_id},
@@ -477,6 +493,21 @@ def resume_saved_workflow(
     connection, request_id: str, payload: ResumeInput
 ) -> ProcurementEvaluationResponse:
     """Save inline inventory/offer confirmation and immediately resume evaluation."""
+    with logfire.span(
+        "procurement.resume_workflow",
+        request_id=request_id,
+        has_stock=payload.available_stock is not None,
+        has_terms=payload.terms is not None,
+        reusable=payload.reusable,
+    ) as span:
+        result = _resume_saved_workflow_impl(connection, request_id, payload)
+        span.set_attribute("workflow_status", result.workflow_status)
+        return result
+
+
+def _resume_saved_workflow_impl(
+    connection, request_id: str, payload: ResumeInput
+) -> ProcurementEvaluationResponse:
     request_row = connection.execute(
         text("SELECT payload FROM public.purchase_requests WHERE request_id=:id"),
         {"id": request_id},

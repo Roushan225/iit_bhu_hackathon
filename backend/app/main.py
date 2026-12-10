@@ -11,8 +11,10 @@ from app.api.routes.rag import router as rag_router
 from app.api.routes.vendor_research import router as vendor_research_router
 from app.db.session import get_engine
 from app.core.config import get_settings
+from app.core.observability import configure_logfire
 
 app = FastAPI(title="ProcurePilot API", version="0.1.0")
+configure_logfire(app=app)
 allowed_origins = [origin.strip() for origin in get_settings().cors_origins.split(",") if origin.strip()]
 app.add_middleware(
     CORSMiddleware,

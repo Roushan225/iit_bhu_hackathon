@@ -6,6 +6,8 @@ import asyncio
 from decimal import Decimal
 from uuid import uuid4
 
+import logfire
+
 from app.agents.compliance import run_compliance_agent
 from app.agents.finance import run_finance_agent
 from app.agents.vendor_research import run_vendor_research
@@ -161,6 +163,21 @@ async def run_procurement_coordinator(
 ) -> ProcurementEvaluationResponse:
     """Run the procurement workflow with supplied demo data and safe human gates."""
     request_id = request.purchase_request_id or f"PR-{uuid4().hex[:8].upper()}"
+    with logfire.span(
+        "procurement.coordinator",
+        request_id=request_id,
+        quotes_supplied=len(request.quotes),
+    ) as span:
+        response = await _run_procurement_coordinator_impl(request, settings, request_id)
+        span.set_attribute("workflow_status", response.workflow_status)
+        span.set_attribute("recommended_vendor", response.recommended_vendor or "")
+        span.set_attribute("agent_errors_count", len(response.agent_errors))
+        return response
+
+
+async def _run_procurement_coordinator_impl(
+    request: ProcurementEvaluationRequest, settings: Settings, request_id: str
+) -> ProcurementEvaluationResponse:
     warnings: list[str] = []
 
     if request.request_details:
