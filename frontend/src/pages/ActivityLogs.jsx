@@ -25,7 +25,7 @@ export default function ActivityLogs() {
         <CardHeader
           title="Event Timeline"
           subtitle="Most recent session events appear first"
-          action={<Activity className="h-4 w-4 text-[#0D9488]" aria-hidden="true" />}
+          action={<Activity className="h-4 w-4 text-[#175240]" aria-hidden="true" />}
         />
         {activityLogs.length === 0 ? (
           <EmptyState
@@ -34,7 +34,7 @@ export default function ActivityLogs() {
             description="Create a request, edit a vendor, or update stock to see real-time session events logged here."
           />
         ) : (
-          <ol className="divide-y divide-[#EEF2F7] px-6">
+          <ol className="divide-y divide-[#EDF1EE] px-6">
             {activityLogs.map((log) => (
               <li
                 key={log.id}
@@ -42,7 +42,7 @@ export default function ActivityLogs() {
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <strong className="text-sm font-semibold text-[#0F172A]">{log.action}</strong>
+                    <strong className="text-sm font-semibold text-[#16231E]">{log.action}</strong>
                     {log.target && <Badge variant="sky">{log.target}</Badge>}
                   </div>
                   {log.details && <p className="mt-1 text-xs text-slate-600">{log.details}</p>}

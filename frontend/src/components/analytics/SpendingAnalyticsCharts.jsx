@@ -44,17 +44,17 @@ export default function SpendingAnalyticsCharts({ spending }) {
                   Allocated Budget
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-slate-600">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#4F46E5]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#1B5E4A]" />
                   Committed
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-slate-600">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#14B8A6]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#217A5E]" />
                   Actual Spend
                 </span>
               </div>
 
               {hoveredMonthIdx !== null && monthlyBudgetSeries[hoveredMonthIdx] ? (
-                <div className="rounded-full border border-[#DDD6FE] bg-[#F8F7FC] px-3 py-1 text-[11px] font-semibold text-[#1E1B4B] tabular-nums">
+                <div className="rounded-full border border-[#CEE2D8] bg-[#F5F8F6] px-3 py-1 text-[11px] font-semibold text-[#16231E] tabular-nums">
                   {monthlyBudgetSeries[hoveredMonthIdx].month}: Budget{' '}
                   {formatINR(monthlyBudgetSeries[hoveredMonthIdx].allocated, true)} • Committed{' '}
                   {formatINR(monthlyBudgetSeries[hoveredMonthIdx].committed, true)} • Actual{' '}
@@ -65,7 +65,7 @@ export default function SpendingAnalyticsCharts({ spending }) {
               )}
             </div>
 
-            <div className="grid h-56 grid-cols-6 items-end gap-3 border-b border-[#ECEEF6] pb-3 pt-4">
+            <div className="grid h-56 grid-cols-6 items-end gap-3 border-b border-[#E7ECE9] pb-3 pt-4">
               {monthlyBudgetSeries.map((m, idx) => {
                 const allocPct = Math.round((m.allocated / maxMonthlyVal) * 100);
                 const commPct = Math.round((m.committed / maxMonthlyVal) * 100);
@@ -76,7 +76,7 @@ export default function SpendingAnalyticsCharts({ spending }) {
                     onMouseEnter={() => setHoveredMonthIdx(idx)}
                     onMouseLeave={() => setHoveredMonthIdx(null)}
                     className={`flex h-full flex-col items-center justify-end gap-2 rounded-2xl px-1.5 pt-2 transition ${
-                      hoveredMonthIdx === idx ? 'bg-[#F8F7FC]' : ''
+                      hoveredMonthIdx === idx ? 'bg-[#F5F8F6]' : ''
                     }`}
                   >
                     <div className="flex h-full w-full items-end justify-center gap-1">
@@ -86,12 +86,12 @@ export default function SpendingAnalyticsCharts({ spending }) {
                         title={`Allocated: ${formatINR(m.allocated)}`}
                       />
                       <div
-                        className="w-2.5 sm:w-3.5 rounded-t-md bg-gradient-to-t from-[#5B21B6] to-[#8B5CF6] transition-all"
+                        className="w-2.5 sm:w-3.5 rounded-t-md bg-gradient-to-t from-[#175240] to-[#2E8B6E] transition-all"
                         style={{ height: `${commPct}%` }}
                         title={`Committed: ${formatINR(m.committed)}`}
                       />
                       <div
-                        className="w-2.5 sm:w-3.5 rounded-t-md bg-gradient-to-t from-[#0D9488] to-[#2DD4BF] transition-all"
+                        className="w-2.5 sm:w-3.5 rounded-t-md bg-gradient-to-t from-[#175240] to-[#2DD4BF] transition-all"
                         style={{ height: `${actPct}%` }}
                         title={`Actual: ${formatINR(m.actual)}`}
                       />
@@ -147,7 +147,7 @@ export default function SpendingAnalyticsCharts({ spending }) {
                     <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                       {hoveredSlice ? hoveredSlice.category : 'Filtered Spend'}
                     </span>
-                    <span className="font-display text-base font-extrabold text-[#1E1B4B] tabular-nums">
+                    <span className="font-display text-base font-extrabold text-[#16231E] tabular-nums">
                       {formatINR(hoveredSlice ? hoveredSlice.amount : totalSpend, true)}
                     </span>
                   </div>
@@ -160,16 +160,16 @@ export default function SpendingAnalyticsCharts({ spending }) {
                       onMouseEnter={() => setHoveredSlice(item)}
                       onMouseLeave={() => setHoveredSlice(null)}
                       className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1 text-xs transition ${
-                        hoveredSlice?.category === item.category ? 'bg-[#F8F7FC]' : ''
+                        hoveredSlice?.category === item.category ? 'bg-[#F5F8F6]' : ''
                       }`}
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.color }} />
-                        <span className="truncate font-medium text-[#1E1B4B]">{item.category}</span>
+                        <span className="truncate font-medium text-[#16231E]">{item.category}</span>
                       </div>
                       <div className="flex items-center gap-2 shrink-0 tabular-nums">
-                        <span className="font-bold text-[#1E1B4B]">{formatINR(item.amount, true)}</span>
-                        <span className="w-10 rounded-full bg-[#F3F0FF] py-0.5 text-center text-[11px] font-semibold text-[#5B21B6]">
+                        <span className="font-bold text-[#16231E]">{formatINR(item.amount, true)}</span>
+                        <span className="w-10 rounded-full bg-[#EAF3EF] py-0.5 text-center text-[11px] font-semibold text-[#175240]">
                           {item.percentage}%
                         </span>
                       </div>
@@ -200,12 +200,12 @@ export default function SpendingAnalyticsCharts({ spending }) {
                 return (
                   <div key={dept.department} className="space-y-1.5 text-xs">
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-[#1E1B4B]">{dept.department}</span>
-                      <span className="font-bold text-[#5B21B6] tabular-nums">{formatINR(dept.amount)}</span>
+                      <span className="font-semibold text-[#16231E]">{dept.department}</span>
+                      <span className="font-bold text-[#175240] tabular-nums">{formatINR(dept.amount)}</span>
                     </div>
-                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#EDF3FA]">
+                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#E8EFEA]">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#4F46E5] to-[#14B8A6] transition-all duration-300"
+                        className="h-full rounded-full bg-gradient-to-r from-[#1B5E4A] to-[#217A5E] transition-all duration-300"
                         style={{ width: `${widthPct}%` }}
                       />
                     </div>
@@ -222,15 +222,15 @@ export default function SpendingAnalyticsCharts({ spending }) {
             subtitle="PO counts and aggregate spend across Indian Rupee value brackets"
           />
           <div className="p-6 space-y-4">
-            <div className="grid grid-cols-4 items-end gap-3 h-40 border-b border-[#ECEEF6] pb-3 pt-4">
+            <div className="grid grid-cols-4 items-end gap-3 h-40 border-b border-[#E7ECE9] pb-3 pt-4">
               {poValueDistribution.map((bucket) => {
                 const heightPct = bucket.count > 0 ? Math.max(16, Math.round((bucket.count / maxBracketCount) * 100)) : 4;
                 return (
                   <div key={bucket.label} className="flex h-full flex-col items-center justify-end gap-1.5">
-                    <span className="text-[11px] font-bold text-[#1E1B4B] tabular-nums">{bucket.count} PO</span>
+                    <span className="text-[11px] font-bold text-[#16231E] tabular-nums">{bucket.count} PO</span>
                     <div
                       className={`w-10 sm:w-12 rounded-t-xl transition-all ${
-                        bucket.count > 0 ? 'bg-gradient-to-t from-[#5B21B6] to-[#8B5CF6]' : 'bg-slate-200'
+                        bucket.count > 0 ? 'bg-gradient-to-t from-[#175240] to-[#2E8B6E]' : 'bg-slate-200'
                       }`}
                       style={{ height: `${heightPct}%` }}
                       title={`${bucket.label}: ${bucket.count} PO(s), ${formatINR(bucket.total)}`}
@@ -242,7 +242,7 @@ export default function SpendingAnalyticsCharts({ spending }) {
             <div className="grid grid-cols-4 gap-2 text-center text-[11px]">
               {poValueDistribution.map((bucket) => (
                 <div key={bucket.label}>
-                  <p className="font-semibold text-[#1E1B4B]">{bucket.label}</p>
+                  <p className="font-semibold text-[#16231E]">{bucket.label}</p>
                   <p className="text-slate-500 tabular-nums">{formatINR(bucket.total, true)}</p>
                 </div>
               ))}

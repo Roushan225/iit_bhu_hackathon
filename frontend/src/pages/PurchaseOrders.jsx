@@ -37,7 +37,7 @@ export default function PurchaseOrders() {
       label: 'Order ID',
       sortable: true,
       render: (row) => (
-        <span className="font-mono text-xs font-bold text-[#1E1B4B]">{row.orderId}</span>
+        <span className="font-mono text-xs font-bold text-[#16231E]">{row.orderId}</span>
       ),
     },
     {
@@ -46,7 +46,7 @@ export default function PurchaseOrders() {
       sortable: true,
       render: (row) => (
         <Link
-          className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[#5B21B6] transition-colors hover:text-[#4338CA] hover:underline"
+          className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[#175240] transition-colors hover:text-[#134234] hover:underline"
           to={'/ai-workspace?request=' + encodeURIComponent(row.request)}
         >
           {row.request}
@@ -61,7 +61,7 @@ export default function PurchaseOrders() {
       render: (row) => (
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-semibold text-[#1E1B4B]">{row.vendorName}</span>
+            <span className="font-semibold text-[#16231E]">{row.vendorName}</span>
             {row.isSplit && <Badge variant="violet">Split Order</Badge>}
           </div>
           {row.allocations?.length > 0 && (
@@ -69,7 +69,7 @@ export default function PurchaseOrders() {
               {row.allocations.map((alloc) => (
                 <span
                   key={alloc.vendor_name}
-                  className="rounded-md bg-[#F3F0FF] px-2 py-0.5 text-[11px] font-medium text-[#5B21B6]"
+                  className="rounded-md bg-[#EAF3EF] px-2 py-0.5 text-[11px] font-medium text-[#175240]"
                 >
                   {alloc.vendor_name}: {alloc.allocated_quantity}u ({formatCurrency(alloc.total_cost, false, alloc.currency)})
                 </span>
@@ -86,7 +86,7 @@ export default function PurchaseOrders() {
       sortable: true,
       sortValue: (row) => Number(row.amount) || 0,
       render: (row) => (
-        <span className="font-bold tabular-nums text-[#1E1B4B]">
+        <span className="font-bold tabular-nums text-[#16231E]">
           {formatCurrency(row.amount, false, row.currency)}
         </span>
       ),
@@ -118,7 +118,7 @@ export default function PurchaseOrders() {
         subtitle="Mock purchase orders automatically recorded after human approval."
         actions={
           <Button variant="secondary" onClick={load} loading={loading}>
-            <RefreshCw className={`h-3.5 w-3.5 text-[#4F46E5] ${loading ? 'hidden' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 text-[#1B5E4A] ${loading ? 'hidden' : ''}`} />
             Refresh
           </Button>
         }
@@ -138,7 +138,7 @@ export default function PurchaseOrders() {
           emptyAction={
             <div className="flex flex-wrap justify-center gap-2.5">
               <Button to="/approvals" variant="secondary" size="sm">
-                <ClipboardCheck className="h-3.5 w-3.5 text-[#0D9488]" />
+                <ClipboardCheck className="h-3.5 w-3.5 text-[#175240]" />
                 Review Approvals
               </Button>
               <Button to="/ai-workspace" variant="primary" size="sm">

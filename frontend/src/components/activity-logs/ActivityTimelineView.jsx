@@ -24,21 +24,21 @@ function getTimelineVisuals(log) {
   if (log.actorType === 'User') {
     return {
       icon: User,
-      circleClass: 'bg-[#E6F8F5] text-[#0F766E] border-[#BDECE4]',
-      cardClass: 'border-[#E6E8F2] bg-[#FAF9FD] hover:bg-white',
+      circleClass: 'bg-[#EAF3EF] text-[#134234] border-[#C5E2D4]',
+      cardClass: 'border-[#E5EAE7] bg-[#F8FAF9] hover:bg-white',
     };
   }
   if (log.actorType === 'System') {
     return {
       icon: Cog,
-      circleClass: 'bg-[#EEF2F7] text-[#1E1B4B] border-[#D5E0EE]',
-      cardClass: 'border-[#E6E8F2] bg-[#FAF9FD] hover:bg-white',
+      circleClass: 'bg-[#EDF1EE] text-[#16231E] border-[#D5E0EE]',
+      cardClass: 'border-[#E5EAE7] bg-[#F8FAF9] hover:bg-white',
     };
   }
   return {
     icon: Bot,
-    circleClass: 'bg-[#F3F0FF] text-[#5B21B6] border-[#DDD6FE]',
-    cardClass: 'border-[#E6E8F2] bg-[#FAF9FD] hover:bg-white',
+    circleClass: 'bg-[#EAF3EF] text-[#175240] border-[#CEE2D8]',
+    cardClass: 'border-[#E5EAE7] bg-[#F8FAF9] hover:bg-white',
   };
 }
 
@@ -66,14 +66,14 @@ export default function ActivityTimelineView({ logs = [], onInspectLog }) {
           {grouped.map(({ group, items }) => (
             <div key={group} className="space-y-3">
               <div className="flex items-center gap-2">
-                <span className="rounded-full bg-[#1E1B4B] px-3 py-1 text-[11px] font-bold tracking-wide text-white">
+                <span className="rounded-full bg-[#16231E] px-3 py-1 text-[11px] font-bold tracking-wide text-white">
                   {group}
                 </span>
                 <span className="text-xs font-medium text-slate-400">({items.length})</span>
-                <div className="h-px flex-1 bg-[#ECEEF6]" />
+                <div className="h-px flex-1 bg-[#E7ECE9]" />
               </div>
 
-              <ol className="relative ml-4 space-y-3.5 border-l-2 border-[#E6E8F2]">
+              <ol className="relative ml-4 space-y-3.5 border-l-2 border-[#E5EAE7]">
                 {items.map((log) => {
                   const visuals = getTimelineVisuals(log);
                   const Icon = visuals.icon;
@@ -92,8 +92,8 @@ export default function ActivityTimelineView({ logs = [], onInspectLog }) {
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono text-[11px] font-bold text-[#5B21B6]">{log.eventId}</span>
-                            <span className="text-xs font-bold text-[#1E1B4B]">{log.action}</span>
+                            <span className="font-mono text-[11px] font-bold text-[#175240]">{log.eventId}</span>
+                            <span className="text-xs font-bold text-[#16231E]">{log.action}</span>
                             <Badge variant={getStatusVariant(log.status)} dot>
                               {log.status}
                             </Badge>
@@ -105,13 +105,13 @@ export default function ActivityTimelineView({ logs = [], onInspectLog }) {
 
                         <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
                           <span>
-                            Actor: <strong className="text-[#1E1B4B]">{log.actorName}</strong> ({log.actorType})
+                            Actor: <strong className="text-[#16231E]">{log.actorName}</strong> ({log.actorType})
                           </span>
                           <span>
-                            Module: <strong className="text-[#1E1B4B]">{log.module}</strong>
+                            Module: <strong className="text-[#16231E]">{log.module}</strong>
                           </span>
                           <span>
-                            Entity: <strong className="font-mono text-[#5B21B6]">{log.relatedEntityId}</strong>
+                            Entity: <strong className="font-mono text-[#175240]">{log.relatedEntityId}</strong>
                           </span>
                         </div>
                       </button>

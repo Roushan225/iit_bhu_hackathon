@@ -26,7 +26,7 @@ export default function PurchaseOrderOverviewStats({ orders = [], onCreatePO }) 
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-[#1E1B4B]">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[#16231E]">
             Purchase Order Management
           </h1>
           <p className="mt-1 text-sm text-slate-500">
@@ -37,7 +37,7 @@ export default function PurchaseOrderOverviewStats({ orders = [], onCreatePO }) 
         <button
           type="button"
           onClick={onCreatePO}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#0D9488] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(91,33,182,0.24)] transition hover:brightness-105"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#175240] to-[#175240] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(23,82,64,0.24)] transition hover:brightness-105"
         >
           <FilePlus2 className="h-4 w-4" />
           Create Purchase Order

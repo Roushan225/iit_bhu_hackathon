@@ -10,7 +10,7 @@ export default function VendorPerformanceAnalytics({ vendors = [] }) {
       label: 'Vendor Name',
       render: (row) => (
         <div>
-          <p className="font-semibold text-[#1E1B4B]">{row.vendorName}</p>
+          <p className="font-semibold text-[#16231E]">{row.vendorName}</p>
           <p className="text-[11px] text-slate-500">{row.category}</p>
         </div>
       ),
@@ -19,14 +19,14 @@ export default function VendorPerformanceAnalytics({ vendors = [] }) {
       key: 'totalPurchaseOrders',
       label: 'Total POs',
       align: 'right',
-      render: (row) => <span className="font-semibold text-[#1E1B4B] tabular-nums">{row.totalPurchaseOrders}</span>,
+      render: (row) => <span className="font-semibold text-[#16231E] tabular-nums">{row.totalPurchaseOrders}</span>,
     },
     {
       key: 'totalProcurementValue',
       label: 'Procurement Value (₹)',
       align: 'right',
       render: (row) => (
-        <span className="font-bold text-[#1E1B4B] tabular-nums">{formatINR(row.totalProcurementValue)}</span>
+        <span className="font-bold text-[#16231E] tabular-nums">{formatINR(row.totalProcurementValue)}</span>
       ),
     },
     {
@@ -35,7 +35,7 @@ export default function VendorPerformanceAnalytics({ vendors = [] }) {
       align: 'right',
       render: (row) =>
         row.onTimeDeliveryRate !== null ? (
-          <span className="font-semibold text-[#0F766E] tabular-nums">{row.onTimeDeliveryRate}%</span>
+          <span className="font-semibold text-[#134234] tabular-nums">{row.onTimeDeliveryRate}%</span>
         ) : (
           <span className="text-xs italic text-slate-400">Not Evaluated</span>
         ),
@@ -44,7 +44,7 @@ export default function VendorPerformanceAnalytics({ vendors = [] }) {
       key: 'completedOrders',
       label: 'Completed',
       align: 'right',
-      render: (row) => <span className="text-xs font-semibold text-[#0F766E] tabular-nums">{row.completedOrders}</span>,
+      render: (row) => <span className="text-xs font-semibold text-[#134234] tabular-nums">{row.completedOrders}</span>,
     },
     {
       key: 'pendingOrders',
@@ -84,25 +84,25 @@ export default function VendorPerformanceAnalytics({ vendors = [] }) {
       />
 
       {/* Visual Vendor Comparison Bars */}
-      <div className="border-b border-[#EDF3FA] bg-[#FAFBFD] px-6 py-4">
+      <div className="border-b border-[#E8EFEA] bg-[#F7FAF8] px-6 py-4">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {vendors.map((v) => (
-            <div key={v.vendorId} className="rounded-xl border border-[#E6E8F2] bg-white p-3.5 space-y-2 text-xs">
+            <div key={v.vendorId} className="rounded-xl border border-[#E5EAE7] bg-white p-3.5 space-y-2 text-xs">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-[#1E1B4B] truncate">{v.vendorName}</span>
+                <span className="font-bold text-[#16231E] truncate">{v.vendorName}</span>
                 <span className="shrink-0 font-mono text-[11px] text-slate-500">{v.avgDeliveryTimeDays} days</span>
               </div>
               <div className="flex items-center justify-between text-[11px] text-slate-500">
                 <span>On-Time Rate</span>
-                <span className="font-semibold text-[#0F766E]">
+                <span className="font-semibold text-[#134234]">
                   {v.onTimeDeliveryRate !== null ? `${v.onTimeDeliveryRate}%` : 'Not Evaluated'}
                 </span>
               </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-[#EDF3FA]">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-[#E8EFEA]">
                 <div
                   className={`h-full rounded-full ${
                     v.onTimeDeliveryRate !== null
-                      ? 'bg-gradient-to-r from-[#4F46E5] to-[#14B8A6]'
+                      ? 'bg-gradient-to-r from-[#1B5E4A] to-[#217A5E]'
                       : 'bg-slate-200'
                   }`}
                   style={{ width: `${v.onTimeDeliveryRate ?? 0}%` }}

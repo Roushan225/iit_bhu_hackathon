@@ -46,7 +46,7 @@ export default function Analytics() {
       key: 'workflowId',
       label: 'Workflow ID',
       sortable: true,
-      render: (row) => <span className="font-mono text-xs font-semibold text-[#0F172A]">{row.workflowId}</span>,
+      render: (row) => <span className="font-mono text-xs font-semibold text-[#16231E]">{row.workflowId}</span>,
     },
     {
       key: 'requestId',
@@ -54,7 +54,7 @@ export default function Analytics() {
       sortable: true,
       render: (row) => (
         <Link
-          className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[#5B21B6] hover:underline"
+          className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[#175240] hover:underline"
           to={'/ai-workspace?request=' + encodeURIComponent(row.requestId)}
         >
           {row.requestId}
@@ -79,7 +79,7 @@ export default function Analytics() {
       key: 'recommendation',
       label: 'Recommendation',
       render: (row) => (
-        <span className="font-medium text-[#0F172A]">
+        <span className="font-medium text-[#16231E]">
           {row.response?.recommended_vendor || 'No recommendation'}
         </span>
       ),
@@ -101,7 +101,7 @@ export default function Analytics() {
         subtitle="Live operational totals calculated from saved database records and agent workflow history."
         actions={
           <Button variant="secondary" onClick={load} loading={loading}>
-            <RefreshCw className={`h-3.5 w-3.5 text-[#5B21B6] ${loading ? 'hidden' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 text-[#175240] ${loading ? 'hidden' : ''}`} />
             Refresh
           </Button>
         }
