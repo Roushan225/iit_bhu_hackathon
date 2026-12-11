@@ -15,6 +15,7 @@ import {
   Search,
   ShieldCheck,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { useProcurement } from '../context/ProcurementContext';
 import Badge from '../components/common/Badge';
 import { Card } from '../components/common/Card';
@@ -54,6 +55,7 @@ export default function Vendors() {
 
   const showSuccess = (message) => {
     setSuccessBanner(message);
+    toast.success(message);
     setTimeout(() => setSuccessBanner(''), 4500);
   };
 

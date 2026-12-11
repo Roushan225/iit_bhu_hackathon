@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Info, Layers, Send, Sparkles } from 'lucide-react';
+import { toast } from 'sonner';
 import { useProcurement } from '../context/ProcurementContext';
 import { Card, CardHeader } from '../components/common/Card';
 import { FormField, SelectInput, TextAreaInput, TextInput } from '../components/common/FormControls';
 import { ErrorBanner } from '../components/common/StateFeedback';
 import { formatCurrency } from '../utils/formatters';
-
-import { evaluateSavedRequest } from '../services/procurementApi';
 
 const WORKFLOW_STEPS = [
   '1. Submit requirements — request is saved and inventory is checked.',
@@ -40,7 +39,6 @@ export default function NewPurchaseRequest() {
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [apiError, setApiError] = useState('');
-  const [evaluating, setEvaluating] = useState(false);
 
   const matchingInventory =
     form.itemName.trim().length >= 2
@@ -102,15 +100,10 @@ export default function NewPurchaseRequest() {
     setSubmitting(true);
     try {
       const created = await submitPurchaseRequest(form);
-      const workspace = '/ai-workspace?request=' + encodeURIComponent(created.requestId);
-      setEvaluating(true);
-      try {
-        await evaluateSavedRequest(created.requestId);
-        navigate(workspace);
-      } catch (error) {
-        navigate(workspace, { state: { evaluationError: error.message } });
-      }
+      toast.success(`Request ${created.requestId} saved — launching agents…`);
+      navigate(`/ai-workspace?request=${encodeURIComponent(created.requestId)}&auto=1`);
     } catch (err) {
+      toast.error(err.message || 'Unable to submit purchase request.');
       setApiError(err.message || 'Unable to submit purchase request. Please try again.');
       if (Array.isArray(err.fieldErrors) && err.fieldErrors.length > 0) {
         const mapped = {};
@@ -121,7 +114,6 @@ export default function NewPurchaseRequest() {
       }
     } finally {
       setSubmitting(false);
-      setEvaluating(false);
     }
   };
 
@@ -346,7 +338,7 @@ export default function NewPurchaseRequest() {
                 className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#3B82F6] to-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(59,130,246,0.28)] transition hover:brightness-105 disabled:opacity-60"
               >
                 <Send className="h-3.5 w-3.5" />
-                {evaluating ? 'Checking saved request…' : submitting ? 'Saving request…' : 'Submit and evaluate'}
+                {submitting ? 'Saving request…' : 'Submit and evaluate'}
               </button>
             </div>
           </form>

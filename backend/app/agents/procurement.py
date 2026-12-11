@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from decimal import Decimal
+from typing import Any, Callable
 from uuid import uuid4
 
 import logfire
@@ -159,7 +160,9 @@ def _response(
     process_inputs=trace_inputs,
 )
 async def run_procurement_coordinator(
-    request: ProcurementEvaluationRequest, settings: Settings
+    request: ProcurementEvaluationRequest,
+    settings: Settings,
+    on_event: Callable[[dict[str, Any]], None] | None = None,
 ) -> ProcurementEvaluationResponse:
     """Run the procurement workflow with supplied demo data and safe human gates."""
     request_id = request.purchase_request_id or f"PR-{uuid4().hex[:8].upper()}"
@@ -168,7 +171,9 @@ async def run_procurement_coordinator(
         request_id=request_id,
         quotes_supplied=len(request.quotes),
     ) as span:
-        response = await _run_procurement_coordinator_impl(request, settings, request_id)
+        response = await _run_procurement_coordinator_impl(
+            request, settings, request_id, on_event=on_event
+        )
         span.set_attribute("workflow_status", response.workflow_status)
         span.set_attribute("recommended_vendor", response.recommended_vendor or "")
         span.set_attribute("agent_errors_count", len(response.agent_errors))
@@ -176,8 +181,15 @@ async def run_procurement_coordinator(
 
 
 async def _run_procurement_coordinator_impl(
-    request: ProcurementEvaluationRequest, settings: Settings, request_id: str
+    request: ProcurementEvaluationRequest,
+    settings: Settings,
+    request_id: str,
+    on_event: Callable[[dict[str, Any]], None] | None = None,
 ) -> ProcurementEvaluationResponse:
+    def emit(event: dict[str, Any]) -> None:
+        if on_event is not None:
+            on_event(event)
+
     warnings: list[str] = []
 
     if request.request_details:
@@ -207,6 +219,14 @@ async def _run_procurement_coordinator_impl(
         )
 
     inventory = check_inventory(details, request.inventory_snapshot)
+    emit(
+        {
+            "type": "stage",
+            "node": "inventory",
+            "status": "done" if inventory.status in {"sufficient", "partial"} else "attention",
+            "message": inventory.message,
+        }
+    )
     if inventory.status == "sufficient":
         return _response(
             request_id=request_id,
@@ -291,10 +311,29 @@ async def _run_procurement_coordinator_impl(
         quotes=request.quotes,
     )
 
+    emit(
+        {
+            "type": "stage",
+            "node": "specialists",
+            "status": "running",
+            "message": f"Running Finance, Compliance & Vendor Research on {len(request.quotes)} supplier offers…",
+        }
+    )
+
+    def _on_agent_done(result) -> None:
+        emit(
+            {
+                "type": "agent",
+                "agent": result.agent_name,
+                "status": "error" if result.error else "done",
+                "message": result.error or f"{result.agent_name} completed checks",
+            }
+        )
+
     delegated = await asyncio.gather(
-        delegate_task("Finance Agent", run_finance_agent(finance_request, settings)),
-        delegate_task("Compliance Agent", run_compliance_agent(compliance_request, settings)),
-        delegate_task("Vendor Research Agent", asyncio.to_thread(run_vendor_research, research_request)),
+        delegate_task("Finance Agent", run_finance_agent(finance_request, settings), on_done=_on_agent_done),
+        delegate_task("Compliance Agent", run_compliance_agent(compliance_request, settings), on_done=_on_agent_done),
+        delegate_task("Vendor Research Agent", asyncio.to_thread(run_vendor_research, research_request), on_done=_on_agent_done),
     )
     finance_result, compliance_result, research_result = delegated
     finance_report = finance_result.value

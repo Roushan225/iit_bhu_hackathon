@@ -8,7 +8,7 @@ import re
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from typing import Any, Awaitable, TypeVar
+from typing import Any, Awaitable, Callable, TypeVar
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from uuid import uuid4
@@ -170,21 +170,28 @@ class DelegationResult:
     error: str | None
 
 
-async def delegate_task(agent_name: str, action: Awaitable[T]) -> DelegationResult:
+async def delegate_task(
+    agent_name: str,
+    action: Awaitable[T],
+    on_done: Callable[[DelegationResult], None] | None = None,
+) -> DelegationResult:
     """Run a specialist without letting one failure cancel the other agents."""
     with logfire.span("procurement.agent", agent_name=agent_name) as span:
         try:
             value = await action
             span.set_attribute("status", "ok")
-            return DelegationResult(agent_name=agent_name, value=value, error=None)
+            result = DelegationResult(agent_name=agent_name, value=value, error=None)
         except Exception:
             span.set_attribute("status", "error")
             logger.exception("%s failed during procurement coordination", agent_name)
-            return DelegationResult(
+            result = DelegationResult(
                 agent_name=agent_name,
                 value=None,
                 error=f"{agent_name} failed; review the task inputs and retry that agent.",
             )
+        if on_done is not None:
+            on_done(result)
+        return result
 
 
 def request_approval(recommended_vendor: str | None, decision: str | None) -> HumanApprovalGate:

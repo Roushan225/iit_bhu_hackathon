@@ -4,6 +4,7 @@ import asyncio
 import json
 from datetime import date
 from decimal import Decimal
+from typing import Any, Callable
 from uuid import UUID, uuid4
 
 import logfire
@@ -195,7 +196,10 @@ def _persist_run(
 
 
 def evaluate_saved(
-    connection, request_id: str, decision: WorkflowApprovalInput
+    connection,
+    request_id: str,
+    decision: WorkflowApprovalInput,
+    on_event: Callable[[dict[str, Any]], None] | None = None,
 ) -> ProcurementEvaluationResponse:
     """Evaluate a saved request (or apply a single-use human approval) and persist the run."""
     with logfire.span(
@@ -204,15 +208,30 @@ def evaluate_saved(
         human_approval=decision.human_approval or "",
         force=decision.force,
     ) as span:
-        result = _evaluate_saved_impl(connection, request_id, decision)
+        result = _evaluate_saved_impl(connection, request_id, decision, on_event=on_event)
         span.set_attribute("workflow_status", result.workflow_status)
         span.set_attribute("recommended_vendor", result.recommended_vendor or "")
         return result
 
 
 def _evaluate_saved_impl(
-    connection, request_id: str, decision: WorkflowApprovalInput
+    connection,
+    request_id: str,
+    decision: WorkflowApprovalInput,
+    on_event: Callable[[dict[str, Any]], None] | None = None,
 ) -> ProcurementEvaluationResponse:
+    def emit(event: dict[str, Any]) -> None:
+        if on_event is not None:
+            on_event(event)
+
+    emit(
+        {
+            "type": "stage",
+            "node": "intake",
+            "status": "running",
+            "message": f"Loading saved request {request_id}…",
+        }
+    )
     request_row = connection.execute(
         text("SELECT payload FROM public.purchase_requests WHERE request_id=:id"),
         {"id": request_id},
@@ -264,11 +283,29 @@ def _evaluate_saved_impl(
     }:
         return ProcurementEvaluationResponse.model_validate(latest["response_payload"])
 
+    emit(
+        {
+            "type": "stage",
+            "node": "sourcing",
+            "status": "running",
+            "message": "Searching Indian supplier directory & verified offers…",
+        }
+    )
     agent_request, accepted, pending = load_inputs(connection, request_id, decision)
+    emit(
+        {
+            "type": "stage",
+            "node": "sourcing",
+            "status": "done" if accepted else "attention",
+            "message": f"Discovered {len(accepted)} verified offers ({len(pending)} needing confirmation)",
+        }
+    )
     if decision.human_approval and agent_request.human_approval != decision.human_approval:
         agent_request = agent_request.model_copy(update={"human_approval": decision.human_approval})
 
-    response = asyncio.run(run_procurement_coordinator(agent_request, get_settings()))
+    response = asyncio.run(
+        run_procurement_coordinator(agent_request, get_settings(), on_event=on_event)
+    )
     missing_requirements = _compute_missing_requirements(response, accepted, pending)
     needs_inline_data = response.workflow_status in {
         "clarification_required",
@@ -490,7 +527,10 @@ def _save_verified_quote_for_request(
 
 
 def resume_saved_workflow(
-    connection, request_id: str, payload: ResumeInput
+    connection,
+    request_id: str,
+    payload: ResumeInput,
+    on_event: Callable[[dict[str, Any]], None] | None = None,
 ) -> ProcurementEvaluationResponse:
     """Save inline inventory/offer confirmation and immediately resume evaluation."""
     with logfire.span(
@@ -500,13 +540,16 @@ def resume_saved_workflow(
         has_terms=payload.terms is not None,
         reusable=payload.reusable,
     ) as span:
-        result = _resume_saved_workflow_impl(connection, request_id, payload)
+        result = _resume_saved_workflow_impl(connection, request_id, payload, on_event=on_event)
         span.set_attribute("workflow_status", result.workflow_status)
         return result
 
 
 def _resume_saved_workflow_impl(
-    connection, request_id: str, payload: ResumeInput
+    connection,
+    request_id: str,
+    payload: ResumeInput,
+    on_event: Callable[[dict[str, Any]], None] | None = None,
 ) -> ProcurementEvaluationResponse:
     request_row = connection.execute(
         text("SELECT payload FROM public.purchase_requests WHERE request_id=:id"),
@@ -612,7 +655,7 @@ def _resume_saved_workflow_impl(
                 reusable=payload.reusable,
             )
 
-    return evaluate_saved(connection, request_id, WorkflowApprovalInput(force=True))
+    return evaluate_saved(connection, request_id, WorkflowApprovalInput(force=True), on_event=on_event)
 
 
 def list_saved_workflows(request_id: str | None = None) -> list[dict]:

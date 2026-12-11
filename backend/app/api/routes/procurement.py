@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+import asyncio
+import json
 import logging
+from typing import Any, Callable
 
 from fastapi import APIRouter, HTTPException, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.agents.procurement import run_procurement_coordinator
@@ -115,6 +119,92 @@ def resume_saved_procurement_request(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Could not resume procurement evaluation",
         ) from exc
+
+
+@router.post("/requests/{request_id}/resume-stream")
+async def stream_resume_procurement_request(
+    request_id: str,
+    payload: ResumeInput,
+) -> StreamingResponse:
+    """Stream real-time inline resume & evaluation progress over SSE."""
+    def _run(on_event: Callable[[dict[str, Any]], None]):
+        with get_engine().begin() as connection:
+            return resume_saved_workflow(connection, request_id, payload, on_event=on_event)
+
+    return _stream_workflow(_run)
+
+
+@router.post("/requests/{request_id}/evaluate-stream")
+async def stream_evaluate_procurement_request(
+    request_id: str,
+    decision: WorkflowApprovalInput = WorkflowApprovalInput(),
+) -> StreamingResponse:
+    """Stream real-time procurement evaluation progress over SSE."""
+    def _run(on_event: Callable[[dict[str, Any]], None]):
+        with get_engine().begin() as connection:
+            return evaluate_saved(connection, request_id, decision, on_event=on_event)
+
+    return _stream_workflow(_run)
+
+
+def _stream_workflow(
+    runner: Callable[[Callable[[dict[str, Any]], None]], ProcurementEvaluationResponse],
+) -> StreamingResponse:
+    async def event_generator():
+        loop = asyncio.get_running_loop()
+        queue: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
+
+        def on_event(event: dict[str, Any]) -> None:
+            loop.call_soon_threadsafe(queue.put_nowait, event)
+
+        def worker() -> None:
+            try:
+                result = runner(on_event)
+                loop.call_soon_threadsafe(
+                    queue.put_nowait,
+                    {"type": "complete", "response": result.model_dump(mode="json")},
+                )
+            except HTTPException as exc:
+                loop.call_soon_threadsafe(
+                    queue.put_nowait, {"type": "error", "detail": str(exc.detail)}
+                )
+            except (EmbeddingProviderError, RetrievalDatabaseError) as exc:
+                loop.call_soon_threadsafe(queue.put_nowait, {"type": "error", "detail": str(exc)})
+            except ValueError as exc:
+                loop.call_soon_threadsafe(queue.put_nowait, {"type": "error", "detail": str(exc)})
+            except (SQLAlchemyError, RuntimeError) as exc:
+                logger.exception("Database failure during streamed procurement workflow")
+                loop.call_soon_threadsafe(
+                    queue.put_nowait,
+                    {"type": "error", "detail": "Could not load or save procurement workflow in Postgres"},
+                )
+            except Exception:
+                logger.exception("Streamed procurement workflow failed")
+                loop.call_soon_threadsafe(
+                    queue.put_nowait, {"type": "error", "detail": "Procurement evaluation failed"}
+                )
+            finally:
+                loop.call_soon_threadsafe(queue.put_nowait, None)
+
+        task = asyncio.create_task(asyncio.to_thread(worker))
+        try:
+            while True:
+                item = await queue.get()
+                if item is None:
+                    break
+                yield f"data: {json.dumps(item, default=str)}\n\n"
+        finally:
+            await task
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 @router.get("/workflows")
