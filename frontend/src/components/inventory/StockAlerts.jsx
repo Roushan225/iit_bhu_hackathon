@@ -31,10 +31,10 @@ export default function StockAlerts({ items, onViewItem }) {
         badgeText: 'Warning • Low Stock',
       },
       approaching: {
-        border: 'border-[#DDD6FE]',
-        bg: 'bg-[#F3F0FF]/60',
+        border: 'border-[#CEE2D8]',
+        bg: 'bg-[#EAF3EF]/60',
         icon: Info,
-        iconClass: 'text-[#5B21B6] bg-white',
+        iconClass: 'text-[#175240] bg-white',
         badgeVariant: 'sky',
         badgeText: 'Advisory • Approaching Minimum',
       },
@@ -57,7 +57,7 @@ export default function StockAlerts({ items, onViewItem }) {
                     <Icon className="h-4.5 w-4.5" />
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-[#1E1B4B]">{item.productName}</p>
+                    <p className="truncate text-sm font-bold text-[#16231E]">{item.productName}</p>
                     <p className="font-mono text-[11px] text-slate-500">
                       {item.sku} • {item.storageLocation}
                     </p>
@@ -69,21 +69,21 @@ export default function StockAlerts({ items, onViewItem }) {
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-black/5 pt-3 text-xs">
                 <div className="flex items-center gap-4 tabular-nums">
                   <span>
-                    Available: <strong className="text-[#1E1B4B]">{item.availableQuantity}</strong>
+                    Available: <strong className="text-[#16231E]">{item.availableQuantity}</strong>
                   </span>
                   <span>
-                    Fulfillable: <strong className="text-[#1E1B4B]">{item.fulfillableQuantity}</strong>
+                    Fulfillable: <strong className="text-[#16231E]">{item.fulfillableQuantity}</strong>
                   </span>
                   <span>
-                    Min Level: <strong className="text-[#1E1B4B]">{item.minimumStockLevel}</strong>
+                    Min Level: <strong className="text-[#16231E]">{item.minimumStockLevel}</strong>
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => onViewItem(item)}
-                  className="inline-flex items-center gap-1 rounded-xl border border-[#E4E6F1] bg-white px-3 py-1.5 text-xs font-semibold text-[#1E1B4B] shadow-2xs hover:bg-[#F8F7FC]"
+                  className="inline-flex items-center gap-1 rounded-xl border border-[#DCE3DF] bg-white px-3 py-1.5 text-xs font-semibold text-[#16231E] shadow-2xs hover:bg-[#F5F8F6]"
                 >
-                  <Eye className="h-3.5 w-3.5 text-[#4F46E5]" />
+                  <Eye className="h-3.5 w-3.5 text-[#1B5E4A]" />
                   Inspect Item
                 </button>
               </div>
@@ -96,8 +96,8 @@ export default function StockAlerts({ items, onViewItem }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start gap-2.5 rounded-2xl border border-[#DDD6FE] bg-[#F3F0FF]/70 px-4 py-3 text-xs text-[#1E1B4B]">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#5B21B6]" />
+      <div className="flex items-start gap-2.5 rounded-2xl border border-[#CEE2D8] bg-[#EAF3EF]/70 px-4 py-3 text-xs text-[#16231E]">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#175240]" />
         <span>
           <strong>Current stock thresholds:</strong> Alerts are calculated from saved inventory levels and are not
           stored as separate notification records.

@@ -28,8 +28,8 @@ export default function StockMovementTable({ movements }) {
       sortable: true,
       render: (row) => (
         <div className="min-w-[160px]">
-          <span className="font-mono text-[11px] font-bold text-[#5B21B6]">{row.id}</span>
-          <p className="font-semibold text-[#1E1B4B]">{row.productName}</p>
+          <span className="font-mono text-[11px] font-bold text-[#175240]">{row.id}</span>
+          <p className="font-semibold text-[#16231E]">{row.productName}</p>
           <p className="font-mono text-[11px] text-slate-400">{row.sku}</p>
         </div>
       ),
@@ -52,8 +52,8 @@ export default function StockMovementTable({ movements }) {
       sortValue: (row) => Number(row.quantity) || 0,
       render: (row) => (
         <div className="whitespace-nowrap tabular-nums">
-          <p className="font-bold text-[#1E1B4B]">
-            {row.quantity} <span className="text-[11px] font-medium text-[#0F766E]">→ {row.updatedStock}</span>
+          <p className="font-bold text-[#16231E]">
+            {row.quantity} <span className="text-[11px] font-medium text-[#134234]">→ {row.updatedStock}</span>
           </p>
           <p className="text-[11px] text-slate-400">Prev {row.previousStock}</p>
         </div>
@@ -74,8 +74,8 @@ export default function StockMovementTable({ movements }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-start gap-2.5 rounded-2xl border border-[#DDD6FE] bg-[#F3F0FF]/70 px-4 py-3 text-xs text-[#1E1B4B]">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#5B21B6]" />
+      <div className="flex items-start gap-2.5 rounded-2xl border border-[#CEE2D8] bg-[#EAF3EF]/70 px-4 py-3 text-xs text-[#16231E]">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#175240]" />
         <span>
           <strong>Session stock updates:</strong> These entries reflect inventory edits made in this browser session.
           Inventory balances are saved in the database; movement history is not persisted yet.
@@ -95,7 +95,7 @@ export default function StockMovementTable({ movements }) {
                   setFromDate('');
                   setToDate('');
                 }}
-                className="text-xs font-semibold text-[#5B21B6] hover:underline"
+                className="text-xs font-semibold text-[#175240] hover:underline"
               >
                 Reset Filters
               </button>
@@ -103,7 +103,7 @@ export default function StockMovementTable({ movements }) {
           }
         />
 
-        <div className="flex flex-wrap items-center gap-3 border-b border-[#ECEEF6] bg-[#FAF9FD] px-4 py-3.5 sm:px-6">
+        <div className="flex flex-wrap items-center gap-3 border-b border-[#E7ECE9] bg-[#F8FAF9] px-4 py-3.5 sm:px-6">
           <SelectInput
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}

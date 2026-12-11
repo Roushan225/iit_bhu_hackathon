@@ -109,9 +109,9 @@ export default function VendorDetailModal({ vendorId, isOpen, onClose, onEdit, o
           {actionError && <ErrorBanner title="Action failed" message={actionError} />}
 
           {/* Header Summary + Status Control */}
-          <div className="flex flex-col gap-4 rounded-2xl border border-[#E4E6F1] bg-[#F9F8FC] p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-4 rounded-2xl border border-[#DCE3DF] bg-[#F7FAF8] p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#DDD6FE] bg-gradient-to-br from-[#F3F0FF] to-[#E6F8F5] font-display text-sm font-bold text-[#1E1B4B]">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#CEE2D8] bg-gradient-to-br from-[#EAF3EF] to-[#EAF3EF] font-display text-sm font-bold text-[#16231E]">
                 {vendor.companyName
                   .split(' ')
                   .slice(0, 2)
@@ -120,7 +120,7 @@ export default function VendorDetailModal({ vendorId, isOpen, onClose, onEdit, o
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-bold text-[#5B21B6]">{vendor.vendorId}</span>
+                  <span className="font-mono text-xs font-bold text-[#175240]">{vendor.vendorId}</span>
                   <Badge variant={getStatusVariant(vendor.status)} dot>
                     {vendor.status}
                   </Badge>
@@ -150,10 +150,10 @@ export default function VendorDetailModal({ vendorId, isOpen, onClose, onEdit, o
           {/* Section A: Manually Entered Supplier Profile */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#1E1B4B]">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#16231E]">
                 Supplier Information (Manually Entered)
               </h4>
-              <span className="rounded-full bg-[#F8F7FC] px-2.5 py-0.5 text-[10px] font-semibold text-slate-500">
+              <span className="rounded-full bg-[#F5F8F6] px-2.5 py-0.5 text-[10px] font-semibold text-slate-500">
                 Declared Profile
               </span>
             </div>
@@ -161,17 +161,17 @@ export default function VendorDetailModal({ vendorId, isOpen, onClose, onEdit, o
             <div className="grid grid-cols-1 gap-4 rounded-2xl border border-[#E5EFFA] bg-white p-4 text-xs sm:grid-cols-2">
               <div className="space-y-2.5">
                 <div className="flex items-center gap-2 text-slate-700">
-                  <User className="h-3.5 w-3.5 text-[#4F46E5]" />
+                  <User className="h-3.5 w-3.5 text-[#1B5E4A]" />
                   <span>
-                    Contact: <strong className="text-[#1E1B4B]">{vendor.contactPerson}</strong>
+                    Contact: <strong className="text-[#16231E]">{vendor.contactPerson}</strong>
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-slate-700">
-                  <Mail className="h-3.5 w-3.5 text-[#4F46E5]" />
+                  <Mail className="h-3.5 w-3.5 text-[#1B5E4A]" />
                   <span>{vendor.email}</span>
                 </div>
                 <div className="flex items-center gap-2 text-slate-700">
-                  <Phone className="h-3.5 w-3.5 text-[#14B8A6]" />
+                  <Phone className="h-3.5 w-3.5 text-[#217A5E]" />
                   <span>{vendor.phone}</span>
                 </div>
                 <div className="flex items-start gap-2 text-slate-700">
@@ -182,15 +182,15 @@ export default function VendorDetailModal({ vendorId, isOpen, onClose, onEdit, o
 
               <div className="space-y-2.5">
                 <div className="flex items-center gap-2 text-slate-700">
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#14B8A6]" />
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#217A5E]" />
                   <span>
-                    Payment Terms: <strong className="text-[#1E1B4B]">{vendor.paymentTerms}</strong>
+                    Payment Terms: <strong className="text-[#16231E]">{vendor.paymentTerms}</strong>
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-slate-700">
-                  <Clock className="h-3.5 w-3.5 text-[#4F46E5]" />
+                  <Clock className="h-3.5 w-3.5 text-[#1B5E4A]" />
                   <span>
-                    Stated Delivery Time: <strong className="text-[#1E1B4B]">{vendor.deliveryTime}</strong>
+                    Stated Delivery Time: <strong className="text-[#16231E]">{vendor.deliveryTime}</strong>
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-slate-700">
@@ -198,7 +198,7 @@ export default function VendorDetailModal({ vendorId, isOpen, onClose, onEdit, o
                   <span>{vendor.website || 'No website provided'}</span>
                 </div>
                 {vendor.notes && (
-                  <p className="rounded-xl bg-[#F9F8FC] p-2.5 text-[11px] text-slate-600">{vendor.notes}</p>
+                  <p className="rounded-xl bg-[#F7FAF8] p-2.5 text-[11px] text-slate-600">{vendor.notes}</p>
                 )}
               </div>
             </div>
@@ -208,8 +208,8 @@ export default function VendorDetailModal({ vendorId, isOpen, onClose, onEdit, o
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <BarChart2 className="h-4 w-4 text-[#0D9488]" />
-                <h4 className="text-xs font-bold uppercase tracking-wider text-[#1E1B4B]">
+                <BarChart2 className="h-4 w-4 text-[#175240]" />
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[#16231E]">
                   Historical Performance (System-Tracked)
                 </h4>
               </div>
@@ -218,29 +218,29 @@ export default function VendorDetailModal({ vendorId, isOpen, onClose, onEdit, o
               </Badge>
             </div>
 
-            <div className="rounded-2xl border border-[#DDD6FE] bg-gradient-to-br from-[#F4F9FF] to-[#EFFBF8] p-4 space-y-4">
+            <div className="rounded-2xl border border-[#CEE2D8] bg-gradient-to-br from-[#F4F9FF] to-[#EFFBF8] p-4 space-y-4">
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
                 <div className="rounded-xl border border-white bg-white/90 p-3">
                   <span className="block text-[10px] font-semibold uppercase text-slate-400">Reliability</span>
-                  <span className="mt-1 block font-display text-base font-extrabold text-[#1E1B4B] tabular-nums">
+                  <span className="mt-1 block font-display text-base font-extrabold text-[#16231E] tabular-nums">
                     {isEvaluated && hist?.reliabilityScore !== null ? `${hist.reliabilityScore}/100` : 'Not Evaluated'}
                   </span>
                 </div>
                 <div className="rounded-xl border border-white bg-white/90 p-3">
                   <span className="block text-[10px] font-semibold uppercase text-slate-400">Total Orders</span>
-                  <span className="mt-1 block font-display text-base font-extrabold text-[#1E1B4B] tabular-nums">
+                  <span className="mt-1 block font-display text-base font-extrabold text-[#16231E] tabular-nums">
                     {hist?.totalOrders ?? 0}
                   </span>
                 </div>
                 <div className="rounded-xl border border-white bg-white/90 p-3">
                   <span className="block text-[10px] font-semibold uppercase text-slate-400">Successful</span>
-                  <span className="mt-1 block font-display text-base font-extrabold text-[#0F766E] tabular-nums">
+                  <span className="mt-1 block font-display text-base font-extrabold text-[#134234] tabular-nums">
                     {hist?.successfulDeliveries ?? 0}
                   </span>
                 </div>
                 <div className="rounded-xl border border-white bg-white/90 p-3">
                   <span className="block text-[10px] font-semibold uppercase text-slate-400">Success Rate</span>
-                  <span className="mt-1 block font-display text-base font-extrabold text-[#1E1B4B] tabular-nums">
+                  <span className="mt-1 block font-display text-base font-extrabold text-[#16231E] tabular-nums">
                     {hist?.deliverySuccessRate !== null && hist?.deliverySuccessRate !== undefined
                       ? `${hist.deliverySuccessRate}%`
                       : 'Not Evaluated'}
@@ -248,7 +248,7 @@ export default function VendorDetailModal({ vendorId, isOpen, onClose, onEdit, o
                 </div>
                 <div className="rounded-xl border border-white bg-white/90 p-3">
                   <span className="block text-[10px] font-semibold uppercase text-slate-400">Avg Delivery</span>
-                  <span className="mt-1 block font-display text-base font-extrabold text-[#1E1B4B] tabular-nums">
+                  <span className="mt-1 block font-display text-base font-extrabold text-[#16231E] tabular-nums">
                     {hist?.averageDeliveryDays !== null && hist?.averageDeliveryDays !== undefined
                       ? `${hist.averageDeliveryDays} days`
                       : 'Not Evaluated'}
@@ -258,9 +258,9 @@ export default function VendorDetailModal({ vendorId, isOpen, onClose, onEdit, o
 
               {!isEvaluated && (
                 <div className="flex items-start gap-2 rounded-xl bg-white/80 px-3.5 py-2.5 text-[11px] text-slate-600">
-                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#4F46E5]" />
+                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1B5E4A]" />
                   <span>
-                    This supplier has <strong className="text-[#1E1B4B]">0 completed orders</strong>. ProcurePilot does
+                    This supplier has <strong className="text-[#16231E]">0 completed orders</strong>. ProcurePilot does
                     not fabricate scores — reliability and delivery metrics will populate automatically from verified
                     order outcomes.
                   </span>
@@ -270,7 +270,7 @@ export default function VendorDetailModal({ vendorId, isOpen, onClose, onEdit, o
           </div>
 
           {/* Footer Actions: Edit & Delete with Confirmation */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EDF3FA] pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8EFEA] pt-4">
             {!confirmDelete ? (
               <button
                 type="button"
@@ -305,14 +305,14 @@ export default function VendorDetailModal({ vendorId, isOpen, onClose, onEdit, o
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl border border-[#E4E6F1] px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-[#F8F7FC]"
+                className="rounded-xl border border-[#DCE3DF] px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-[#F5F8F6]"
               >
                 Close
               </button>
               <button
                 type="button"
                 onClick={() => onEdit(vendor)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#5B21B6] px-4 py-2 text-xs font-semibold text-white hover:brightness-105"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#1B5E4A] to-[#175240] px-4 py-2 text-xs font-semibold text-white hover:brightness-105"
               >
                 <Edit3 className="h-3.5 w-3.5" />
                 Edit Vendor

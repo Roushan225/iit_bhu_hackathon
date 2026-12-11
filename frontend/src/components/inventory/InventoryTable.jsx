@@ -90,9 +90,9 @@ export default function InventoryTable({
       return <ArrowUpDown className="h-3 w-3 opacity-45" aria-hidden="true" />;
     }
     return headerSort.direction === 'asc' ? (
-      <ArrowUp className="h-3 w-3 text-[#5B21B6]" aria-hidden="true" />
+      <ArrowUp className="h-3 w-3 text-[#175240]" aria-hidden="true" />
     ) : (
-      <ArrowDown className="h-3 w-3 text-[#5B21B6]" aria-hidden="true" />
+      <ArrowDown className="h-3 w-3 text-[#175240]" aria-hidden="true" />
     );
   };
 
@@ -130,7 +130,7 @@ export default function InventoryTable({
       />
 
       {/* Responsive Filter Bar */}
-      <div className="flex flex-col gap-3 border-b border-[#ECEEF6] bg-[#FAF9FD] px-4 py-3.5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 border-b border-[#E7ECE9] bg-[#F8FAF9] px-4 py-3.5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-1 flex-col gap-2.5 sm:flex-row sm:items-center">
           <div className="relative w-full sm:max-w-xs">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
@@ -165,8 +165,8 @@ export default function InventoryTable({
               onClick={() => setStatusFilter(status)}
               className={`rounded-full px-3 py-1.5 text-xs font-semibold transition whitespace-nowrap ${
                 statusFilter === status
-                  ? 'bg-[#1E1B4B] text-white'
-                  : 'border border-[#E4E6F1] bg-white text-slate-600 hover:bg-[#F3F0FF]'
+                  ? 'bg-[#16231E] text-white'
+                  : 'border border-[#DCE3DF] bg-white text-slate-600 hover:bg-[#EAF3EF]'
               }`}
             >
               {status}
@@ -186,7 +186,7 @@ export default function InventoryTable({
               <button
                 type="button"
                 onClick={clearFilters}
-                className="rounded-xl border border-[#E4E6F1] bg-white px-4 py-2 text-xs font-semibold text-[#1E1B4B] shadow-2xs transition hover:bg-[#F3F0FF]"
+                className="rounded-xl border border-[#DCE3DF] bg-white px-4 py-2 text-xs font-semibold text-[#16231E] shadow-2xs transition hover:bg-[#EAF3EF]"
               >
                 Clear filters
               </button>
@@ -196,22 +196,22 @@ export default function InventoryTable({
       ) : (
         <>
           {/* Mobile & Narrow Tablet Card List (< md) */}
-          <div className="divide-y divide-[#F1F1F7] md:hidden">
+          <div className="divide-y divide-[#EEF2EF] md:hidden">
             {paginatedItems.map((row) => (
               <div
                 key={row.id}
                 onClick={() => onViewItem(row)}
-                className="cursor-pointer space-y-3 p-4 transition-colors hover:bg-[#FAF9FD]"
+                className="cursor-pointer space-y-3 p-4 transition-colors hover:bg-[#F8FAF9]"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-mono text-[11px] font-bold text-[#5B21B6]">{row.id}</span>
-                      <span className="rounded-full border border-[#E4E6F1] bg-[#F8F7FC] px-2 py-0.5 font-mono text-[10px] font-medium text-[#1E1B4B]">
+                      <span className="font-mono text-[11px] font-bold text-[#175240]">{row.id}</span>
+                      <span className="rounded-full border border-[#DCE3DF] bg-[#F5F8F6] px-2 py-0.5 font-mono text-[10px] font-medium text-[#16231E]">
                         {row.sku}
                       </span>
                     </div>
-                    <h3 className="mt-1 truncate text-sm font-bold text-[#1E1B4B]">{row.productName}</h3>
+                    <h3 className="mt-1 truncate text-sm font-bold text-[#16231E]">{row.productName}</h3>
                     <p className="truncate text-xs text-slate-500">
                       {row.category} · {row.storageLocation}
                     </p>
@@ -221,10 +221,10 @@ export default function InventoryTable({
                   </Badge>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 rounded-xl border border-[#ECEEF6] bg-[#FAF9FD] p-3 text-xs">
+                <div className="grid grid-cols-3 gap-2 rounded-xl border border-[#E7ECE9] bg-[#F8FAF9] p-3 text-xs">
                   <div>
                     <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Available</p>
-                    <p className="mt-0.5 font-bold tabular-nums text-[#1E1B4B]">
+                    <p className="mt-0.5 font-bold tabular-nums text-[#16231E]">
                       {row.availableQuantity}{' '}
                       <span className="text-[10px] font-normal text-slate-400">{row.unitOfMeasurement}</span>
                     </p>
@@ -234,13 +234,13 @@ export default function InventoryTable({
                   </div>
                   <div>
                     <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Unit Price</p>
-                    <p className="mt-0.5 font-semibold tabular-nums text-[#1E1B4B]">
+                    <p className="mt-0.5 font-semibold tabular-nums text-[#16231E]">
                       {formatCurrency(row.unitPrice)}
                     </p>
                   </div>
                   <div className="text-right">
                     <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Total Value</p>
-                    <p className="mt-0.5 font-bold tabular-nums text-[#1E1B4B]">
+                    <p className="mt-0.5 font-bold tabular-nums text-[#16231E]">
                       {formatCurrency(row.totalValue)}
                     </p>
                   </div>
@@ -255,9 +255,9 @@ export default function InventoryTable({
                         e.stopPropagation();
                         onViewItem(row);
                       }}
-                      className="inline-flex items-center gap-1 rounded-xl border border-[#E4E6F1] bg-white px-3 py-1.5 text-xs font-semibold text-[#1E1B4B] hover:bg-[#F8F7FC]"
+                      className="inline-flex items-center gap-1 rounded-xl border border-[#DCE3DF] bg-white px-3 py-1.5 text-xs font-semibold text-[#16231E] hover:bg-[#F5F8F6]"
                     >
-                      <Eye className="h-3.5 w-3.5 text-[#4F46E5]" />
+                      <Eye className="h-3.5 w-3.5 text-[#1B5E4A]" />
                       View
                     </button>
                     <button
@@ -266,7 +266,7 @@ export default function InventoryTable({
                         e.stopPropagation();
                         onEditItem(row);
                       }}
-                      className="inline-flex items-center gap-1 rounded-xl border border-[#E4E6F1] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-[#F8F7FC]"
+                      className="inline-flex items-center gap-1 rounded-xl border border-[#DCE3DF] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-[#F5F8F6]"
                       aria-label={`Edit ${row.productName}`}
                     >
                       <Edit3 className="h-3.5 w-3.5" />
@@ -287,15 +287,15 @@ export default function InventoryTable({
           >
             <table className="w-full border-separate border-spacing-0 text-left">
               <thead className="sticky top-0 z-10">
-                <tr className="bg-[#F8F7FC]">
+                <tr className="bg-[#F5F8F6]">
                   <th
                     scope="col"
-                    className="border-b border-[#ECEEF6] px-5 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500"
+                    className="border-b border-[#E7ECE9] px-5 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500"
                   >
                     <button
                       type="button"
                       onClick={() => toggleHeaderSort('productName')}
-                      className="inline-flex items-center gap-1 uppercase transition-colors hover:text-[#1E1B4B]"
+                      className="inline-flex items-center gap-1 uppercase transition-colors hover:text-[#16231E]"
                     >
                       <span>Product &amp; SKU</span>
                       {renderSortIcon('productName')}
@@ -303,12 +303,12 @@ export default function InventoryTable({
                   </th>
                   <th
                     scope="col"
-                    className="border-b border-[#ECEEF6] px-4 py-3.5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap"
+                    className="border-b border-[#E7ECE9] px-4 py-3.5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap"
                   >
                     <button
                       type="button"
                       onClick={() => toggleHeaderSort('availableQuantity')}
-                      className="inline-flex flex-row-reverse items-center gap-1 uppercase transition-colors hover:text-[#1E1B4B]"
+                      className="inline-flex flex-row-reverse items-center gap-1 uppercase transition-colors hover:text-[#16231E]"
                     >
                       <span>Stock</span>
                       {renderSortIcon('availableQuantity')}
@@ -316,12 +316,12 @@ export default function InventoryTable({
                   </th>
                   <th
                     scope="col"
-                    className="border-b border-[#ECEEF6] px-4 py-3.5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap"
+                    className="border-b border-[#E7ECE9] px-4 py-3.5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap"
                   >
                     <button
                       type="button"
                       onClick={() => toggleHeaderSort('totalValue')}
-                      className="inline-flex flex-row-reverse items-center gap-1 uppercase transition-colors hover:text-[#1E1B4B]"
+                      className="inline-flex flex-row-reverse items-center gap-1 uppercase transition-colors hover:text-[#16231E]"
                     >
                       <span>Value</span>
                       {renderSortIcon('totalValue')}
@@ -329,12 +329,12 @@ export default function InventoryTable({
                   </th>
                   <th
                     scope="col"
-                    className="border-b border-[#ECEEF6] px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap"
+                    className="border-b border-[#E7ECE9] px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap"
                   >
                     <button
                       type="button"
                       onClick={() => toggleHeaderSort('stockStatus')}
-                      className="inline-flex items-center gap-1 uppercase transition-colors hover:text-[#1E1B4B]"
+                      className="inline-flex items-center gap-1 uppercase transition-colors hover:text-[#16231E]"
                     >
                       <span>Status</span>
                       {renderSortIcon('stockStatus')}
@@ -342,12 +342,12 @@ export default function InventoryTable({
                   </th>
                   <th
                     scope="col"
-                    className="hidden border-b border-[#ECEEF6] px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap xl:table-cell"
+                    className="hidden border-b border-[#E7ECE9] px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap xl:table-cell"
                   >
                     <button
                       type="button"
                       onClick={() => toggleHeaderSort('lastUpdated')}
-                      className="inline-flex items-center gap-1 uppercase transition-colors hover:text-[#1E1B4B]"
+                      className="inline-flex items-center gap-1 uppercase transition-colors hover:text-[#16231E]"
                     >
                       <span>Updated</span>
                       {renderSortIcon('lastUpdated')}
@@ -355,7 +355,7 @@ export default function InventoryTable({
                   </th>
                   <th
                     scope="col"
-                    className="border-b border-[#ECEEF6] px-5 py-3.5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap"
+                    className="border-b border-[#E7ECE9] px-5 py-3.5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap"
                   >
                     Actions
                   </th>
@@ -366,25 +366,25 @@ export default function InventoryTable({
                   <tr
                     key={row.id}
                     onClick={() => onViewItem(row)}
-                    className="group cursor-pointer transition-colors duration-150 hover:bg-[#F5F3FF]/70"
+                    className="group cursor-pointer transition-colors duration-150 hover:bg-[#EFF6F3]/70"
                   >
-                    <td className="border-b border-[#F1F1F7] px-5 py-4 align-middle group-last:border-b-0">
+                    <td className="border-b border-[#EEF2EF] px-5 py-4 align-middle group-last:border-b-0">
                       <div className="min-w-[180px] max-w-[320px]">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-mono text-[11px] font-bold text-[#5B21B6]">{row.id}</span>
-                          <span className="rounded-full border border-[#E4E6F1] bg-[#F8F7FC] px-2 py-0.5 font-mono text-[10px] font-medium text-[#1E1B4B]">
+                          <span className="font-mono text-[11px] font-bold text-[#175240]">{row.id}</span>
+                          <span className="rounded-full border border-[#DCE3DF] bg-[#F5F8F6] px-2 py-0.5 font-mono text-[10px] font-medium text-[#16231E]">
                             {row.sku}
                           </span>
                         </div>
-                        <p className="mt-1 truncate font-semibold text-[#1E1B4B]">{row.productName}</p>
+                        <p className="mt-1 truncate font-semibold text-[#16231E]">{row.productName}</p>
                         <p className="truncate text-[11px] text-slate-500">
                           {row.category} · {row.storageLocation}
                         </p>
                       </div>
                     </td>
 
-                    <td className="border-b border-[#F1F1F7] px-4 py-4 text-right align-middle whitespace-nowrap group-last:border-b-0">
-                      <p className="font-bold tabular-nums text-[#1E1B4B]">
+                    <td className="border-b border-[#EEF2EF] px-4 py-4 text-right align-middle whitespace-nowrap group-last:border-b-0">
+                      <p className="font-bold tabular-nums text-[#16231E]">
                         {row.availableQuantity}{' '}
                         <span className="text-[11px] font-normal text-slate-400">{row.unitOfMeasurement}</span>
                       </p>
@@ -393,24 +393,24 @@ export default function InventoryTable({
                       </p>
                     </td>
 
-                    <td className="border-b border-[#F1F1F7] px-4 py-4 text-right align-middle whitespace-nowrap group-last:border-b-0">
-                      <p className="font-bold tabular-nums text-[#1E1B4B]">{formatCurrency(row.totalValue)}</p>
+                    <td className="border-b border-[#EEF2EF] px-4 py-4 text-right align-middle whitespace-nowrap group-last:border-b-0">
+                      <p className="font-bold tabular-nums text-[#16231E]">{formatCurrency(row.totalValue)}</p>
                       <p className="mt-0.5 text-[11px] tabular-nums text-slate-500">
                         {formatCurrency(row.unitPrice)} / unit
                       </p>
                     </td>
 
-                    <td className="border-b border-[#F1F1F7] px-4 py-4 align-middle whitespace-nowrap group-last:border-b-0">
+                    <td className="border-b border-[#EEF2EF] px-4 py-4 align-middle whitespace-nowrap group-last:border-b-0">
                       <Badge variant={getStatusVariant(row.stockStatus)} dot>
                         {row.stockStatus}
                       </Badge>
                     </td>
 
-                    <td className="hidden border-b border-[#F1F1F7] px-4 py-4 align-middle whitespace-nowrap font-mono text-xs text-slate-500 group-last:border-b-0 xl:table-cell">
+                    <td className="hidden border-b border-[#EEF2EF] px-4 py-4 align-middle whitespace-nowrap font-mono text-xs text-slate-500 group-last:border-b-0 xl:table-cell">
                       {row.lastUpdated}
                     </td>
 
-                    <td className="border-b border-[#F1F1F7] px-5 py-4 text-right align-middle whitespace-nowrap group-last:border-b-0">
+                    <td className="border-b border-[#EEF2EF] px-5 py-4 text-right align-middle whitespace-nowrap group-last:border-b-0">
                       <div className="inline-flex items-center justify-end gap-1.5">
                         <button
                           type="button"
@@ -418,9 +418,9 @@ export default function InventoryTable({
                             e.stopPropagation();
                             onViewItem(row);
                           }}
-                          className="inline-flex items-center gap-1 rounded-xl border border-[#E4E6F1] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1E1B4B] transition-colors hover:bg-[#F3F0FF]"
+                          className="inline-flex items-center gap-1 rounded-xl border border-[#DCE3DF] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#16231E] transition-colors hover:bg-[#EAF3EF]"
                         >
-                          <Eye className="h-3.5 w-3.5 text-[#4F46E5]" />
+                          <Eye className="h-3.5 w-3.5 text-[#1B5E4A]" />
                           View
                         </button>
                         <button
@@ -429,7 +429,7 @@ export default function InventoryTable({
                             e.stopPropagation();
                             onEditItem(row);
                           }}
-                          className="inline-flex items-center gap-1 rounded-xl border border-[#E4E6F1] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-[#F3F0FF] hover:text-[#1E1B4B]"
+                          className="inline-flex items-center gap-1 rounded-xl border border-[#DCE3DF] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-[#EAF3EF] hover:text-[#16231E]"
                           aria-label={`Edit ${row.productName}`}
                         >
                           <Edit3 className="h-3.5 w-3.5" />
@@ -443,14 +443,14 @@ export default function InventoryTable({
           </div>
 
           {/* Scalable Pagination & Rows-Per-Page Footer */}
-          <div className="flex flex-col gap-3 border-t border-[#ECEEF6] bg-[#FAF9FD]/60 px-4 py-3.5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="flex flex-col gap-3 border-t border-[#E7ECE9] bg-[#F8FAF9]/60 px-4 py-3.5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div className="flex flex-wrap items-center gap-3">
               <span>
                 Showing{' '}
-                <strong className="text-[#1E1B4B] tabular-nums">
+                <strong className="text-[#16231E] tabular-nums">
                   {startIndex + 1}–{Math.min(startIndex + pageSize, sortedItems.length)}
                 </strong>{' '}
-                of <strong className="text-[#1E1B4B] tabular-nums">{sortedItems.length}</strong> items
+                of <strong className="text-[#16231E] tabular-nums">{sortedItems.length}</strong> items
               </span>
 
               <label className="inline-flex items-center gap-1.5">
@@ -459,7 +459,7 @@ export default function InventoryTable({
                   value={pageSize}
                   onChange={(e) => setPageSize(Number(e.target.value))}
                   aria-label="Rows per page"
-                  className="rounded-lg border border-[#E4E6F1] bg-white px-2 py-1 text-xs font-semibold text-[#1E1B4B] focus:border-[#5B21B6] focus:outline-none"
+                  className="rounded-lg border border-[#DCE3DF] bg-white px-2 py-1 text-xs font-semibold text-[#16231E] focus:border-[#175240] focus:outline-none"
                 >
                   {PAGE_SIZE_OPTIONS.map((size) => (
                     <option key={size} value={size}>
@@ -476,7 +476,7 @@ export default function InventoryTable({
                   type="button"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="inline-flex items-center gap-1 rounded-xl border border-[#E4E6F1] bg-white px-2.5 py-1.5 font-semibold text-[#1E1B4B] transition-colors hover:bg-[#F3F0FF] disabled:opacity-45"
+                  className="inline-flex items-center gap-1 rounded-xl border border-[#DCE3DF] bg-white px-2.5 py-1.5 font-semibold text-[#16231E] transition-colors hover:bg-[#EAF3EF] disabled:opacity-45"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
                   Prev
@@ -496,8 +496,8 @@ export default function InventoryTable({
                         aria-current={page === num ? 'page' : undefined}
                         className={`min-w-[30px] rounded-xl px-2.5 py-1.5 text-xs font-semibold tabular-nums transition-colors ${
                           page === num
-                            ? 'bg-[#1E1B4B] text-white'
-                            : 'border border-[#E4E6F1] bg-white text-slate-600 hover:bg-[#F3F0FF] hover:text-[#1E1B4B]'
+                            ? 'bg-[#16231E] text-white'
+                            : 'border border-[#DCE3DF] bg-white text-slate-600 hover:bg-[#EAF3EF] hover:text-[#16231E]'
                         }`}
                       >
                         {num}
@@ -510,7 +510,7 @@ export default function InventoryTable({
                   type="button"
                   disabled={page >= totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="inline-flex items-center gap-1 rounded-xl border border-[#E4E6F1] bg-white px-2.5 py-1.5 font-semibold text-[#1E1B4B] transition-colors hover:bg-[#F3F0FF] disabled:opacity-45"
+                  className="inline-flex items-center gap-1 rounded-xl border border-[#DCE3DF] bg-white px-2.5 py-1.5 font-semibold text-[#16231E] transition-colors hover:bg-[#EAF3EF] disabled:opacity-45"
                 >
                   Next
                   <ChevronRight className="h-3.5 w-3.5" />

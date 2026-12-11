@@ -94,8 +94,8 @@ export default function Vendors() {
       render: (row) => (
         <div>
           <div className="flex items-center gap-2">
-            <span className="font-mono text-[11px] font-bold text-[#5B21B6]">{row.vendorId}</span>
-            <p className="font-semibold text-[#1E1B4B]">{row.companyName}</p>
+            <span className="font-mono text-[11px] font-bold text-[#175240]">{row.vendorId}</span>
+            <p className="font-semibold text-[#16231E]">{row.companyName}</p>
           </div>
           <p className="mt-0.5 text-xs text-slate-500">
             {row.category} • {row.address}
@@ -108,7 +108,7 @@ export default function Vendors() {
       label: 'Primary Contact',
       render: (row) => (
         <div className="text-xs">
-          <p className="font-medium text-[#1E1B4B]">{row.contactPerson}</p>
+          <p className="font-medium text-[#16231E]">{row.contactPerson}</p>
           <p className="text-slate-500">{row.email}</p>
         </div>
       ),
@@ -118,7 +118,7 @@ export default function Vendors() {
       label: 'Terms & SLA',
       render: (row) => (
         <div className="text-xs">
-          <p className="font-medium text-[#1E1B4B]">{row.deliveryTime}</p>
+          <p className="font-medium text-[#16231E]">{row.deliveryTime}</p>
           <p className="text-slate-500">{row.paymentTerms}</p>
         </div>
       ),
@@ -130,13 +130,13 @@ export default function Vendors() {
         const evaluated = row.totalOrders > 0 && row.reliabilityScore !== null && row.reliabilityScore !== undefined;
         return evaluated ? (
           <div className="flex items-center gap-2.5">
-            <div className="h-2 w-16 overflow-hidden rounded-full bg-[#EDF3FA]">
+            <div className="h-2 w-16 overflow-hidden rounded-full bg-[#E8EFEA]">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#4F46E5] to-[#14B8A6]"
+                className="h-full rounded-full bg-gradient-to-r from-[#1B5E4A] to-[#217A5E]"
                 style={{ width: `${row.reliabilityScore}%` }}
               />
             </div>
-            <span className="text-xs font-bold tabular-nums text-[#1E1B4B]">{row.reliabilityScore}/100</span>
+            <span className="text-xs font-bold tabular-nums text-[#16231E]">{row.reliabilityScore}/100</span>
           </div>
         ) : (
           <Badge variant="slate">Not Evaluated</Badge>
@@ -164,9 +164,9 @@ export default function Vendors() {
               e.stopPropagation();
               setDetailVendorId(row._id);
             }}
-            className="inline-flex items-center gap-1 rounded-xl border border-[#E4E6F1] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1E1B4B] hover:bg-[#F8F7FC]"
+            className="inline-flex items-center gap-1 rounded-xl border border-[#DCE3DF] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#16231E] hover:bg-[#F5F8F6]"
           >
-            <Eye className="h-3.5 w-3.5 text-[#4F46E5]" />
+            <Eye className="h-3.5 w-3.5 text-[#1B5E4A]" />
             View
           </button>
           <button
@@ -175,7 +175,7 @@ export default function Vendors() {
               e.stopPropagation();
               setFormModalState({ open: true, vendor: row });
             }}
-            className="inline-flex items-center gap-1 rounded-xl border border-[#E4E6F1] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-[#F8F7FC]"
+            className="inline-flex items-center gap-1 rounded-xl border border-[#DCE3DF] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-[#F5F8F6]"
             aria-label={`Edit ${row.companyName}`}
           >
             <Edit3 className="h-3.5 w-3.5" />
@@ -193,12 +193,12 @@ export default function Vendors() {
         subtitle="Register suppliers, manage commercial terms, and monitor verified historical performance."
         actions={
           <>
-            <div className="inline-flex rounded-xl border border-[#E2E8F0] bg-[#F8FAFD] p-1">
+            <div className="inline-flex rounded-xl border border-[#E2E8F0] bg-[#F6F8F7] p-1">
               <button
                 type="button"
                 onClick={() => setActiveTab('directory')}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  activeTab === 'directory' ? 'bg-white text-[#0F172A] shadow-2xs' : 'text-slate-500 hover:text-[#0F172A]'
+                  activeTab === 'directory' ? 'bg-white text-[#16231E] shadow-2xs' : 'text-slate-500 hover:text-[#16231E]'
                 }`}
               >
                 Supplier Directory
@@ -207,14 +207,14 @@ export default function Vendors() {
                 type="button"
                 onClick={() => setActiveTab('catalogue')}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  activeTab === 'catalogue' ? 'bg-white text-[#0F172A] shadow-2xs' : 'text-slate-500 hover:text-[#0F172A]'
+                  activeTab === 'catalogue' ? 'bg-white text-[#16231E] shadow-2xs' : 'text-slate-500 hover:text-[#16231E]'
                 }`}
               >
                 CSV Import &amp; Offer Catalogue
               </button>
             </div>
             <Button variant="secondary" onClick={() => loadVendors()} loading={vendorsLoading}>
-              <RefreshCw className={`h-3.5 w-3.5 text-[#5B21B6] ${vendorsLoading ? 'hidden' : ''}`} />
+              <RefreshCw className={`h-3.5 w-3.5 text-[#175240] ${vendorsLoading ? 'hidden' : ''}`} />
               Refresh
             </Button>
             <Button variant="primary" onClick={() => setFormModalState({ open: true, vendor: null })}>
@@ -235,9 +235,9 @@ export default function Vendors() {
       )}
 
       {successBanner && (
-        <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#BDECE4] bg-[#E6F8F5] px-4 py-3 text-xs font-semibold text-[#0F766E]">
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#C5E2D4] bg-[#EAF3EF] px-4 py-3 text-xs font-semibold text-[#134234]">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0D9488]" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#175240]" />
             <span>{successBanner}</span>
           </div>
           <button type="button" onClick={() => setSuccessBanner('')} className="text-[11px] underline">
@@ -283,8 +283,8 @@ export default function Vendors() {
                   onClick={() => setStatusFilter(tab)}
                   className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                     statusFilter === tab
-                      ? 'bg-[#1E1B4B] text-white'
-                      : 'bg-[#F8F7FC] text-slate-600 hover:bg-[#E4EFFB]'
+                      ? 'bg-[#16231E] text-white'
+                      : 'bg-[#F5F8F6] text-slate-600 hover:bg-[#E4EFFB]'
                   }`}
                 >
                   {tab}
@@ -293,12 +293,12 @@ export default function Vendors() {
             </div>
           </div>
 
-          <div className="inline-flex rounded-xl border border-[#E4E6F1] bg-[#F8F7FC] p-1 self-start lg:self-auto">
+          <div className="inline-flex rounded-xl border border-[#DCE3DF] bg-[#F5F8F6] p-1 self-start lg:self-auto">
             <button
               type="button"
               onClick={() => setViewMode('grid')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                viewMode === 'grid' ? 'bg-white text-[#1E1B4B] shadow-2xs' : 'text-slate-500'
+                viewMode === 'grid' ? 'bg-white text-[#16231E] shadow-2xs' : 'text-slate-500'
               }`}
             >
               <LayoutGrid className="h-3.5 w-3.5" />
@@ -308,7 +308,7 @@ export default function Vendors() {
               type="button"
               onClick={() => setViewMode('table')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                viewMode === 'table' ? 'bg-white text-[#1E1B4B] shadow-2xs' : 'text-slate-500'
+                viewMode === 'table' ? 'bg-white text-[#16231E] shadow-2xs' : 'text-slate-500'
               }`}
             >
               <List className="h-3.5 w-3.5" />
@@ -356,7 +356,7 @@ export default function Vendors() {
                 <button
                   type="button"
                   onClick={() => setFormModalState({ open: true, vendor: null })}
-                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#5B21B6] px-4 py-2 text-xs font-semibold text-white"
+                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#1B5E4A] to-[#175240] px-4 py-2 text-xs font-semibold text-white"
                 >
                   <Plus className="h-4 w-4" />
                   Register First Vendor
@@ -385,12 +385,12 @@ export default function Vendors() {
                 <div onClick={() => setDetailVendorId(vendor._id)}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#DDD6FE] bg-gradient-to-br from-[#F3F0FF] to-[#E6F8F5] font-display text-sm font-bold text-[#1E1B4B]">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#CEE2D8] bg-gradient-to-br from-[#EAF3EF] to-[#EAF3EF] font-display text-sm font-bold text-[#16231E]">
                         {initials}
                       </div>
                       <div className="min-w-0">
-                        <span className="font-mono text-[10px] font-bold text-[#5B21B6]">{vendor.vendorId}</span>
-                        <h3 className="truncate font-display text-sm font-bold text-[#1E1B4B]">{vendor.companyName}</h3>
+                        <span className="font-mono text-[10px] font-bold text-[#175240]">{vendor.vendorId}</span>
+                        <h3 className="truncate font-display text-sm font-bold text-[#16231E]">{vendor.companyName}</h3>
                         <p className="truncate text-xs text-slate-500">{vendor.category}</p>
                       </div>
                     </div>
@@ -400,13 +400,13 @@ export default function Vendors() {
                   </div>
 
                   {/* Performance Summary */}
-                  <div className="mt-5 rounded-2xl border border-[#ECEEF6] bg-[#F9F8FC] p-4">
+                  <div className="mt-5 rounded-2xl border border-[#E7ECE9] bg-[#F7FAF8] p-4">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-semibold text-slate-600">Reliability Score</span>
                       {isEvaluated ? (
-                        <span className="font-bold text-[#1E1B4B] tabular-nums">{vendor.reliabilityScore} / 100</span>
+                        <span className="font-bold text-[#16231E] tabular-nums">{vendor.reliabilityScore} / 100</span>
                       ) : (
-                        <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-500 border border-[#E6E8F2]">
+                        <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-500 border border-[#E5EAE7]">
                           Not Evaluated
                         </span>
                       )}
@@ -415,7 +415,7 @@ export default function Vendors() {
                     {isEvaluated && (
                       <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#E3ECF7]">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-[#4F46E5] to-[#14B8A6]"
+                          className="h-full rounded-full bg-gradient-to-r from-[#1B5E4A] to-[#217A5E]"
                           style={{ width: `${vendor.reliabilityScore}%` }}
                         />
                       </div>
@@ -424,17 +424,17 @@ export default function Vendors() {
                     <div className="mt-3 grid grid-cols-3 gap-2 text-[11px]">
                       <div>
                         <span className="block text-slate-400">Orders</span>
-                        <span className="font-bold text-[#1E1B4B] tabular-nums">{vendor.totalOrders ?? 0}</span>
+                        <span className="font-bold text-[#16231E] tabular-nums">{vendor.totalOrders ?? 0}</span>
                       </div>
                       <div>
                         <span className="block text-slate-400">Delivered</span>
-                        <span className="font-bold text-[#0F766E] tabular-nums">
+                        <span className="font-bold text-[#134234] tabular-nums">
                           {vendor.successfulDeliveries ?? 0}
                         </span>
                       </div>
                       <div>
                         <span className="block text-slate-400">Stated SLA</span>
-                        <span className="font-bold text-[#1E1B4B] truncate block">{vendor.deliveryTime}</span>
+                        <span className="font-bold text-[#16231E] truncate block">{vendor.deliveryTime}</span>
                       </div>
                     </div>
                   </div>
@@ -442,11 +442,11 @@ export default function Vendors() {
                   {/* Contact Info */}
                   <div className="mt-4 space-y-2 text-xs text-slate-600">
                     <div className="flex items-center gap-2.5">
-                      <Mail className="h-3.5 w-3.5 shrink-0 text-[#4F46E5]" />
+                      <Mail className="h-3.5 w-3.5 shrink-0 text-[#1B5E4A]" />
                       <span className="truncate">{vendor.email}</span>
                     </div>
                     <div className="flex items-center gap-2.5">
-                      <Phone className="h-3.5 w-3.5 shrink-0 text-[#14B8A6]" />
+                      <Phone className="h-3.5 w-3.5 shrink-0 text-[#217A5E]" />
                       <span>{vendor.phone}</span>
                     </div>
                     <div className="flex items-center gap-2.5">
@@ -457,14 +457,14 @@ export default function Vendors() {
                 </div>
 
                 {/* Card Footer */}
-                <div className="mt-5 flex items-center justify-between gap-2 border-t border-[#EDF3FA] pt-4">
+                <div className="mt-5 flex items-center justify-between gap-2 border-t border-[#E8EFEA] pt-4">
                   <div className="flex items-center gap-2 text-[11px] font-medium text-slate-500">
-                    <ShieldCheck className="h-3.5 w-3.5 text-[#14B8A6]" />
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#217A5E]" />
                     <span>{vendor.paymentTerms}</span>
                     {vendor.gstNumber && (
                       <>
                         <span>•</span>
-                        <span className="font-mono text-[#1E1B4B]">{vendor.gstNumber}</span>
+                        <span className="font-mono text-[#16231E]">{vendor.gstNumber}</span>
                       </>
                     )}
                   </div>
@@ -473,14 +473,14 @@ export default function Vendors() {
                     <button
                       type="button"
                       onClick={() => setFormModalState({ open: true, vendor })}
-                      className="rounded-xl border border-[#E4E6F1] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:bg-[#F8F7FC]"
+                      className="rounded-xl border border-[#DCE3DF] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:bg-[#F5F8F6]"
                     >
                       Edit
                     </button>
                     <button
                       type="button"
                       onClick={() => setDetailVendorId(vendor._id)}
-                      className="inline-flex items-center gap-1 rounded-xl bg-[#F3F0FF] px-3 py-1.5 text-[11px] font-semibold text-[#5B21B6] transition hover:bg-[#EDE9FE]"
+                      className="inline-flex items-center gap-1 rounded-xl bg-[#EAF3EF] px-3 py-1.5 text-[11px] font-semibold text-[#175240] transition hover:bg-[#E2EFE9]"
                     >
                       <Clock className="h-3 w-3" />
                       Details

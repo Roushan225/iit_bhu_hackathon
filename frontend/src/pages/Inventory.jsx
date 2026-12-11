@@ -180,7 +180,7 @@ export default function Inventory() {
         actions={
           <>
             <Button variant="secondary" onClick={handleRefresh} loading={refreshing}>
-              <RefreshCw className={`h-3.5 w-3.5 text-[#5B21B6] ${refreshing ? 'hidden' : ''}`} />
+              <RefreshCw className={`h-3.5 w-3.5 text-[#175240] ${refreshing ? 'hidden' : ''}`} />
               Refresh
             </Button>
             <Button variant="primary" onClick={() => setFormModalState({ open: true, item: null })}>
@@ -195,9 +195,9 @@ export default function Inventory() {
 
       {/* Toast Notification */}
       {notification && (
-        <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#BDECE4] bg-[#E6F8F5] px-4 py-3 text-xs font-semibold text-[#0F766E]">
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#C5E2D4] bg-[#EAF3EF] px-4 py-3 text-xs font-semibold text-[#134234]">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0D9488]" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#175240]" />
             <span>{notification}</span>
           </div>
           <button type="button" onClick={() => setNotification('')} className="text-[11px] underline">
@@ -207,17 +207,17 @@ export default function Inventory() {
       )}
 
       {/* Navigation Tabs */}
-      <div className="flex w-full overflow-x-auto gap-1.5 rounded-2xl border border-[#E4E6F1] bg-white p-1.5 shadow-2xs sm:w-fit">
+      <div className="flex w-full overflow-x-auto gap-1.5 rounded-2xl border border-[#DCE3DF] bg-white p-1.5 shadow-2xs sm:w-fit">
         <button
           type="button"
           onClick={() => setActiveTab('directory')}
           className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition ${
             activeTab === 'directory'
-              ? 'border border-[#DDD6FE] bg-gradient-to-r from-[#F3F0FF] to-[#E6F8F5] text-[#1E1B4B]'
-              : 'text-slate-500 hover:text-[#1E1B4B]'
+              ? 'border border-[#CEE2D8] bg-gradient-to-r from-[#EAF3EF] to-[#EAF3EF] text-[#16231E]'
+              : 'text-slate-500 hover:text-[#16231E]'
           }`}
         >
-          <LayoutDashboard className="h-3.5 w-3.5 text-[#5B21B6]" />
+          <LayoutDashboard className="h-3.5 w-3.5 text-[#175240]" />
           Overview &amp; Directory
         </button>
 
@@ -226,8 +226,8 @@ export default function Inventory() {
           onClick={() => setActiveTab('alerts')}
           className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition ${
             activeTab === 'alerts'
-              ? 'border border-[#DDD6FE] bg-gradient-to-r from-[#F3F0FF] to-[#E6F8F5] text-[#1E1B4B]'
-              : 'text-slate-500 hover:text-[#1E1B4B]'
+              ? 'border border-[#CEE2D8] bg-gradient-to-r from-[#EAF3EF] to-[#EAF3EF] text-[#16231E]'
+              : 'text-slate-500 hover:text-[#16231E]'
           }`}
         >
           <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
@@ -244,11 +244,11 @@ export default function Inventory() {
           onClick={() => setActiveTab('movements')}
           className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition ${
             activeTab === 'movements'
-              ? 'border border-[#DDD6FE] bg-gradient-to-r from-[#F3F0FF] to-[#E6F8F5] text-[#1E1B4B]'
-              : 'text-slate-500 hover:text-[#1E1B4B]'
+              ? 'border border-[#CEE2D8] bg-gradient-to-r from-[#EAF3EF] to-[#EAF3EF] text-[#16231E]'
+              : 'text-slate-500 hover:text-[#16231E]'
           }`}
         >
-          <History className="h-3.5 w-3.5 text-[#4F46E5]" />
+          <History className="h-3.5 w-3.5 text-[#1B5E4A]" />
           Stock Movements
         </button>
 
@@ -257,11 +257,11 @@ export default function Inventory() {
           onClick={() => setActiveTab('check')}
           className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition ${
             activeTab === 'check'
-              ? 'border border-[#DDD6FE] bg-gradient-to-r from-[#F3F0FF] to-[#E6F8F5] text-[#1E1B4B]'
-              : 'text-slate-500 hover:text-[#1E1B4B]'
+              ? 'border border-[#CEE2D8] bg-gradient-to-r from-[#EAF3EF] to-[#EAF3EF] text-[#16231E]'
+              : 'text-slate-500 hover:text-[#16231E]'
           }`}
         >
-          <ClipboardCheck className="h-3.5 w-3.5 text-[#0D9488]" />
+          <ClipboardCheck className="h-3.5 w-3.5 text-[#175240]" />
           PR Inventory Check
         </button>
       </div>

@@ -269,18 +269,18 @@ export default function VendorFormModal({ isOpen, onClose, initialVendor = null,
           />
         </FormField>
 
-        <div className="flex justify-end gap-2.5 border-t border-[#EDF3FA] pt-4">
+        <div className="flex justify-end gap-2.5 border-t border-[#E8EFEA] pt-4">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-[#E4E6F1] px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-[#F8F7FC]"
+            className="rounded-xl border border-[#DCE3DF] px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-[#F5F8F6]"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#5B21B6] px-5 py-2 text-xs font-semibold text-white transition hover:brightness-105 disabled:opacity-60"
+            className="rounded-xl bg-gradient-to-r from-[#1B5E4A] to-[#175240] px-5 py-2 text-xs font-semibold text-white transition hover:brightness-105 disabled:opacity-60"
           >
             {submitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Register Vendor'}
           </button>
