@@ -164,8 +164,9 @@ async def stream_resume_procurement_request(
 ) -> StreamingResponse:
     """Stream real-time inline resume & evaluation progress over SSE."""
     def _run(on_event: Callable[[dict[str, Any]], None]):
-        with get_engine().begin() as connection:
-            return resume_saved_workflow(connection, request_id, payload, on_event=on_event)
+        with langsmith_trace_context(get_settings(), "agent", "procurement", "resume"):
+            with get_engine().begin() as connection:
+                return resume_saved_workflow(connection, request_id, payload, on_event=on_event)
 
     return _stream_workflow(_run)
 
@@ -179,8 +180,9 @@ async def stream_evaluate_procurement_request(
     if decision.human_approval is not None:
         require_reviewer_authorization()
     def _run(on_event: Callable[[dict[str, Any]], None]):
-        with get_engine().begin() as connection:
-            return evaluate_saved(connection, request_id, decision, on_event=on_event)
+        with langsmith_trace_context(get_settings(), "agent", "procurement", "saved-workflow"):
+            with get_engine().begin() as connection:
+                return evaluate_saved(connection, request_id, decision, on_event=on_event)
 
     return _stream_workflow(_run)
 
@@ -260,6 +262,8 @@ def procurement_intake_chat(payload: IntakeChatRequest) -> IntakeChatResponse:
             return run_intake_chat(connection, payload, get_settings())
     except HTTPException:
         raise
+    except (GuardrailInputError, ValueError):
+        raise HTTPException(status_code=422, detail="Invalid procurement input") from None
     except (SQLAlchemyError, RuntimeError) as exc:
         logger.error(
             "Database failure during procurement intake chat; correlation_id=%s error_category=%s",

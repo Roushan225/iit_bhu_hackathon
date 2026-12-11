@@ -359,6 +359,27 @@ class LLMGatewayTests(unittest.IsolatedAsyncioTestCase):
                 )
         client_factory.assert_not_called()
 
+    async def test_aclose_closes_and_clears_loop_client(self) -> None:
+        with (
+            patch("app.services.llm_gateway.AsyncOpenAI") as client_factory,
+            patch("app.services.llm_gateway.logfire.span", side_effect=self.fake_span([])),
+        ):
+            client_factory.return_value.chat.completions.with_raw_response.create = AsyncMock(
+                return_value=self.raw_response("ok")
+            )
+            client_factory.return_value.close = AsyncMock()
+            gateway = LLMGateway(Settings(litellm_master_key=SecretStr("unit-test-key")))
+            await gateway.complete_text(
+                model="gpt-oss-20b",
+                system_prompt="system",
+                user_prompt="user",
+                temperature=0,
+                max_tokens=32,
+            )
+            await gateway.aclose()
+            await gateway.aclose()
+        client_factory.return_value.close.assert_awaited_once()
+
 
 if __name__ == "__main__":
     unittest.main()

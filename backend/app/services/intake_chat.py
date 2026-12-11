@@ -6,6 +6,7 @@ import logging
 import re
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
+from http.client import HTTPException as HttpProtocolError
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -93,8 +94,81 @@ REQUIRED_LABELS = {
 }
 
 
+_MAX_DRAFT_QUANTITY = 100000
+_MAX_DRAFT_PRICE = Decimal("999999999999.99")
+_DRAFT_STRING_LIMITS = {
+    "title": 240,
+    "itemName": 500,
+    "description": 3000,
+    "justification": 3000,
+    "department": 160,
+    "requestedBy": 200,
+    "deliveryLocation": 240,
+}
+_NON_NAME_FIRST_WORDS = {
+    "a", "about", "actually", "an", "asking", "checking", "confirming",
+    "done", "drafting", "for", "from", "here", "in", "just", "looking",
+    "need", "needing", "ok", "okay", "on", "ordering", "procuring", "ready",
+    "requesting", "the", "trying", "urgent", "want", "with",
+}
+_NAME_STOP_WORDS = (
+    r"\b(?:and|for|with|from|in|on|by|at|under|max|around|delivery|deliver|"
+    r"needed|need|want|budget|price|cost|qty|quantity|unit|per|rs|inr|usd|"
+    r"confirm|required|req|deadline|before)\b"
+)
+
+
 def _tokens(value: str) -> list[str]:
     return [tok for tok in re.findall(r"[a-z0-9]+", value.casefold()) if len(tok) >= 3]
+
+
+def _singularize(token: str) -> str:
+    if token.endswith(("shes", "ches", "xes", "zes", "sses")) and len(token) > 4:
+        return token[:-2]
+    if token.endswith("ies") and len(token) > 4:
+        return token[:-3] + "y"
+    if token.endswith("s") and not token.endswith("ss") and len(token) > 3:
+        return token[:-1]
+    return token
+
+
+def _score_distinct_items(text_value: str, distinct_items: list[str]) -> tuple[str | None, list[str]]:
+    tokens = [_singularize(tok) for tok in _tokens(text_value)]
+    if not tokens:
+        return None, []
+    scored: list[tuple[int, str]] = []
+    for key in distinct_items:
+        key_tokens = set(_tokens(key))
+        hits = sum(
+            1
+            for stem in tokens
+            if stem in key_tokens
+            or (len(stem) >= 4 and any(kt.startswith(stem) for kt in key_tokens))
+            or re.search(rf"\b{re.escape(stem)}", key) is not None
+        )
+        if hits > 0:
+            scored.append((hits, key))
+    scored.sort(key=lambda pair: (-pair[0], pair[1]))
+    suggested = [pair[1].title() for pair in scored[:5]]
+    return (scored[0][1] if scored else None), suggested
+
+
+def _extract_requester_name(text_value: str) -> str | None:
+    match = re.search(
+        r"(?:my name is|requested by|requester(?:\s+name)?|i am|this is|name\s*[:\-])\s*[:\-]?\s*([A-Za-z][A-Za-z.\s']{1,50})",
+        text_value,
+        re.I,
+    )
+    if not match:
+        return None
+    raw = re.split(r"[,.;\n]|" + _NAME_STOP_WORDS, match.group(1), maxsplit=1, flags=re.I)[0]
+    words = [w for w in raw.strip().split() if w]
+    if not words or len(words) > 4:
+        return None
+    if words[0].casefold() in _NON_NAME_FIRST_WORDS:
+        return None
+    cleaned = " ".join(words)[:200]
+    return cleaned.title() if len(cleaned) >= 2 else None
 
 
 def _city_in_text(value: str) -> str | None:
@@ -128,11 +202,36 @@ def _parse_flexible_date(raw: Any) -> date | None:
     text_val = raw.strip()
     if not text_val:
         return None
-    for fmt in ("%Y-%m-%d", "%d-%m-%Y", "%d/%m/%Y", "%d %b %Y", "%d %B %Y", "%b %d, %Y"):
+    for fmt in (
+        "%Y-%m-%d",
+        "%d-%m-%Y",
+        "%d/%m/%Y",
+        "%d %b %Y",
+        "%d %B %Y",
+        "%b %d, %Y",
+        "%B %d, %Y",
+        "%b %d %Y",
+        "%B %d %Y",
+    ):
         try:
             return datetime.strptime(text_val, fmt).date()
         except ValueError:
             continue
+    return None
+
+
+def _parse_bounded_price(raw_num: str, *, thousands: bool = False) -> Decimal | None:
+    try:
+        val = Decimal(raw_num)
+    except InvalidOperation:
+        return None
+    if thousands:
+        val *= Decimal("1000")
+    exponent = val.as_tuple().exponent
+    if isinstance(exponent, int) and exponent < -2:
+        val = val.quantize(Decimal("0.01"))
+    if Decimal("0") < val <= _MAX_DRAFT_PRICE:
+        return val
     return None
 
 
@@ -151,21 +250,20 @@ def _sanitize_llm_draft(base: IntakeDraft, raw_patch: dict[str, Any] | None) -> 
                 continue
 
         if key == "quantity":
-            if isinstance(val, int) and val >= 1:
+            if isinstance(val, int) and not isinstance(val, bool) and 1 <= val <= _MAX_DRAFT_QUANTITY:
                 merged[key] = val
             else:
                 m = re.search(r"\d+", str(val))
-                if m and int(m.group(0)) >= 1:
-                    merged[key] = int(m.group(0))
+                if m:
+                    parsed_qty = int(m.group(0))
+                    if 1 <= parsed_qty <= _MAX_DRAFT_QUANTITY:
+                        merged[key] = parsed_qty
         elif key == "estimatedUnitPrice":
             cleaned = re.sub(r"[^0-9.]", "", str(val))
             if cleaned:
-                try:
-                    num = Decimal(cleaned)
-                    if num > 0:
-                        merged[key] = num
-                except InvalidOperation:
-                    pass
+                parsed_price = _parse_bounded_price(cleaned)
+                if parsed_price is not None:
+                    merged[key] = parsed_price
         elif key == "requiredDeliveryDate":
             parsed_date = _parse_flexible_date(val)
             if parsed_date is not None:
@@ -184,6 +282,8 @@ def _sanitize_llm_draft(base: IntakeDraft, raw_patch: dict[str, Any] | None) -> 
         elif key == "category":
             matched_cat = next((c for c in ALLOWED_CATEGORIES if c.casefold() == str(val).casefold()), None)
             merged[key] = matched_cat or str(val)[:100]
+        elif key in _DRAFT_STRING_LIMITS:
+            merged[key] = str(val)[: _DRAFT_STRING_LIMITS[key]]
         else:
             merged[key] = val
 
@@ -209,27 +309,9 @@ def lookup_db_context(
                 matched_item_key = key
                 break
         if not matched_item_key:
-            search_toks = _tokens(search_item)
-            scored = [
-                (sum(1 for tok in search_toks if tok.rstrip("s") in key), key)
-                for key in distinct_items
-            ]
-            scored = [pair for pair in scored if pair[0] > 0]
-            scored.sort(key=lambda pair: (-pair[0], pair[1]))
-            suggested_items = [pair[1].title() for pair in scored[:5]]
-            if scored:
-                matched_item_key = scored[0][1]
+            matched_item_key, suggested_items = _score_distinct_items(search_item, distinct_items)
     else:
-        msg_toks = _tokens(latest_text)
-        scored = [
-            (sum(1 for tok in msg_toks if tok.rstrip("s") in key), key)
-            for key in distinct_items
-        ]
-        scored = [pair for pair in scored if pair[0] > 0]
-        scored.sort(key=lambda pair: (-pair[0], pair[1]))
-        suggested_items = [pair[1].title() for pair in scored[:5]]
-        if scored:
-            matched_item_key = scored[0][1]
+        matched_item_key, suggested_items = _score_distinct_items(latest_text, distinct_items)
 
     inv_match: dict | None = None
     inv_lookup_name = matched_item_key or search_item
@@ -324,7 +406,7 @@ def _fallback_extract(text_value: str, draft: IntakeDraft, matched_item: str | N
         data["itemName"] = matched_item.title()
 
     qty_match = re.search(
-        r"\b(\d{1,5})\s+(?:[a-z0-9\-\.]+\s+){0,3}(?:units?|pcs?|pieces?|nos?|laptops?|monitors?|docks?|switches?|chairs?|printers?|workstations?|licenses?|keys?)\b",
+        r"\b(\d{1,5})\s+(?:[a-z0-9\-\.&]+\s+){0,4}(?:units?|pcs?|pieces?|nos?|laptops?|monitors?|docks?|switches?|chairs?|printers?|workstations?|licenses?|keys?|combos?|desks?|webcams?|ssds?|appliances?|terminals?|shredders?|ups|multimeters?|oscilloscopes?|boxes?|points?)\b",
         text_value,
         re.I,
     )
@@ -334,30 +416,31 @@ def _fallback_extract(text_value: str, draft: IntakeDraft, matched_item: str | N
         qty_match = re.search(r"(\d{1,4})", text_value)
     if qty_match:
         qty = int(qty_match.group(1))
-        if qty > 0:
+        if 1 <= qty <= _MAX_DRAFT_QUANTITY:
             data["quantity"] = qty
 
     price_match = re.search(
-        r"(?:₹|rs\.?|inr|budget|price|cost|around|max|ceiling)\s*[:\-]?\s*([0-9,]+(?:\.[0-9]{1,2})?)\s*(k)?",
+        r"(?:₹|rs\.?|inr|usd|\$|budget|price|cost|around|max|ceiling|under)\s*(?:is|of|at)?\s*[:\-]?\s*(?:₹|rs\.?|inr|\$)?\s*([0-9,]+(?:\.[0-9]{1,2})?)\s*(k)?\b",
         text_value,
         re.I,
     )
+    if not price_match:
+        price_match = re.search(
+            r"\b([0-9,]+(?:\.[0-9]{1,2})?)\s*(k)?\s*(?:₹|rs\.?|inr|usd|rupees|/\s*unit|per\s+unit)\b",
+            text_value,
+            re.I,
+        )
     if not price_match and data["quantity"] and not data["estimatedUnitPrice"]:
         price_match = re.fullmatch(r"\s*([0-9,]+(?:\.[0-9]{1,2})?)\s*(k)?\s*", text_value, re.I)
     if price_match:
         raw_num = price_match.group(1).replace(",", "")
-        try:
-            val = Decimal(raw_num)
-            if price_match.group(2):
-                val *= Decimal("1000")
-            if val > 0:
-                data["estimatedUnitPrice"] = val
-        except InvalidOperation:
-            pass
+        parsed_price = _parse_bounded_price(raw_num, thousands=bool(price_match.group(2)))
+        if parsed_price is not None:
+            data["estimatedUnitPrice"] = parsed_price
 
     if "usd" in text_value.casefold() or "$" in text_value:
         data["currency"] = "USD"
-    elif "inr" in text_value.casefold() or "₹" in text_value or "rs" in text_value.casefold():
+    elif "inr" in text_value.casefold() or "₹" in text_value or re.search(r"\brs\.?\b", text_value, re.I):
         data["currency"] = "INR"
 
     city = _city_in_text(text_value)
@@ -369,6 +452,11 @@ def _fallback_extract(text_value: str, draft: IntakeDraft, matched_item: str | N
             data["department"] = dept
             break
     date_match = re.search(r"\b(20\d{2}-\d{2}-\d{2}|\d{2}[-/]\d{2}[-/]20\d{2})\b", text_value)
+    if not date_match:
+        date_match = re.search(
+            r"\b(\d{1,2}\s+[A-Za-z]{3,9}\s+20\d{2}|[A-Za-z]{3,9}\s+\d{1,2},?\s+20\d{2})\b",
+            text_value,
+        )
     if date_match:
         parsed_d = _parse_flexible_date(date_match.group(1))
         if parsed_d:
@@ -378,9 +466,9 @@ def _fallback_extract(text_value: str, draft: IntakeDraft, matched_item: str | N
         if days_match:
             data["requiredDeliveryDate"] = date.today() + timedelta(days=int(days_match.group(1)))
 
-    name_match = re.search(r"(?:my name is|requested by|requester|i am|this is|name[:\s]+)\s*([A-Za-z][A-Za-z\s]{1,35})", text_value, re.I)
-    if name_match:
-        data["requestedBy"] = name_match.group(1).strip().title()
+    requester_name = _extract_requester_name(text_value)
+    if requester_name:
+        data["requestedBy"] = requester_name
 
     spec_hits = []
     for pattern in [r"\b\d+\s*GB\s*RAM\b", r"\b\d+\s*(?:GB|TB)\s*SSD\b", r"\b4K\b", r"\bQHD\b", r"\bFHD\b", r"\bHDMI\b", r"\bUSB-?C\b", r"\bPoE\+?\b", r"\b65W\b", r"\bIPS\b"]:
@@ -452,13 +540,27 @@ def _call_gemini_intake(
     try:
         with urlopen(req, timeout=25) as resp:
             raw = json.loads(resp.read())
-        text_out = raw["candidates"][0]["content"]["parts"][0]["text"]
+        text_out = raw["candidates"][0]["content"]["parts"][0]["text"].strip()
+        if text_out.startswith("```"):
+            text_out = re.sub(r"^```(?:json)?\s*|\s*```$", "", text_out, flags=re.I)
         parsed = json.loads(text_out)
+        if not isinstance(parsed, dict):
+            raise ValueError("Gemini intake output must be a JSON object")
         updated_draft = _sanitize_llm_draft(draft, parsed.get("draft"))
         reply = str(parsed.get("reply") or "").strip()
         return updated_draft, reply
-    except (HTTPError, URLError, TimeoutError, OSError, ValueError, KeyError, IndexError, TypeError) as exc:
-        logger.warning("Gemini intake extraction fell back to deterministic parser: %s", exc)
+    except (
+        HTTPError,
+        URLError,
+        HttpProtocolError,
+        TimeoutError,
+        OSError,
+        ValueError,
+        KeyError,
+        IndexError,
+        TypeError,
+    ) as exc:
+        logger.warning("Gemini intake extraction fell back to deterministic parser: %s", type(exc).__name__)
         return None
 
 

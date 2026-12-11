@@ -364,6 +364,12 @@ class LLMGateway:
             diagnostics["failure_category"] = error_category
             diagnostics["fallback_succeeded"] = False
 
+    async def aclose(self) -> None:
+        loop = asyncio.get_running_loop()
+        client = self._clients.pop(loop, None)
+        if client is not None:
+            await client.close()
+
 
 def record_explanation_diagnostics(
     span: Any,
@@ -408,12 +414,6 @@ def record_explanation_diagnostics(
         "outcome",
         "success" if response_category == "accepted" and failure is None else "unavailable",
     )
-
-    async def aclose(self) -> None:
-        loop = asyncio.get_running_loop()
-        client = self._clients.pop(loop, None)
-        if client is not None:
-            await client.close()
 
 
 @lru_cache(maxsize=1)
