@@ -4,7 +4,7 @@ import { getStatusVariant } from '../../utils/formatters';
 
 function DecisionIcon({ decision }) {
   if (decision === 'approved') {
-    return <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0D9488]" aria-hidden="true" />;
+    return <CheckCircle2 className="h-4 w-4 shrink-0 text-[#175240]" aria-hidden="true" />;
   }
   if (decision === 'rejected') {
     return <AlertOctagon className="h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />;
@@ -42,11 +42,11 @@ export default function VendorEvidencePanel({
   }
 
   return (
-    <div className="rounded-2xl border border-[#E4E6F1] bg-white p-5 shadow-2xs space-y-4">
+    <div className="rounded-2xl border border-[#E5EAE7] bg-white p-5 shadow-2xs space-y-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-[#5B21B6]" aria-hidden="true" />
-          <h3 className="font-display text-sm font-bold text-[#1E1B4B]">{title}</h3>
+          <ShieldCheck className="h-4 w-4 text-[#175240]" aria-hidden="true" />
+          <h3 className="font-display text-sm font-bold text-[#16231E]">{title}</h3>
         </div>
         <span className="text-[11px] font-medium text-slate-400">
           Every verdict cites exact rule &amp; document evidence
@@ -63,14 +63,14 @@ export default function VendorEvidencePanel({
                 ? 'border-rose-200 bg-rose-50/40'
                 : item.decision === 'review_required'
                   ? 'border-amber-200 bg-amber-50/40'
-                  : 'border-[#E6ECF5] bg-[#F8FAFD]';
+                  : 'border-[#DCE5DF] bg-[#F7FAF8]';
 
             return (
               <div key={item.vendor_name} className={`rounded-xl border p-4 ${borderTone}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <DecisionIcon decision={item.decision} />
-                    <span className="font-semibold text-sm text-[#1E1B4B]">{item.vendor_name}</span>
+                    <span className="font-semibold text-sm text-[#16231E]">{item.vendor_name}</span>
                   </div>
                   <Badge variant={getStatusVariant(item.decision === 'approved' ? 'approved' : item.decision === 'rejected' ? 'rejected' : 'under review')} dot>
                     {item.decision.replaceAll('_', ' ')}
@@ -128,7 +128,7 @@ export default function VendorEvidencePanel({
                     {item.evidence_references.map((ref) => (
                       <code
                         key={ref}
-                        className="rounded bg-white px-2 py-0.5 font-mono text-[11px] text-[#5B21B6] ring-1 ring-[#DDD6FE]"
+                        className="rounded bg-white px-2 py-0.5 font-mono text-[11px] text-[#175240] ring-1 ring-[#CEE2D8]"
                       >
                         {ref}
                       </code>
@@ -141,7 +141,7 @@ export default function VendorEvidencePanel({
                     {ragEvidence.map((ev, idx) => (
                       <blockquote
                         key={idx}
-                        className="rounded-r-lg border-l-2 border-[#5B21B6] bg-white px-3 py-1.5 text-xs text-slate-600"
+                        className="rounded-r-lg border-l-2 border-[#175240] bg-white px-3 py-1.5 text-xs text-[#52635D]"
                       >
                         {ev.filename
                           ? `${ev.filename}${ev.page_number ? `, p.${ev.page_number}` : ''}: `
@@ -169,7 +169,7 @@ export default function VendorEvidencePanel({
               className="rounded-xl border border-rose-200 bg-rose-50/40 p-3 text-xs"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <strong className="text-[#1E1B4B]">{excl.vendor_name}</strong>
+                <strong className="text-[#16231E]">{excl.vendor_name}</strong>
                 <Badge variant="rose">{excl.stage.replaceAll('_', ' ')}</Badge>
               </div>
               <p className="mt-1 text-slate-700">{excl.reason}</p>
@@ -178,7 +178,7 @@ export default function VendorEvidencePanel({
                   {excl.evidence_references.map((ref) => (
                     <code
                       key={ref}
-                      className="rounded bg-white px-2 py-0.5 font-mono text-[11px] text-[#5B21B6] ring-1 ring-[#DDD6FE]"
+                      className="rounded bg-white px-2 py-0.5 font-mono text-[11px] text-[#175240] ring-1 ring-[#CEE2D8]"
                     >
                       {ref}
                     </code>

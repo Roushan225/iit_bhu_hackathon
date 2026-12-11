@@ -3,17 +3,17 @@ import Badge from '../common/Badge';
 import { formatCurrency } from '../../utils/formatters';
 
 const SEGMENT_COLORS = [
-  'bg-[#5B21B6]',
-  'bg-[#0D9488]',
-  'bg-[#4F46E5]',
-  'bg-[#7C3AED]',
+  'bg-[#175240]',
+  'bg-[#217A5E]',
+  'bg-[#389B7C]',
+  'bg-[#134234]',
 ];
 
 const DOT_COLORS = [
-  'bg-[#5B21B6]',
-  'bg-[#0D9488]',
-  'bg-[#4F46E5]',
-  'bg-[#7C3AED]',
+  'bg-[#175240]',
+  'bg-[#217A5E]',
+  'bg-[#389B7C]',
+  'bg-[#134234]',
 ];
 
 export default function SplitPlanCard({
@@ -27,36 +27,36 @@ export default function SplitPlanCard({
 
   return (
     <div
-      className={`rounded-2xl border border-[#DDD6FE] bg-gradient-to-br from-[#FAF8FF] via-white to-[#F3F0FF]/60 shadow-2xs ${
+      className={`rounded-2xl border border-[#CEE2D8] bg-gradient-to-br from-[#F6FAF8] via-white to-[#EAF3EF]/60 shadow-2xs ${
         compact ? 'p-4' : 'p-5'
       }`}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EDE9FE] text-[#5B21B6]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EAF3EF] text-[#175240]">
             <GitFork className="h-4 w-4" aria-hidden="true" />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="font-display text-sm font-bold text-[#1E1B4B]">{title}</h3>
+              <h3 className="font-display text-sm font-bold text-[#16231E]">{title}</h3>
               <Badge variant="violet">{splitPlan.algorithm || 'branch_and_bound'}</Badge>
             </div>
-            <p className="mt-0.5 text-xs text-slate-600">{splitPlan.summary}</p>
+            <p className="mt-0.5 text-xs text-[#52635D]">{splitPlan.summary}</p>
           </div>
         </div>
 
         <div className="text-right">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#66756F]">
             Combined Total ({splitPlan.total_allocated_quantity}/{splitPlan.total_requested_quantity} units)
           </p>
-          <p className="font-display text-base font-bold tabular-nums text-[#1E1B4B]">
+          <p className="font-display text-base font-bold tabular-nums text-[#16231E]">
             {formatCurrency(splitPlan.total_cost, false, splitPlan.currency)}
           </p>
         </div>
       </div>
 
       <div
-        className="mt-4 flex h-3 w-full overflow-hidden rounded-full bg-[#EDE9FE]"
+        className="mt-4 flex h-3 w-full overflow-hidden rounded-full bg-[#DCE9E3]"
         role="img"
         aria-label="Vendor quantity allocation share bar"
       >
@@ -77,7 +77,7 @@ export default function SplitPlanCard({
         {splitPlan.allocations.map((alloc, index) => (
           <div
             key={alloc.vendor_name}
-            className="rounded-xl border border-[#E4E6F1] bg-white px-3.5 py-3 transition-shadow hover:shadow-xs"
+            className="rounded-xl border border-[#DCE3DF] bg-white px-3.5 py-3 transition-shadow hover:shadow-xs"
           >
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
@@ -87,7 +87,7 @@ export default function SplitPlanCard({
                   }`}
                   aria-hidden="true"
                 />
-                <span className="truncate font-semibold text-sm text-[#1E1B4B]">
+                <span className="truncate font-semibold text-sm text-[#16231E]">
                   {alloc.vendor_name}
                 </span>
               </div>
@@ -96,22 +96,22 @@ export default function SplitPlanCard({
               </Badge>
             </div>
 
-            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
-              <span className="font-semibold tabular-nums text-[#1E1B4B]">
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#52635D]">
+              <span className="font-semibold tabular-nums text-[#16231E]">
                 {formatCurrency(alloc.total_cost, false, alloc.currency)}
               </span>
               <span className="tabular-nums">
                 Unit: {formatCurrency(alloc.unit_price, false, alloc.currency)}
               </span>
               {alloc.available_stock != null && (
-                <span className="inline-flex items-center gap-1 text-slate-500">
-                  <PackageCheck className="h-3.5 w-3.5 text-[#0D9488]" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1 text-[#5E6D67]">
+                  <PackageCheck className="h-3.5 w-3.5 text-[#175240]" aria-hidden="true" />
                   Stock cap: {alloc.available_stock}
                 </span>
               )}
               {alloc.delivery_days != null && (
-                <span className="inline-flex items-center gap-1 text-slate-500">
-                  <Truck className="h-3.5 w-3.5 text-[#5B21B6]" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1 text-[#5E6D67]">
+                  <Truck className="h-3.5 w-3.5 text-[#217A5E]" aria-hidden="true" />
                   {alloc.delivery_days}d ETA
                 </span>
               )}
