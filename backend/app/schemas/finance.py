@@ -120,3 +120,4 @@ class FinanceEvaluationResponse(BaseModel):
     payment_terms: PaymentTermsComparison
     policy_sources: list[FinancePolicySource]
     warnings: list[str]
+    explanation: str | None = Field(default=None, max_length=2000)

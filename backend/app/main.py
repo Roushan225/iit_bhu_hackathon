@@ -1,7 +1,18 @@
-from fastapi import FastAPI, HTTPException
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
+
+from app.core.config import get_settings
+from app.core.observability import configure_logfire
+from app.core.tracing import CorrelationIdMiddleware
+
+# Initialize Pydantic hooks before importing modules that define request schemas.
+configure_logfire()
 
 from app.api.routes.compliance import router as compliance_router
 from app.api.routes.application_data import router as application_data_router
@@ -11,10 +22,17 @@ from app.api.routes.rag import router as rag_router
 from app.api.routes.vendor_research import router as vendor_research_router
 from app.api.routes.voice import router as voice_router
 from app.db.session import get_engine
-from app.core.config import get_settings
-from app.core.observability import configure_logfire
+from app.services.llm_gateway import close_llm_gateway
 
-app = FastAPI(title="ProcurePilot API", version="0.1.0")
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    try:
+        yield
+    finally:
+        await close_llm_gateway()
+
+
+app = FastAPI(title="ProcurePilot API", version="0.1.0", lifespan=lifespan)
 configure_logfire(app=app)
 allowed_origins = [origin.strip() for origin in get_settings().cors_origins.split(",") if origin.strip()]
 app.add_middleware(
@@ -24,6 +42,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Accept"],
 )
+app.add_middleware(CorrelationIdMiddleware)
 app.include_router(rag_router)
 app.include_router(application_data_router)
 app.include_router(finance_router)
@@ -31,6 +50,17 @@ app.include_router(compliance_router)
 app.include_router(vendor_research_router)
 app.include_router(procurement_router)
 app.include_router(voice_router)
+
+
+@app.exception_handler(RequestValidationError)
+async def safe_validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+    """Keep invalid request bodies and validator messages out of API errors."""
+    return JSONResponse(status_code=422, content={
+        "detail": [
+            {"loc": list(error["loc"][:1]), "msg": "Invalid request field", "type": error["type"]}
+            for error in exc.errors()
+        ],
+    })
 
 
 @app.get("/health", tags=["system"])

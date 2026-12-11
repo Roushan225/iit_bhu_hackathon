@@ -3,11 +3,12 @@
 from datetime import timedelta
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from livekit.api import AccessToken, RoomAgentDispatch, RoomConfiguration, VideoGrants
 from pydantic import BaseModel
 
 from app.core.config import get_settings
+from app.api.auth import require_model_quota
 
 router = APIRouter(prefix="/api/voice", tags=["voice"])
 VOICE_AGENT_NAME = "procurepilot-voice"
@@ -18,7 +19,7 @@ class VoiceSession(BaseModel):
     token: str
 
 
-@router.post("/session", response_model=VoiceSession)
+@router.post("/session", response_model=VoiceSession, dependencies=[Depends(require_model_quota)])
 def create_voice_session() -> VoiceSession:
     """The LiveKit API secret stays on the server; the browser gets one room grant."""
     settings = get_settings()

@@ -6,9 +6,9 @@ ProcurePilot is a procurement workflow prototype for managing purchase requests,
 
 - Vendor, purchase request, inventory, and quotation records are served by FastAPI and stored in Supabase Postgres.
 - The AI Workspace runs the procurement coordinator on saved records and stores workflow results in Postgres.
-- The coordinator pauses for human review. Approval creates a **mock** purchase order only; it does not place an order with a supplier.
+- The coordinator pauses at `awaiting_human_approval`. Approval and mock purchase order creation are currently blocked until authenticated reviewer roles are implemented.
 - RAG upload, retrieval, grounded answers, and vector health routes are under `/api/rag` and use Postgres with pgvector.
-- RAG routes require `RAG_API_TOKEN`. The procurement data and agent routes currently have no authentication and are intended for the hackathon demo environment.
+- RAG routes require `RAG_API_TOKEN`. Procurement agent routes have model request rate limits but no user authentication; they are intended for the hackathon demo environment.
 - Some dashboard analytics, activity feeds, stock movement history, and alerts are still sample or browser-session data. Uploaded quotation PDFs are not uploaded or OCR-parsed by the quotation form; it saves the entered quote details and the PDF filename/size.
 
 ## Requirements
@@ -46,7 +46,7 @@ uv run --active uvicorn app.main:app --reload --port 8000
 
 PDF ingestion extracts embedded text first and uses PyMuPDF + Tesseract OCR on pages with little or no embedded text. The OCR fallback currently uses English (`eng`). On macOS, install Tesseract with `brew install tesseract`; on a deployment host, install Tesseract and its English language data in the backend runtime. The RAG health endpoint reports upload dependencies as unavailable if Tesseract is missing.
 
-Set `DATABASE_URL` to the Supabase PostgreSQL connection string in `backend/.env`. Add `GEMINI_API_KEY` and `RAG_API_TOKEN` only when using the RAG upload/chat features. Generate a demo token on macOS with:
+Set `DATABASE_URL` to the Supabase PostgreSQL connection string in `backend/.env`. The model-backed agents and RAG generation now use the LiteLLM proxy configured by `LITELLM_PROXY_URL` and `LITELLM_MASTER_KEY`; see `backend/litellm_config.yaml` for the model aliases and provider keys. Embeddings still use `GEMINI_API_KEY`. Set `RAG_API_TOKEN` for RAG upload/chat. Generate a demo token on macOS with:
 
 ```bash
 python3 -c 'import secrets; print(secrets.token_urlsafe(32))'
@@ -70,7 +70,7 @@ To stop either development server, press `Ctrl+C` in its terminal. To leave the 
 
 ## Voice input in New Purchase Request
 
-The microphone button in **New Purchase Request → Chat with Agent** starts a LiveKit voice session. Spoken words go through the same procurement intake conversation as typed messages; the assistant's reply appears in chat and is spoken back. The final review and approval flow is unchanged.
+The microphone button in **New Purchase Request → Chat with Agent** starts a LiveKit voice session. Spoken words go through the same procurement intake conversation as typed messages; the assistant's reply appears in chat and is spoken back. The workflow still stops at the human-review gate.
 
 1. Create a LiveKit Cloud project and copy its **WebSocket URL**, **API key**, and **API secret** into `backend/.env` as `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET`. The URL starts with `wss://`. Keep the secret out of the frontend and Git.
 2. Install backend dependencies with `uv pip install -r requirements.txt` inside `backend/.venv` (or run the backend setup above).
@@ -193,9 +193,9 @@ Use `POST /api/agents/vendor-research/evaluate`; `/docs` shows its request schem
 
 ## Procurement Coordinator
 
-The Coordinator can extract item, quantity, budget, specifications, and deadline from `request_text` with Gemini, or accept `request_details` directly. It checks the supplied inventory snapshot first, searches supplied previous-order records, and delegates sourcing checks to the Finance, Compliance, and Vendor Research Agents. Missing intake details lead to a clarification response. If stock is sufficient, supplier sourcing is skipped. Quotes are checked against the external quantity needed after available stock is deducted.
+The Coordinator can extract item, quantity, budget, specifications, and deadline from `request_text` through LiteLLM, or accept `request_details` directly. It checks the supplied inventory snapshot first, searches supplied previous-order records, and delegates sourcing checks to the Finance, Compliance, and Vendor Research Agents. Missing intake details lead to a clarification response. If stock is sufficient, supplier sourcing is skipped. Quotes are checked against the external quantity needed after available stock is deducted.
 
-When a provisional supplier passes the supplied checks, the Coordinator returns `awaiting_human_approval` and creates no order. The app's database-backed route loads the saved purchase request, matching inventory, vendors, and their saved quotes, then persists each evaluation in `procurement_workflows`. The approval action reruns the evaluation with the decision; an approved request returns a **mock** purchase order. This demo uses the request estimate as its budget ceiling and a basic two-bid baseline; it does not yet connect to an authoritative company budget or policy system. Natural-language parsing needs `GEMINI_API_KEY`; the saved-record workflow uses structured request data.
+When a provisional supplier passes the supplied checks, the Coordinator returns `awaiting_human_approval` and creates no order. The app's database-backed route loads the saved purchase request, matching inventory, vendors, and their saved quotes, then persists each evaluation in `procurement_workflows`. Approval attempts return 403 until reviewer authentication and authorization are implemented; no mock order is created. This demo uses the request estimate as its budget ceiling and a basic two-bid baseline; it does not yet connect to an authoritative company budget or policy system. Natural-language parsing needs the configured LiteLLM proxy; the saved-record workflow uses structured request data.
 
 ## End-to-end app walkthrough
 
@@ -206,7 +206,7 @@ With the backend and frontend running, enter data in this order:
 3. For a supplier recommendation, add the same item to **Inventory**, even if its available quantity is `0`. The product name should match the request item name so the coordinator can verify the stock shortfall. If inventory is missing or mismatched, the workflow will not recommend a supplier.
 4. Open **Quotations** and add one quote per vendor, selecting the same purchase request. Enter tax and delivery charges; enter `0` if the quote has no such charge. For a partial-stock request, quote the quantity still needed from suppliers.
 5. Open **AI Workspace → Start New Workflow**, select the saved request, and run the evaluation. Read the recommendation, finance, and compliance findings.
-6. If the workflow asks for human review, select **Approve mock PO** or **Reject**. The resulting decision is saved in workflow history.
+6. If the workflow asks for human review, inspect the recommendation. The approval buttons currently return 403 because reviewer authentication has not been implemented; no mock order can be created.
 
 The quote form currently stores entered fields plus the chosen PDF's name and size. It does not upload or parse the PDF contents. Add an actual policy document through the RAG document upload flow if you want RAG evidence in chat.
 

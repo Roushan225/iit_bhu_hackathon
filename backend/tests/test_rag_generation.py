@@ -1,11 +1,136 @@
 import unittest
+from contextlib import contextmanager
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 from app.core.config import Settings
 from app.services.rag.generation import ABSTENTION_ANSWER, generate_answer
+from app.services.rag.retrieval import retrieve_chunks
+
+
+def capture_spans(records):
+    class Span:
+        def __init__(self, attributes):
+            self.attributes = attributes
+
+        def set_attribute(self, key, value):
+            self.attributes[key] = value
+
+    @contextmanager
+    def span(name, **attributes):
+        record = {"name": name, **attributes}
+        records.append(record)
+        yield Span(record)
+
+    return span
 
 
 class RagGenerationTests(unittest.IsolatedAsyncioTestCase):
+    async def test_generation_span_records_elapsed_and_success_status(self) -> None:
+        records = []
+        match = {
+            "document_id": "00000000-0000-0000-0000-000000000001",
+            "filename": "policy.pdf",
+            "chunk_index": 0,
+            "page_number": 1,
+            "chunk_text": "Supplier onboarding requires registration.",
+            "similarity_score": 0.91,
+        }
+        retrieval = {
+            "results": [match],
+            "timings": {
+                "embedding_generation_ms": 1.0,
+                "database_search_ms": 1.0,
+                "total_retrieval_ms": 2.0,
+            },
+        }
+        with (
+            patch("app.services.rag.generation.logfire.span", side_effect=capture_spans(records)),
+            patch("app.services.rag.generation.retrieve_chunks", new=AsyncMock(return_value=retrieval)),
+            patch("app.services.rag.generation._generate_with_gateway", new=AsyncMock(return_value="Supplier onboarding requires registration [S1].")),
+        ):
+            await generate_answer("What does the policy say about supplier onboarding?", top_k=2, settings=Settings())
+
+        self.assertEqual(records[0]["outcome"], "success")
+        self.assertGreaterEqual(records[0]["total_pipeline_latency_ms"], 0)
+
+    async def test_generation_span_records_elapsed_and_failure_status_for_retrieval_error(self) -> None:
+        records = []
+        with (
+            patch("app.services.rag.generation.logfire.span", side_effect=capture_spans(records)),
+            patch(
+                "app.services.rag.generation.retrieve_chunks",
+                new=AsyncMock(side_effect=RuntimeError("synthetic retrieval failure")),
+            ),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "synthetic retrieval failure"):
+                await generate_answer("What does the policy say about supplier onboarding?", top_k=2, settings=Settings())
+
+        self.assertEqual(records[0]["outcome"], "failure")
+        self.assertGreaterEqual(records[0]["total_pipeline_latency_ms"], 0)
+
+    async def test_generation_span_records_elapsed_and_failure_status_for_provider_error(self) -> None:
+        records = []
+        retrieval = {
+            "results": [{
+                "document_id": "00000000-0000-0000-0000-000000000001",
+                "filename": "policy.pdf",
+                "chunk_index": 0,
+                "page_number": 1,
+                "chunk_text": "Supplier onboarding requires registration.",
+                "similarity_score": 0.91,
+            }],
+            "timings": {
+                "embedding_generation_ms": 1.0,
+                "database_search_ms": 1.0,
+                "total_retrieval_ms": 2.0,
+            },
+        }
+        with (
+            patch("app.services.rag.generation.logfire.span", side_effect=capture_spans(records)),
+            patch("app.services.rag.generation.retrieve_chunks", new=AsyncMock(return_value=retrieval)),
+            patch(
+                "app.services.rag.generation._generate_with_gateway",
+                new=AsyncMock(side_effect=RuntimeError("synthetic provider failure")),
+            ),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "synthetic provider failure"):
+                await generate_answer("What does the policy say about supplier onboarding?", top_k=2, settings=Settings())
+
+        self.assertEqual(records[0]["outcome"], "failure")
+        self.assertGreaterEqual(records[0]["total_pipeline_latency_ms"], 0)
+
+
+class RagRetrievalInstrumentationTests(unittest.IsolatedAsyncioTestCase):
+    async def test_retrieval_span_records_elapsed_and_success_status(self) -> None:
+        records = []
+        with (
+            patch("app.services.rag.retrieval.logfire.span", side_effect=capture_spans(records)),
+            patch(
+                "app.services.rag.retrieval.generate_query_embedding_async",
+                new=AsyncMock(return_value=[0.1, 0.2]),
+            ),
+            patch("app.services.rag.retrieval.search_chunks", return_value=[]),
+        ):
+            await retrieve_chunks("Synthetic question", top_k=2, settings=Settings())
+
+        self.assertEqual(records[0]["outcome"], "success")
+        self.assertGreaterEqual(records[0]["total_retrieval_ms"], 0)
+
+    async def test_retrieval_span_records_elapsed_and_failure_status(self) -> None:
+        records = []
+        with (
+            patch("app.services.rag.retrieval.logfire.span", side_effect=capture_spans(records)),
+            patch(
+                "app.services.rag.retrieval.generate_query_embedding_async",
+                new=AsyncMock(side_effect=RuntimeError("synthetic embedding failure")),
+            ),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "synthetic embedding failure"):
+                await retrieve_chunks("Synthetic question", top_k=2, settings=Settings())
+
+        self.assertEqual(records[0]["outcome"], "failure")
+        self.assertGreaterEqual(records[0]["total_retrieval_ms"], 0)
     async def test_empty_retrieval_abstains_without_calling_model(self) -> None:
         retrieval = {
             "results": [],
@@ -17,11 +142,11 @@ class RagGenerationTests(unittest.IsolatedAsyncioTestCase):
         }
         with (
             patch("app.services.rag.generation.retrieve_chunks", new=AsyncMock(return_value=retrieval)),
-            patch("app.services.rag.generation._generate_with_gemini") as generate,
+            patch("app.services.rag.generation.get_llm_gateway") as get_gateway,
         ):
-            result = await generate_answer("Question?", top_k=5, settings=Settings())
+            result = await generate_answer("What does the policy say about quotes?", top_k=5, settings=Settings())
 
-        generate.assert_not_called()
+        get_gateway.assert_not_called()
         self.assertEqual(result["answer"], ABSTENTION_ANSWER)
         self.assertEqual(result["sources"], [])
 
@@ -42,13 +167,16 @@ class RagGenerationTests(unittest.IsolatedAsyncioTestCase):
                 "total_retrieval_ms": 2.0,
             },
         }
+        gateway = SimpleNamespace(complete_text=AsyncMock(return_value="Quotes require approval [S1]."))
         with (
             patch("app.services.rag.generation.retrieve_chunks", new=AsyncMock(return_value=retrieval)),
-            patch("app.services.rag.generation._generate_with_gemini", return_value="Approval is required [S1]."),
+            patch("app.services.rag.generation.get_llm_gateway", return_value=gateway),
         ):
-            result = await generate_answer("Question?", top_k=5, settings=Settings())
+            result = await generate_answer("What does the policy say about quotes?", top_k=5, settings=Settings())
 
-        self.assertEqual(result["answer"], "Approval is required [S1].")
+        gateway.complete_text.assert_awaited_once()
+        self.assertEqual(gateway.complete_text.await_args.kwargs["model"], "gpt-oss-120b")
+        self.assertEqual(result["answer"], "Quotes require approval [S1].")
         self.assertEqual(result["sources"][0]["source_label"], "S1")
         self.assertEqual(result["sources"][0]["filename"], "policy.pdf")
 

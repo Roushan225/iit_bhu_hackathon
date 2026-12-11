@@ -10,7 +10,9 @@ from uuid import UUID, uuid4
 import logfire
 from fastapi import HTTPException
 from sqlalchemy import text
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+
+from app.core.tracing import current_correlation_id
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.agents.procurement import run_procurement_coordinator
 from app.core.config import get_settings
@@ -163,7 +165,6 @@ def load_inputs(
             minimum_bid_count=2,
         ),
         maximum_delivery_days=deadline_days,
-        human_approval=decision.human_approval,
     )
     return procurement_request, accepted, pending
 
@@ -201,16 +202,15 @@ def evaluate_saved(
     decision: WorkflowApprovalInput,
     on_event: Callable[[dict[str, Any]], None] | None = None,
 ) -> ProcurementEvaluationResponse:
-    """Evaluate a saved request (or apply a single-use human approval) and persist the run."""
+    """Evaluate and persist a saved request without authorizing an order."""
     with logfire.span(
         "procurement.evaluate_saved",
-        request_id=request_id,
-        human_approval=decision.human_approval or "",
-        force=decision.force,
+        correlation_id=current_correlation_id() or "",
+        approval_decision_supplied=decision.human_approval is not None,
     ) as span:
         result = _evaluate_saved_impl(connection, request_id, decision, on_event=on_event)
         span.set_attribute("workflow_status", result.workflow_status)
-        span.set_attribute("recommended_vendor", result.recommended_vendor or "")
+        span.set_attribute("recommended_vendor_present", bool(result.recommended_vendor))
         return result
 
 
@@ -220,6 +220,9 @@ def _evaluate_saved_impl(
     decision: WorkflowApprovalInput,
     on_event: Callable[[dict[str, Any]], None] | None = None,
 ) -> ProcurementEvaluationResponse:
+    if decision.human_approval is not None:
+        raise HTTPException(status_code=403, detail="Authenticated procurement review is unavailable")
+
     def emit(event: dict[str, Any]) -> None:
         if on_event is not None:
             on_event(event)
@@ -248,40 +251,11 @@ def _evaluate_saved_impl(
         {"request_id": request_id},
     ).mappings().first()
 
-    reviewed_run: str | None = None
-    if decision.human_approval:
-        if latest is None:
-            raise HTTPException(
-                status_code=409, detail="This request has no pending agent recommendation to approve"
-            )
-        expected_outcome = (
-            "mock_purchase_order_created"
-            if decision.human_approval == "approved"
-            else "approval_rejected"
-        )
-        if (
-            latest["status"] == expected_outcome
-            and decision.workflow_id
-            and latest.get("reviewed_run") == decision.workflow_id
-        ):
+    if not decision.force and latest is not None:
+        if latest["status"] in {"mock_purchase_order_created", "approval_rejected"}:
+            raise HTTPException(status_code=403, detail="Authenticated procurement review is unavailable")
+        if latest["status"] in {"awaiting_human_approval", "internal_inventory_available"}:
             return ProcurementEvaluationResponse.model_validate(latest["response_payload"])
-        if latest["status"] != "awaiting_human_approval":
-            raise HTTPException(
-                status_code=409, detail="This request has no pending agent recommendation to approve"
-            )
-        if decision.workflow_id and latest["workflow_id"] != decision.workflow_id:
-            raise HTTPException(
-                status_code=409,
-                detail="This recommendation has been superseded by a newer workflow run",
-            )
-        reviewed_run = latest["workflow_id"]
-    elif not decision.force and latest is not None and latest["status"] in {
-        "awaiting_human_approval",
-        "mock_purchase_order_created",
-        "approval_rejected",
-        "internal_inventory_available",
-    }:
-        return ProcurementEvaluationResponse.model_validate(latest["response_payload"])
 
     emit(
         {
@@ -300,9 +274,6 @@ def _evaluate_saved_impl(
             "message": f"Discovered {len(accepted)} verified offers ({len(pending)} needing confirmation)",
         }
     )
-    if decision.human_approval and agent_request.human_approval != decision.human_approval:
-        agent_request = agent_request.model_copy(update={"human_approval": decision.human_approval})
-
     response = asyncio.run(
         run_procurement_coordinator(agent_request, get_settings(), on_event=on_event)
     )
@@ -318,12 +289,7 @@ def _evaluate_saved_impl(
             "missing_requirements": missing_requirements,
         }
     )
-    try:
-        return _persist_run(connection, agent_request, enriched, reviewed_run=reviewed_run)
-    except IntegrityError as exc:
-        raise HTTPException(
-            status_code=409, detail="This workflow recommendation has already been reviewed"
-        ) from exc
+    return _persist_run(connection, agent_request, enriched)
 
 
 def _upsert_inventory_stock(connection, request_data: dict, available_stock: int, ref: str) -> None:
@@ -535,7 +501,7 @@ def resume_saved_workflow(
     """Save inline inventory/offer confirmation and immediately resume evaluation."""
     with logfire.span(
         "procurement.resume_workflow",
-        request_id=request_id,
+        correlation_id=current_correlation_id() or "",
         has_stock=payload.available_stock is not None,
         has_terms=payload.terms is not None,
         reusable=payload.reusable,
@@ -660,9 +626,10 @@ def _resume_saved_workflow_impl(
 
 def list_saved_workflows(request_id: str | None = None) -> list[dict]:
     query = "SELECT workflow_id, request_id, status, response_payload, created_at FROM public.procurement_workflows"
+    query += " WHERE status NOT IN ('mock_purchase_order_created', 'approval_rejected')"
     params: dict[str, str] = {}
     if request_id:
-        query += " WHERE request_id=:request_id"
+        query += " AND request_id=:request_id"
         params["request_id"] = request_id
     query += " ORDER BY created_at DESC LIMIT 100"
     try:

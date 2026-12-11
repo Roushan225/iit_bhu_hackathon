@@ -10,6 +10,7 @@ from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
+from app.core.tracing import current_correlation_id, safe_error_category
 from app.db.session import get_engine
 from app.schemas.application import (
     InventoryDeleteResponse,
@@ -31,7 +32,11 @@ def _json(value: dict) -> str:
 
 
 def _run_error(action: str, exc: Exception) -> HTTPException:
-    logger.exception("Database operation failed while %s", action)
+    logger.error(
+        "Database operation failed; correlation_id=%s error_category=%s",
+        current_correlation_id() or "",
+        safe_error_category(exc),
+    )
     return HTTPException(
         status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
         detail=f"Could not {action}. Check the backend database connection.",

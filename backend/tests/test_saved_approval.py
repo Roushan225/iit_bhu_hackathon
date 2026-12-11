@@ -43,7 +43,7 @@ class WorkflowConnection:
 
 
 class SavedApprovalTests(unittest.TestCase):
-    def test_reviewed_plan_is_single_use_and_stale_review_is_rejected(self):
+    def test_saved_recommendation_replays_but_unverified_approvals_fail_closed(self):
         today = date.today()
         request = {'requestId':'PR-TEST','itemName':'Office Monitor','currency':'INR',
                    'requiredDeliveryDate':(today + timedelta(days=10)).isoformat()}
@@ -71,23 +71,23 @@ class SavedApprovalTests(unittest.TestCase):
         def inputs(*_): return agent_input, [], []
         with patch('app.services.procurement_app.load_inputs', side_effect=inputs), \
              patch('app.services.procurement_app.get_settings', return_value=settings):
-            first = evaluate_saved(connection, 'PR-TEST', WorkflowApprovalInput())
+            events = []
+            first = evaluate_saved(connection, 'PR-TEST', WorkflowApprovalInput(), on_event=events.append)
             self.assertEqual(first.workflow_status, 'awaiting_human_approval')
+            self.assertTrue(any(event.get('node') == 'sourcing' for event in events))
             self.assertEqual(first.recommended_vendor, 'Apex')
             again = evaluate_saved(connection, 'PR-TEST', WorkflowApprovalInput())
             self.assertEqual(again.workflow_run_id, first.workflow_run_id)
             self.assertEqual(len(connection.saved), 1)
-            with self.assertRaises(HTTPException):
-                evaluate_saved(connection, 'PR-TEST', WorkflowApprovalInput(
-                    human_approval='approved',workflow_id='stale-run'))
-            approved = evaluate_saved(connection, 'PR-TEST', WorkflowApprovalInput(
-                human_approval='approved',workflow_id=first.workflow_run_id))
-            self.assertEqual(approved.workflow_status, 'mock_purchase_order_created')
-            self.assertEqual(len(connection.saved), 2)
-            repeated = evaluate_saved(connection, 'PR-TEST', WorkflowApprovalInput(
-                human_approval='approved',workflow_id=first.workflow_run_id))
-            self.assertEqual(repeated.mock_purchase_order.order_id, approved.mock_purchase_order.order_id)
-            self.assertEqual(len(connection.saved), 2)
+            for workflow_id in ("stale-run", first.workflow_run_id, first.workflow_run_id, None):
+                with self.subTest(workflow_id=workflow_id), self.assertRaises(HTTPException) as exc:
+                    evaluate_saved(connection, 'PR-TEST', WorkflowApprovalInput(
+                        human_approval='approved', workflow_id=workflow_id,
+                    ))
+                self.assertEqual(exc.exception.status_code, 403)
+            self.assertEqual(len(connection.saved), 1)
+            self.assertIsNone(first.mock_purchase_order)
+
 
 
 if __name__ == '__main__': unittest.main()

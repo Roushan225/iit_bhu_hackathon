@@ -13,7 +13,7 @@ from app.agents.compliance import run_compliance_agent
 from app.agents.finance import run_finance_agent
 from app.agents.vendor_research import run_vendor_research
 from app.core.config import Settings
-from app.core.tracing import trace_inputs, traceable
+from app.core.tracing import current_correlation_id, trace_inputs, trace_outputs, traceable
 from app.schemas.compliance import (
     ComplianceEvaluationRequest,
     ComplianceEvaluationResponse,
@@ -36,12 +36,13 @@ from app.schemas.procurement import (
     PurchaseRequestDetails,
 )
 from app.schemas.vendor_research import VendorResearchRequest, VendorResearchResponse
+from app.guardrails.policy import ProcurementProposal, validate_procurement_proposal
+from app.guardrails.results import Status
+from app.guardrails.runtime import GuardrailInputError, screen_model_text
 from app.tools.orchestrator import (
     check_inventory,
-    create_purchase_order,
     delegate_task,
     extract_request_details,
-    request_approval,
     search_previous_orders,
 )
 
@@ -158,6 +159,8 @@ def _response(
     name="Procurement Coordinator",
     run_type="chain",
     process_inputs=trace_inputs,
+    process_outputs=trace_outputs,
+    exceptions_to_handle=(Exception,),
 )
 async def run_procurement_coordinator(
     request: ProcurementEvaluationRequest,
@@ -165,17 +168,25 @@ async def run_procurement_coordinator(
     on_event: Callable[[dict[str, Any]], None] | None = None,
 ) -> ProcurementEvaluationResponse:
     """Run the procurement workflow with supplied demo data and safe human gates."""
+    if request.human_approval is not None:
+        raise GuardrailInputError("Authenticated procurement review is unavailable")
+    updates = {
+        name: screen_model_text(value)
+        for name in ("request_text", "policy_question", "contract_question")
+        if (value := getattr(request, name)) is not None
+    }
+    request = request.model_copy(update=updates)
     request_id = request.purchase_request_id or f"PR-{uuid4().hex[:8].upper()}"
     with logfire.span(
         "procurement.coordinator",
-        request_id=request_id,
+        correlation_id=current_correlation_id() or "",
         quotes_supplied=len(request.quotes),
     ) as span:
         response = await _run_procurement_coordinator_impl(
             request, settings, request_id, on_event=on_event
         )
         span.set_attribute("workflow_status", response.workflow_status)
-        span.set_attribute("recommended_vendor", response.recommended_vendor or "")
+        span.set_attribute("recommended_vendor_present", bool(response.recommended_vendor))
         span.set_attribute("agent_errors_count", len(response.agent_errors))
         return response
 
@@ -197,7 +208,7 @@ async def _run_procurement_coordinator_impl(
         if request.request_text:
             warnings.append("Structured request_details were used; request_text was not parsed again.")
     else:
-        details = await asyncio.to_thread(extract_request_details, request.request_text or "", settings)
+        details = await extract_request_details(request.request_text or "", settings)
 
     previous_orders = search_previous_orders(details.item_description, request.previous_orders)
     missing = []
@@ -399,69 +410,35 @@ async def _run_procurement_coordinator_impl(
             warnings=warnings,
         )
 
-    approval = request_approval(recommended_vendor, request.human_approval)
-    if approval.status == "pending":
-        return _response(
-            request_id=request_id,
-            details=details,
-            intake_status="ready",
-            inventory=inventory,
-            previous_orders=previous_orders,
-            workflow_status="awaiting_human_approval",
-            rationale="A provisional recommendation is ready. No order is created until a human approves it.",
-            finance_report=finance_report,
-            compliance_report=compliance_report,
-            research_report=research_report,
-            recommended_vendor=recommended_vendor,
-            recommendation_status="provisional_for_human_review",
-            approval=approval,
-            agent_errors=agent_errors,
-            warnings=warnings,
-        )
-    if approval.status == "rejected":
-        return _response(
-            request_id=request_id,
-            details=details,
-            intake_status="ready",
-            inventory=inventory,
-            previous_orders=previous_orders,
-            workflow_status="approval_rejected",
-            rationale="The human reviewer rejected the supplier recommendation; no order was created.",
-            finance_report=finance_report,
-            compliance_report=compliance_report,
-            research_report=research_report,
-            recommended_vendor=recommended_vendor,
-            recommendation_status="provisional_for_human_review",
-            approval=approval,
-            agent_errors=agent_errors,
-            warnings=warnings,
-        )
-
-    selected_quote = next(
-        quote for quote in finance_report.quotes if quote.vendor_name == recommended_vendor
-    )
-    mock_order = create_purchase_order(
-        purchase_request_id=request_id,
-        vendor_name=recommended_vendor,
-        amount=selected_quote.calculated_total,
-        currency=selected_quote.currency,
-        approval_status=approval.status,
-    )
-    return _response(
+    recommendation = _response(
         request_id=request_id,
         details=details,
         intake_status="ready",
         inventory=inventory,
         previous_orders=previous_orders,
-        workflow_status="mock_purchase_order_created",
-        rationale="Human approval was received; a mock purchase order was prepared for the demo.",
+        workflow_status="awaiting_human_approval",
+        rationale="A provisional recommendation is ready for authorized review.",
         finance_report=finance_report,
         compliance_report=compliance_report,
         research_report=research_report,
         recommended_vendor=recommended_vendor,
         recommendation_status="provisional_for_human_review",
-        approval=approval,
-        mock_purchase_order=mock_order,
+        approval=HumanApprovalGate(status="pending", message="Authenticated procurement review is unavailable."),
         agent_errors=agent_errors,
         warnings=warnings,
+    )
+    selected_quote = next(quote for quote in finance_report.quotes if quote.vendor_name == recommended_vendor)
+    proposal = ProcurementProposal(
+        action="recommend_vendor", purchase_request_id=request_id, vendor_name=recommended_vendor,
+        amount=selected_quote.calculated_total, currency=selected_quote.currency,
+    )
+    checked = validate_procurement_proposal(proposal, request, recommendation)
+    if checked.status == Status.ALLOW:
+        return recommendation
+    return _response(
+        request_id=request_id, details=details, intake_status="ready", inventory=inventory,
+        previous_orders=previous_orders, workflow_status="specialists_complete",
+        rationale="No recommendation passed the procurement safety checks.",
+        finance_report=finance_report, compliance_report=compliance_report,
+        research_report=research_report, agent_errors=agent_errors, warnings=warnings,
     )
