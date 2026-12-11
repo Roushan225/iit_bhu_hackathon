@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Modal from '../common/Modal';
 import { FormField, SelectInput, TextAreaInput, TextInput } from '../common/FormControls';
 import { ErrorBanner } from '../common/StateFeedback';
@@ -57,15 +57,12 @@ export default function VendorFormModal({ isOpen, onClose, initialVendor = null,
   const [errors, setErrors] = useState({});
   const [apiError, setApiError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const submitInFlightRef = useRef(false);
 
   useEffect(() => {
     if (isOpen) {
       setForm(buildFormState(initialVendor));
       setErrors({});
       setApiError('');
-      setSubmitting(false);
-      submitInFlightRef.current = false;
     }
   }, [isOpen, initialVendor]);
 
@@ -115,11 +112,9 @@ export default function VendorFormModal({ isOpen, onClose, initialVendor = null,
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (submitInFlightRef.current) return;
     setApiError('');
     if (!validate()) return;
 
-    submitInFlightRef.current = true;
     setSubmitting(true);
     try {
       await onSubmit({
@@ -147,7 +142,6 @@ export default function VendorFormModal({ isOpen, onClose, initialVendor = null,
         setErrors((prev) => ({ ...prev, ...mapped }));
       }
     } finally {
-      submitInFlightRef.current = false;
       setSubmitting(false);
     }
   };
@@ -275,19 +269,18 @@ export default function VendorFormModal({ isOpen, onClose, initialVendor = null,
           />
         </FormField>
 
-        <div className="flex justify-end gap-2.5 border-t border-white/[0.08] pt-4">
+        <div className="flex justify-end gap-2.5 border-t border-[#EDF3FA] pt-4">
           <button
             type="button"
-            disabled={submitting}
             onClick={onClose}
-            className="rounded-xl border border-white/[0.09] bg-[#06070A] px-4 py-2 text-xs font-semibold text-slate-300 hover:text-white disabled:opacity-50"
+            className="rounded-xl border border-[#DCE7F5] px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-[#F4F8FE]"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="rounded-xl bg-[#2DD4BF] px-5 py-2 text-xs font-bold text-[#06070A] transition hover:bg-[#5EEAD4] disabled:opacity-60"
+            className="rounded-xl bg-gradient-to-r from-[#3B82F6] to-[#2563EB] px-5 py-2 text-xs font-semibold text-white transition hover:brightness-105 disabled:opacity-60"
           >
             {submitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Register Vendor'}
           </button>

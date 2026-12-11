@@ -8,7 +8,6 @@ export const INVENTORY_CATEGORIES = [
   'Workplace & Facilities',
   'Cybersecurity & Access',
   'Software & SaaS',
-  'Other',
 ];
 
 export const DEMO_INVENTORY_SUPPLIERS = [

@@ -1,4 +1,5 @@
-import { Edit3, Eye, Search } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight, Edit3, Eye, Search } from 'lucide-react';
 import Badge from '../common/Badge';
 import { Card, CardHeader } from '../common/Card';
 import DataTable from '../common/DataTable';
@@ -23,21 +24,33 @@ export default function InventoryTable({
   onViewItem,
   onEditItem,
 }) {
+  const [page, setPage] = useState(1);
+
+  const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, categoryFilter, statusFilter, sortBy]);
+
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
+
+  const paginatedItems = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
   const columns = [
     {
       key: 'id',
       label: 'Item ID',
-      sortValue: (row) => row.id || row.sku || '',
-      render: (row) => <span className="font-mono text-xs font-bold text-[#2DD4BF]">{row.id || row.sku}</span>,
+      render: (row) => <span className="font-mono text-xs font-bold text-[#2563EB]">{row.id}</span>,
     },
     {
       key: 'productName',
       label: 'Product & Category',
-      sortValue: (row) => row.productName || '',
       render: (row) => (
         <div>
-          <p className="font-semibold text-white">{row.productName}</p>
-          <p className="text-[11px] text-slate-400">
+          <p className="font-semibold text-[#13294B]">{row.productName}</p>
+          <p className="text-[11px] text-slate-500">
             {row.category} • {row.storageLocation}
           </p>
         </div>
@@ -46,9 +59,8 @@ export default function InventoryTable({
     {
       key: 'sku',
       label: 'SKU',
-      sortValue: (row) => row.sku || '',
       render: (row) => (
-        <span className="rounded-full border border-white/[0.09] bg-[#06070A] px-2.5 py-0.5 font-mono text-[11px] font-medium text-slate-200">
+        <span className="rounded-full border border-[#DCE7F5] bg-[#F5F9FF] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#13294B]">
           {row.sku}
         </span>
       ),
@@ -57,10 +69,9 @@ export default function InventoryTable({
       key: 'availableQuantity',
       label: 'Available',
       align: 'right',
-      sortValue: (row) => Number(row.availableQuantity || 0),
       render: (row) => (
-        <span className="font-bold text-white tabular-nums">
-          {row.availableQuantity} <span className="text-[11px] font-normal text-slate-500">{row.unitOfMeasurement}</span>
+        <span className="font-bold text-[#13294B] tabular-nums">
+          {row.availableQuantity} <span className="text-[11px] font-normal text-slate-400">{row.unitOfMeasurement}</span>
         </span>
       ),
     },
@@ -68,29 +79,25 @@ export default function InventoryTable({
       key: 'reservedQuantity',
       label: 'Reserved',
       align: 'right',
-      sortValue: (row) => Number(row.reservedQuantity || 0),
-      render: (row) => <span className="tabular-nums text-slate-400">{row.reservedQuantity}</span>,
+      render: (row) => <span className="tabular-nums text-slate-600">{row.reservedQuantity}</span>,
     },
     {
       key: 'minimumStockLevel',
       label: 'Min Level',
       align: 'right',
-      sortValue: (row) => Number(row.minimumStockLevel || 0),
-      render: (row) => <span className="tabular-nums text-slate-400">{row.minimumStockLevel}</span>,
+      render: (row) => <span className="tabular-nums text-slate-500">{row.minimumStockLevel}</span>,
     },
     {
       key: 'unitPrice',
       label: 'Unit Price',
       align: 'right',
-      sortValue: (row) => Number(row.unitPrice || 0),
-      render: (row) => <span className="tabular-nums text-slate-200">{formatCurrency(row.unitPrice)}</span>,
+      render: (row) => <span className="tabular-nums text-[#13294B]">{formatCurrency(row.unitPrice)}</span>,
     },
     {
       key: 'totalValue',
       label: 'Total Value',
       align: 'right',
-      sortValue: (row) => Number(row.totalValue || 0),
-      render: (row) => <span className="font-bold text-white tabular-nums">{formatCurrency(row.totalValue)}</span>,
+      render: (row) => <span className="font-bold text-[#13294B] tabular-nums">{formatCurrency(row.totalValue)}</span>,
     },
     {
       key: 'stockStatus',
@@ -104,7 +111,7 @@ export default function InventoryTable({
     {
       key: 'lastUpdated',
       label: 'Updated',
-      render: (row) => <span className="font-mono text-xs text-slate-400">{row.lastUpdated}</span>,
+      render: (row) => <span className="font-mono text-xs text-slate-500">{row.lastUpdated}</span>,
     },
     {
       key: 'actions',
@@ -118,9 +125,9 @@ export default function InventoryTable({
               e.stopPropagation();
               onViewItem(row);
             }}
-            className="inline-flex items-center gap-1 rounded-lg border border-white/[0.09] bg-[#06070A] px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-[#2DD4BF]/40 hover:text-white"
+            className="inline-flex items-center gap-1 rounded-xl border border-[#DCE7F5] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#13294B] hover:bg-[#F2F7FD]"
           >
-            <Eye className="h-3.5 w-3.5 text-[#2DD4BF]" />
+            <Eye className="h-3.5 w-3.5 text-[#3B82F6]" />
             View
           </button>
           <button
@@ -129,7 +136,7 @@ export default function InventoryTable({
               e.stopPropagation();
               onEditItem(row);
             }}
-            className="inline-flex items-center gap-1 rounded-lg border border-white/[0.09] bg-[#06070A] px-2.5 py-1.5 text-xs font-semibold text-slate-400 hover:text-white"
+            className="inline-flex items-center gap-1 rounded-xl border border-[#DCE7F5] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-[#F2F7FD]"
             aria-label={`Edit ${row.productName}`}
           >
             <Edit3 className="h-3.5 w-3.5" />
@@ -160,21 +167,21 @@ export default function InventoryTable({
       />
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3 border-b border-white/[0.08] bg-[#06070A]/50 px-6 py-3.5">
+      <div className="flex flex-wrap items-center gap-3 border-b border-[#EDF3FA] bg-[#F8FBFF] px-6 py-3.5">
         <div className="relative w-full sm:w-64">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
           <TextInput
             placeholder="Search product name or SKU..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="py-2 pl-9 text-xs"
+            className="pl-9 py-2 text-xs"
           />
         </div>
 
         <SelectInput
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
-          className="w-full py-2 text-xs sm:w-48"
+          className="w-full sm:w-48 py-2 text-xs"
           aria-label="Filter by category"
         >
           <option value="All">All Categories</option>
@@ -193,8 +200,8 @@ export default function InventoryTable({
               onClick={() => setStatusFilter(status)}
               className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                 statusFilter === status
-                  ? 'bg-[#2DD4BF] text-[#06070A]'
-                  : 'border border-white/[0.09] bg-[#06070A] text-slate-400 hover:text-white'
+                  ? 'bg-[#13294B] text-white'
+                  : 'border border-[#DCE7F5] bg-white text-slate-600 hover:bg-[#EBF4FF]'
               }`}
             >
               {status}
@@ -205,15 +212,42 @@ export default function InventoryTable({
 
       <DataTable
         columns={columns}
-        data={items}
-        keyField="sku"
+        data={paginatedItems}
         loading={loading}
-        pageSize={PAGE_SIZE}
-        resetPageKey={`${search}|${categoryFilter}|${statusFilter}|${sortBy}`}
         onRowClick={onViewItem}
         emptyTitle="No inventory items match your filters"
         emptyDescription="Clear your search query or change the selected category/status filter."
       />
+
+      {/* Pagination Footer */}
+      {items.length > PAGE_SIZE && (
+        <div className="flex items-center justify-between border-t border-[#EDF3FA] px-6 py-3.5 text-xs text-slate-500">
+          <span>
+            Page <strong className="text-[#13294B]">{page}</strong> of{' '}
+            <strong className="text-[#13294B]">{totalPages}</strong> ({items.length} items)
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="inline-flex items-center gap-1 rounded-xl border border-[#DCE7F5] bg-white px-3 py-1.5 font-semibold text-[#13294B] hover:bg-[#F2F7FD] disabled:opacity-45"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              Prev
+            </button>
+            <button
+              type="button"
+              disabled={page >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="inline-flex items-center gap-1 rounded-xl border border-[#DCE7F5] bg-white px-3 py-1.5 font-semibold text-[#13294B] hover:bg-[#F2F7FD] disabled:opacity-45"
+            >
+              Next
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
     </Card>
   );
 }

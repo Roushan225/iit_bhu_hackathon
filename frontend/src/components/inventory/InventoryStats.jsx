@@ -5,7 +5,7 @@ import { formatCurrency, getStatusVariant } from '../../utils/formatters';
 
 export default function InventoryStats({ stats, items, onSelectItem, onOpenAlerts }) {
   const recentItems = [...items]
-    .sort((a, b) => (b.lastUpdated || '').localeCompare(a.lastUpdated || ''))
+    .sort((a, b) => b.lastUpdated.localeCompare(a.lastUpdated))
     .slice(0, 4);
 
   const alertItems = items
@@ -20,7 +20,7 @@ export default function InventoryStats({ stats, items, onSelectItem, onOpenAlert
   return (
     <div className="space-y-6">
       {/* 5 KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <StatCard
           title="Inventory Items"
           value={stats.totalItems}
@@ -33,7 +33,7 @@ export default function InventoryStats({ stats, items, onSelectItem, onOpenAlert
           value={stats.totalAvailableUnits}
           subtitle="Total on-hand units"
           icon={Boxes}
-          accent="violet"
+          accent="navy"
         />
         <StatCard
           title="Low-Stock Items"
@@ -51,7 +51,7 @@ export default function InventoryStats({ stats, items, onSelectItem, onOpenAlert
           trend={stats.outOfStockCount > 0 ? 'down' : 'up'}
           subtitle="0 unreserved units"
           icon={PackageX}
-          accent="rose"
+          accent="amber"
         />
         <StatCard
           title="Total Stock Value"
@@ -70,30 +70,26 @@ export default function InventoryStats({ stats, items, onSelectItem, onOpenAlert
             subtitle="Stock valuation calculated from saved inventory records"
           />
           <div className="space-y-3.5 p-6">
-            {stats.categoryDistribution.length === 0 ? (
-              <p className="py-6 text-center text-xs text-slate-500">No inventory categories to display yet.</p>
-            ) : (
-              stats.categoryDistribution.map((cat) => (
-                <div key={cat.category} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: cat.color }} />
-                      <span className="truncate font-semibold text-white">{cat.category}</span>
-                      <span className="text-[11px] text-slate-500">({cat.count} SKUs)</span>
-                    </div>
-                    <span className="font-bold text-white tabular-nums">
-                      {formatCurrency(cat.value)} <span className="font-medium text-slate-400">({cat.percentage}%)</span>
-                    </span>
+            {stats.categoryDistribution.map((cat) => (
+              <div key={cat.category} className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: cat.color }} />
+                    <span className="truncate font-semibold text-[#13294B]">{cat.category}</span>
+                    <span className="text-[11px] text-slate-400">({cat.count} SKUs)</span>
                   </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
-                    <div
-                      className="h-full rounded-full transition-all duration-500"
-                      style={{ width: `${cat.percentage}%`, backgroundColor: cat.color }}
-                    />
-                  </div>
+                  <span className="font-bold text-[#13294B] tabular-nums">
+                    {formatCurrency(cat.value)} <span className="text-slate-400 font-medium">({cat.percentage}%)</span>
+                  </span>
                 </div>
-              ))
-            )}
+                <div className="h-2 w-full overflow-hidden rounded-full bg-[#EDF3FA]">
+                  <div
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{ width: `${cat.percentage}%`, backgroundColor: cat.color }}
+                  />
+                </div>
+              </div>
+            ))}
           </div>
         </Card>
 
@@ -103,10 +99,10 @@ export default function InventoryStats({ stats, items, onSelectItem, onOpenAlert
             subtitle="Real-time classification based on unreserved fulfillable stock"
           />
           <div className="space-y-5 p-6">
-            <div className="flex h-3 w-full overflow-hidden rounded-full bg-slate-800">
+            <div className="flex h-4 w-full overflow-hidden rounded-full bg-[#EDF3FA]">
               {stats.inStockCount > 0 && (
                 <div
-                  className="bg-[#2DD4BF] transition-all duration-500"
+                  className="bg-gradient-to-r from-[#0D9488] to-[#14B8A6] transition-all duration-500"
                   style={{ width: `${inStockPct}%` }}
                   title={`In Stock: ${stats.inStockCount}`}
                 />
@@ -128,26 +124,26 @@ export default function InventoryStats({ stats, items, onSelectItem, onOpenAlert
             </div>
 
             <div className="grid grid-cols-3 gap-3">
-              <div className="rounded-xl border border-[#2DD4BF]/25 bg-[#06070A] p-4">
-                <p className="text-xs font-semibold text-[#2DD4BF]">In Stock</p>
-                <p className="font-display mt-1.5 text-2xl font-bold text-white tabular-nums">
+              <div className="rounded-2xl border border-[#BDECE4] bg-[#E6F8F5]/60 p-4">
+                <p className="text-xs font-semibold text-[#0F766E]">In Stock</p>
+                <p className="font-display mt-1.5 text-2xl font-bold text-[#13294B] tabular-nums">
                   {stats.inStockCount}
                 </p>
-                <p className="mt-0.5 text-[11px] text-slate-400">{inStockPct}% of SKUs</p>
+                <p className="mt-0.5 text-[11px] text-slate-500">{inStockPct}% of SKUs</p>
               </div>
-              <div className="rounded-xl border border-amber-400/25 bg-[#06070A] p-4">
-                <p className="text-xs font-semibold text-amber-400">Low Stock</p>
-                <p className="font-display mt-1.5 text-2xl font-bold text-white tabular-nums">
+              <div className="rounded-2xl border border-[#FDE2B8] bg-[#FFF7E8]/70 p-4">
+                <p className="text-xs font-semibold text-amber-700">Low Stock</p>
+                <p className="font-display mt-1.5 text-2xl font-bold text-[#13294B] tabular-nums">
                   {stats.lowStockCount}
                 </p>
-                <p className="mt-0.5 text-[11px] text-slate-400">{lowStockPct}% of SKUs</p>
+                <p className="mt-0.5 text-[11px] text-slate-500">{lowStockPct}% of SKUs</p>
               </div>
-              <div className="rounded-xl border border-rose-500/25 bg-[#06070A] p-4">
-                <p className="text-xs font-semibold text-rose-400">Out of Stock</p>
-                <p className="font-display mt-1.5 text-2xl font-bold text-white tabular-nums">
+              <div className="rounded-2xl border border-rose-200 bg-rose-50/70 p-4">
+                <p className="text-xs font-semibold text-rose-700">Out of Stock</p>
+                <p className="font-display mt-1.5 text-2xl font-bold text-[#13294B] tabular-nums">
                   {stats.outOfStockCount}
                 </p>
-                <p className="mt-0.5 text-[11px] text-slate-400">{outStockPct}% of SKUs</p>
+                <p className="mt-0.5 text-[11px] text-slate-500">{outStockPct}% of SKUs</p>
               </div>
             </div>
           </div>
@@ -158,32 +154,28 @@ export default function InventoryStats({ stats, items, onSelectItem, onOpenAlert
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader title="Recently Updated Inventory" subtitle="Latest stock additions and adjustments" />
-          <div className="divide-y divide-white/[0.04] px-6 py-2">
-            {recentItems.length === 0 ? (
-              <p className="py-8 text-center text-xs text-slate-500">No inventory items recorded yet.</p>
-            ) : (
-              recentItems.map((item) => (
-                <button
-                  key={item.id || item.sku}
-                  type="button"
-                  onClick={() => onSelectItem(item)}
-                  className="flex w-full items-center justify-between gap-3 py-3.5 text-left transition hover:bg-white/[0.02]"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-bold text-white">{item.productName}</p>
-                    <p className="font-mono text-[11px] text-slate-400">
-                      {item.sku} • {item.storageLocation}
-                    </p>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <Badge variant={getStatusVariant(item.stockStatus)} dot>
-                      {item.stockStatus}
-                    </Badge>
-                    <p className="mt-1 font-mono text-[10px] text-slate-500">{item.lastUpdated}</p>
-                  </div>
-                </button>
-              ))
-            )}
+          <div className="divide-y divide-[#EFF5FC] px-6 py-2">
+            {recentItems.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onSelectItem(item)}
+                className="flex w-full items-center justify-between gap-3 py-3.5 text-left transition hover:bg-[#F8FBFF]"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-bold text-[#13294B]">{item.productName}</p>
+                  <p className="font-mono text-[11px] text-slate-500">
+                    {item.sku} • {item.storageLocation}
+                  </p>
+                </div>
+                <div className="text-right shrink-0">
+                  <Badge variant={getStatusVariant(item.stockStatus)} dot>
+                    {item.stockStatus}
+                  </Badge>
+                  <p className="mt-1 font-mono text-[10px] text-slate-400">{item.lastUpdated}</p>
+                </div>
+              </button>
+            ))}
           </div>
         </Card>
 
@@ -195,28 +187,27 @@ export default function InventoryStats({ stats, items, onSelectItem, onOpenAlert
               <button
                 type="button"
                 onClick={onOpenAlerts}
-                className="text-xs font-semibold text-[#2DD4BF] hover:underline"
+                className="text-xs font-semibold text-[#2563EB] hover:underline"
               >
                 View All Alerts
               </button>
             }
           />
-          <div className="divide-y divide-white/[0.04] px-6 py-2">
+          <div className="divide-y divide-[#EFF5FC] px-6 py-2">
             {alertItems.length === 0 ? (
               <p className="py-8 text-center text-xs text-slate-500">All inventory items are above minimum thresholds.</p>
             ) : (
               alertItems.map((item) => (
                 <button
-                  key={item.id || item.sku}
+                  key={item.id}
                   type="button"
                   onClick={() => onSelectItem(item)}
-                  className="flex w-full items-center justify-between gap-3 py-3.5 text-left transition hover:bg-white/[0.02]"
+                  className="flex w-full items-center justify-between gap-3 py-3.5 text-left transition hover:bg-[#F8FBFF]"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-bold text-white">{item.productName}</p>
-                    <p className="text-[11px] text-slate-400">
-                      Fulfillable: <strong className="text-white">{item.fulfillableQuantity}</strong> / Min:{' '}
-                      {item.minimumStockLevel}
+                    <p className="truncate text-xs font-bold text-[#13294B]">{item.productName}</p>
+                    <p className="text-[11px] text-slate-500">
+                      Fulfillable: <strong>{item.fulfillableQuantity}</strong> / Min: {item.minimumStockLevel}
                     </p>
                   </div>
                   <Badge variant={item.stockStatus === 'Out of Stock' ? 'rose' : 'amber'} dot>

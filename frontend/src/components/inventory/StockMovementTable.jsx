@@ -25,14 +25,14 @@ export default function StockMovementTable({ movements }) {
     {
       key: 'id',
       label: 'Movement ID',
-      render: (row) => <span className="font-mono text-xs font-bold text-[#2DD4BF]">{row.id}</span>,
+      render: (row) => <span className="font-mono text-xs font-bold text-[#2563EB]">{row.id}</span>,
     },
     {
       key: 'productName',
       label: 'Product',
       render: (row) => (
         <div>
-          <p className="font-semibold text-white">{row.productName}</p>
+          <p className="font-semibold text-[#13294B]">{row.productName}</p>
           <p className="font-mono text-[11px] text-slate-400">{row.sku}</p>
         </div>
       ),
@@ -50,38 +50,38 @@ export default function StockMovementTable({ movements }) {
       key: 'quantity',
       label: 'Qty',
       align: 'right',
-      render: (row) => <span className="font-bold text-white tabular-nums">{row.quantity}</span>,
+      render: (row) => <span className="font-bold text-[#13294B] tabular-nums">{row.quantity}</span>,
     },
     {
       key: 'previousStock',
       label: 'Previous Stock',
       align: 'right',
-      render: (row) => <span className="tabular-nums text-slate-400">{row.previousStock}</span>,
+      render: (row) => <span className="tabular-nums text-slate-500">{row.previousStock}</span>,
     },
     {
       key: 'updatedStock',
       label: 'Updated Stock',
       align: 'right',
-      render: (row) => <span className="font-bold text-[#2DD4BF] tabular-nums">{row.updatedStock}</span>,
+      render: (row) => <span className="font-bold text-[#0F766E] tabular-nums">{row.updatedStock}</span>,
     },
     {
       key: 'date',
       label: 'Date',
-      render: (row) => <span className="font-mono text-xs text-slate-400">{row.date}</span>,
+      render: (row) => <span className="font-mono text-xs text-slate-600">{row.date}</span>,
     },
     {
       key: 'reference',
       label: 'Reference / Reason',
-      render: (row) => <span className="text-xs text-slate-300">{row.reference}</span>,
+      render: (row) => <span className="text-xs text-slate-600">{row.reference}</span>,
     },
   ];
 
   return (
     <div className="space-y-4">
-      <div className="flex items-start gap-2.5 rounded-xl border border-[#2DD4BF]/25 bg-[#2DD4BF]/10 px-4 py-3 text-xs text-slate-200">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2DD4BF]" />
+      <div className="flex items-start gap-2.5 rounded-2xl border border-[#CFE2FA] bg-[#EBF4FF]/70 px-4 py-3 text-xs text-[#13294B]">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
         <span>
-          <strong className="text-white">Session stock updates:</strong> These entries reflect inventory edits made in this browser session.
+          <strong>Session stock updates:</strong> These entries reflect inventory edits made in this browser session.
           Inventory balances are saved in the database; movement history is not persisted yet.
         </span>
       </div>
@@ -99,7 +99,7 @@ export default function StockMovementTable({ movements }) {
                   setFromDate('');
                   setToDate('');
                 }}
-                className="text-xs font-semibold text-[#2DD4BF] hover:underline"
+                className="text-xs font-semibold text-[#2563EB] hover:underline"
               >
                 Reset Filters
               </button>
@@ -107,11 +107,11 @@ export default function StockMovementTable({ movements }) {
           }
         />
 
-        <div className="flex flex-wrap items-center gap-3 border-b border-white/[0.08] bg-[#06070A]/50 px-6 py-3.5">
+        <div className="flex flex-wrap items-center gap-3 border-b border-[#EDF3FA] bg-[#F8FBFF] px-6 py-3.5">
           <SelectInput
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
-            className="w-full py-2 text-xs sm:w-52"
+            className="w-full sm:w-52 py-2 text-xs"
             aria-label="Filter by movement type"
           >
             <option value="All">All Movement Types</option>
@@ -122,7 +122,7 @@ export default function StockMovementTable({ movements }) {
             ))}
           </SelectInput>
 
-          <div className="flex items-center gap-2 text-xs text-slate-400">
+          <div className="flex items-center gap-2 text-xs text-slate-500">
             <span>From:</span>
             <TextInput
               type="date"
@@ -132,7 +132,7 @@ export default function StockMovementTable({ movements }) {
             />
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-slate-400">
+          <div className="flex items-center gap-2 text-xs text-slate-500">
             <span>To:</span>
             <TextInput
               type="date"
@@ -147,7 +147,7 @@ export default function StockMovementTable({ movements }) {
           columns={columns}
           data={filteredMovements}
           emptyTitle="No stock movements match these filters"
-          emptyDescription="Adjust the movement type or date range, or edit an inventory item to log a movement."
+          emptyDescription="Adjust the movement type or date range to inspect ledger history."
         />
       </Card>
     </div>

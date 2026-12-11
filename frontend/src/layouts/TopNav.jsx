@@ -1,164 +1,137 @@
-import { NavLink, Link } from 'react-router-dom';
-import { CheckCircle2, Cpu, FilePlus2, RefreshCw, Zap } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ClipboardCheck, Menu, Search } from 'lucide-react';
 import { useProcurement } from '../context/ProcurementContext';
+import { NAV_ITEMS } from './Sidebar';
 
-export const PRIMARY_TABS = [
-  { step: '1', label: 'Create Request', shortLabel: '1. Create', to: '/', end: true, icon: FilePlus2 },
-  { step: '2', label: 'AI Evaluates', shortLabel: '2. Evaluate', to: '/evaluate', end: false, icon: Cpu },
-  { step: '3', label: 'Review & Approve', shortLabel: '3. Approve', to: '/review', end: false, icon: CheckCircle2 },
-];
+export default function TopNav({ onOpenMobileMenu }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { vendors, purchaseRequests, inventory } =
+    useProcurement();
 
-export default function TopNav() {
-  const {
-    workflows,
-    workflowsError,
-    requestsError,
-    requestsErrorStatus,
-    vendorsError,
-    inventoryError,
-    quotationsError,
-    refreshAll,
-  } = useProcurement();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
+  const EXTRA_TITLES = {
+    '/requests': 'Purchase Requests',
+    '/quotations': 'Quotations',
+    '/finance': 'Finance',
+    '/compliance': 'Compliance',
+    '/analytics': 'Analytics',
+    '/activity-logs': 'Activity Logs',
+  };
+  const currentPage =
+    EXTRA_TITLES[location.pathname]
+      ? { label: EXTRA_TITLES[location.pathname] }
+      : NAV_ITEMS.find((item) =>
+          item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to)
+        );
 
-  const latestByRequest = new Map();
-  for (const run of workflows) {
-    if (!latestByRequest.has(run.requestId)) latestByRequest.set(run.requestId, run);
-  }
-  const pendingApprovalCount = Array.from(latestByRequest.values()).filter(
-    (run) => run.status === 'awaiting_human_approval'
-  ).length;
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
 
-  const hasApiError = Boolean(
-    requestsError || vendorsError || inventoryError || quotationsError || workflowsError
-  );
-
-  const statusLabel =
-    requestsErrorStatus === 500 ? 'API 500' : hasApiError ? 'Degraded' : 'Connected';
+    const results = [];
+    purchaseRequests.forEach((req) => {
+      const reqId = (req.requestId || req.id || '').toLowerCase();
+      const title = (req.title || req.itemName || '').toLowerCase();
+      const itemName = (req.itemName || '').toLowerCase();
+      if (reqId.includes(q) || title.includes(q) || itemName.includes(q)) {
+        results.push({
+          id: req._id || req.requestId || req.id,
+          title: req.title || req.itemName,
+          meta: `Request • ${req.requestId || req.id}`,
+          route: '/ai-workspace?request=' + encodeURIComponent(req.requestId),
+        });
+      }
+    });
+    vendors.forEach((v) => {
+      const vName = (v.companyName || v.name || '').toLowerCase();
+      const vCat = (v.category || '').toLowerCase();
+      const vId = (v.vendorId || v.id || '').toLowerCase();
+      if (vName.includes(q) || vCat.includes(q) || vId.includes(q)) {
+        results.push({
+          id: v._id || v.vendorId || v.id,
+          title: v.companyName || v.name,
+          meta: `Vendor • ${v.category}`,
+          route: '/vendors',
+        });
+      }
+    });
+    inventory.forEach((item) => {
+      if ((item.productName || '').toLowerCase().includes(q) || item.sku.toLowerCase().includes(q)) {
+        results.push({ id: item.sku, title: item.productName, meta: `Inventory • ${item.sku}`, route: '/inventory' });
+      }
+    });
+    return results.slice(0, 6);
+  }, [searchQuery, purchaseRequests, vendors, inventory]);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#06070A]/95 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
-        {/* Brand */}
-        <Link
-          to="/"
-          className="flex shrink-0 items-center gap-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-[#2DD4BF]"
+    <header className="sticky top-0 z-30 flex h-[70px] items-center justify-between gap-4 border-b border-[#E2ECF7] bg-white/85 px-5 backdrop-blur-md sm:px-8">
+      {/* Left: Mobile trigger + Page Title */}
+      <div className="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          onClick={onOpenMobileMenu}
+          className="rounded-xl p-2 text-slate-600 hover:bg-[#F2F7FD] lg:hidden"
+          aria-label="Open menu"
         >
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-white text-[#06070A] shadow-[0_0_18px_rgba(45,212,191,0.22)]">
-            <Zap className="h-4 w-4 stroke-[2.5]" />
-          </div>
-          <span className="font-display text-base font-bold tracking-tight text-white">
-            ProcurePilot
-          </span>
-        </Link>
+          <Menu className="h-5 w-5" />
+        </button>
 
-        {/* Desktop 3-Tab Workflow Navigation */}
-        <nav aria-label="Primary navigation" className="hidden items-center gap-1.5 md:flex">
-          {PRIMARY_TABS.map((tab) => {
-            const Icon = tab.icon;
-            return (
-              <NavLink
-                key={tab.to}
-                to={tab.to}
-                end={tab.end}
-                className={({ isActive }) =>
-                  `inline-flex items-center gap-2 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-all ${
-                    isActive
-                      ? 'border-[#2DD4BF]/45 bg-[#2DD4BF]/12 text-white shadow-[0_0_18px_rgba(45,212,191,0.14)]'
-                      : 'border-transparent text-slate-400 hover:border-white/[0.08] hover:bg-white/[0.03] hover:text-white'
-                  }`
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <span
-                      className={`flex h-5 w-5 items-center justify-center rounded-full font-mono text-[10px] font-bold ${
-                        isActive
-                          ? 'bg-[#2DD4BF] text-[#06070A]'
-                          : 'border border-white/[0.12] bg-[#0D0F14] text-slate-400'
-                      }`}
-                    >
-                      {tab.step}
-                    </span>
-                    <Icon
-                      className={`h-3.5 w-3.5 ${
-                        isActive
-                          ? 'text-[#2DD4BF]'
-                          : tab.step === '2'
-                          ? 'text-[#A78BFA]/85'
-                          : 'text-slate-400'
-                      }`}
-                    />
-                    <span>{tab.label}</span>
-                    {tab.step === '3' && !workflowsError && pendingApprovalCount > 0 && (
-                      <span className="rounded-full border border-amber-400/35 bg-amber-400/15 px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-amber-300 tabular-nums">
-                        {pendingApprovalCount}
-                      </span>
-                    )}
-                  </>
-                )}
-              </NavLink>
-            );
-          })}
-        </nav>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <h1 className="font-display truncate text-base font-bold text-[#13294B]">
+            {currentPage ? currentPage.label : 'ProcurePilot'}
+          </h1>
 
-        {/* Minimal Connection Status */}
-        <div className="flex shrink-0 items-center gap-2">
-          <div
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] font-semibold ${
-              hasApiError
-                ? 'border-amber-400/30 bg-amber-400/10 text-amber-300'
-                : 'border-white/[0.08] bg-[#0D0F14] text-slate-300'
-            }`}
-          >
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                hasApiError ? 'bg-amber-400' : 'bg-[#2DD4BF] status-glow-teal'
-              }`}
-            />
-            <span>{statusLabel}</span>
-          </div>
-          {hasApiError && (
-            <button
-              type="button"
-              onClick={() => refreshAll()}
-              aria-label="Retry API connection"
-              className="inline-flex items-center gap-1 rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 font-mono text-[10px] font-semibold text-amber-200 transition hover:bg-amber-400/20"
-            >
-              <RefreshCw className="h-3 w-3" />
-              <span className="hidden sm:inline">Retry</span>
-            </button>
-          )}
         </div>
       </div>
 
-      {/* Mobile 3-Tab Bar */}
-      <nav
-        aria-label="Primary navigation mobile"
-        className="grid grid-cols-3 gap-1 border-t border-white/[0.06] bg-[#06070A] px-2.5 py-2 md:hidden"
-      >
-        {PRIMARY_TABS.map((tab) => (
-          <NavLink
-            key={tab.to}
-            to={tab.to}
-            end={tab.end}
-            aria-label={tab.label}
-            className={({ isActive }) =>
-              `flex items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition ${
-                isActive
-                  ? 'border-[#2DD4BF]/45 bg-[#2DD4BF]/12 text-[#2DD4BF]'
-                  : 'border-transparent text-slate-400 hover:text-white'
-              }`
-            }
-          >
-            <span className="truncate">{tab.shortLabel}</span>
-            {tab.step === '3' && !workflowsError && pendingApprovalCount > 0 && (
-              <span className="rounded-full bg-amber-400/20 px-1 font-mono text-[9px] font-bold text-amber-300">
-                {pendingApprovalCount}
-              </span>
-            )}
-          </NavLink>
-        ))}
-      </nav>
+      {/* Right: Search + Notifications + Profile */}
+      <div className="flex items-center gap-2.5 sm:gap-3.5">
+        <div className="relative hidden md:block w-72 lg:w-84">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
+            placeholder="Search requests, vendors, stock…"
+            className="w-full rounded-full border border-[#DCE7F5] bg-[#F5F9FF] py-2 pl-10 pr-4 text-xs text-[#13294B] placeholder:text-slate-400 transition focus:border-[#5B9BF3] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#5B9BF3]/12"
+          />
+
+          {searchFocused && searchQuery.trim().length > 0 && (
+            <div className="absolute left-0 right-0 top-full mt-2 overflow-hidden rounded-2xl border border-[#DCE7F5] bg-white shadow-[0_16px_40px_rgba(19,41,75,0.12)]">
+              {searchResults.length === 0 ? (
+                <div className="px-4 py-3 text-xs text-slate-500">No matches for "{searchQuery}"</div>
+              ) : (
+                <ul className="divide-y divide-[#F0F5FC]">
+                  {searchResults.map((res) => (
+                    <li key={`${res.route}-${res.id}`}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigate(res.route);
+                          setSearchQuery('');
+                        }}
+                        className="flex w-full flex-col items-start px-4 py-2.5 text-left transition hover:bg-[#F4F8FE]"
+                      >
+                        <span className="text-xs font-semibold text-[#13294B] line-clamp-1">{res.title}</span>
+                        <span className="text-[11px] text-slate-500">{res.meta}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
+
+        <Link to="/approvals" className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-teal-800">
+          <ClipboardCheck size={16} /> Approvals
+        </Link>
+      </div>
     </header>
   );
 }

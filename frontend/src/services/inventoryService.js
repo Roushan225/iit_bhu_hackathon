@@ -62,7 +62,7 @@ export function computeInventoryStats(enrichedItems) {
     });
   });
 
-  const palette = ['#2DD4BF', '#A78BFA', '#60A5FA', '#34D399', '#FBBF24', '#FB7185'];
+  const palette = ['#3B82F6', '#14B8A6', '#60A5FA', '#5EEAD4', '#93C5FD', '#1E3A5F'];
   const categoryDistribution = Array.from(categoryMap.values())
     .sort((a, b) => b.value - a.value)
     .map((entry, idx) => ({
