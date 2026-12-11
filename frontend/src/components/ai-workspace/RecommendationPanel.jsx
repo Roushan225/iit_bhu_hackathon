@@ -34,7 +34,7 @@ export default function RecommendationPanel({ recommendation }) {
 
   return (
     <>
-      <div className="rounded-[20px] border border-[#CFE2FA] bg-gradient-to-br from-[#EAF3FF] via-[#F7FAFF] to-[#E6F8F5] p-6 shadow-[0_8px_30px_rgba(59,130,246,0.06)] space-y-5">
+      <div className="rounded-[20px] border border-[#DDD6FE] bg-gradient-to-br from-[#F3F0FF] via-[#F9F8FC] to-[#E6F8F5] p-6 shadow-[0_8px_30px_rgba(91,33,182,0.06)] space-y-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
@@ -42,10 +42,10 @@ export default function RecommendationPanel({ recommendation }) {
                 <Award className="h-3 w-3" />
                 Recommended Supplier
               </Badge>
-              <span className="font-mono text-xs font-bold text-[#2563EB]">{recommendation.workflowId}</span>
+              <span className="font-mono text-xs font-bold text-[#5B21B6]">{recommendation.workflowId}</span>
               <span className="font-mono text-xs text-slate-500">{recommendation.requestId}</span>
             </div>
-            <h3 className="font-display text-xl font-extrabold text-[#13294B]">
+            <h3 className="font-display text-xl font-extrabold text-[#1E1B4B]">
               {recommendation.recommendedVendor}
             </h3>
             <p className="text-xs leading-relaxed text-slate-600 max-w-3xl">{recommendation.explanation}</p>
@@ -54,7 +54,7 @@ export default function RecommendationPanel({ recommendation }) {
           <button
             type="button"
             onClick={() => setShowDetailModal(true)}
-            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-gradient-to-r from-[#3B82F6] to-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(59,130,246,0.25)] transition hover:brightness-105"
+            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#5B21B6] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(91,33,182,0.25)] transition hover:brightness-105"
           >
             <Eye className="h-4 w-4" />
             View Detailed Recommendation
@@ -65,7 +65,7 @@ export default function RecommendationPanel({ recommendation }) {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-2xl border border-white bg-white/90 p-4 shadow-2xs">
             <span className="block text-[11px] font-semibold text-slate-400">Quoted Amount</span>
-            <span className="font-display mt-1 block text-xl font-extrabold text-[#13294B] tabular-nums">
+            <span className="font-display mt-1 block text-xl font-extrabold text-[#1E1B4B] tabular-nums">
               {formatCurrency(recommendation.quotedAmount)}
             </span>
           </div>
@@ -75,11 +75,11 @@ export default function RecommendationPanel({ recommendation }) {
           </div>
           <div className="rounded-2xl border border-white bg-white/90 p-4 shadow-2xs">
             <span className="block text-[11px] font-semibold text-slate-400">Delivery Estimate</span>
-            <span className="mt-1 block text-sm font-bold text-[#13294B]">{recommendation.deliveryEstimate}</span>
+            <span className="mt-1 block text-sm font-bold text-[#1E1B4B]">{recommendation.deliveryEstimate}</span>
           </div>
           <div className="rounded-2xl border border-white bg-white/90 p-4 shadow-2xs">
             <span className="block text-[11px] font-semibold text-slate-400">Vendor Reliability</span>
-            <span className="mt-1 block text-sm font-bold text-[#2563EB] tabular-nums">
+            <span className="mt-1 block text-sm font-bold text-[#5B21B6] tabular-nums">
               {hasReliability ? `${recommendation.vendorReliabilityScore}/100` : 'Not Evaluated'}
             </span>
           </div>
@@ -88,8 +88,8 @@ export default function RecommendationPanel({ recommendation }) {
         {/* Finance & Compliance Quick Findings */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Card className="p-5">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#13294B]">
-              <Wallet className="h-4 w-4 text-[#2563EB]" />
+            <div className="flex items-center gap-2 text-xs font-bold text-[#1E1B4B]">
+              <Wallet className="h-4 w-4 text-[#5B21B6]" />
               Finance Agent Findings
             </div>
             <ul className="mt-3 space-y-2 text-xs text-slate-600">
@@ -103,7 +103,7 @@ export default function RecommendationPanel({ recommendation }) {
           </Card>
 
           <Card className="p-5">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#13294B]">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#1E1B4B]">
               <ShieldCheck className="h-4 w-4 text-[#0D9488]" />
               Compliance Agent Findings
             </div>
@@ -142,23 +142,23 @@ export default function RecommendationPanel({ recommendation }) {
           <button
             type="button"
             onClick={() => setShowDetailModal(false)}
-            className="rounded-xl bg-gradient-to-r from-[#3B82F6] to-[#2563EB] px-4 py-2 text-xs font-semibold text-white"
+            className="rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#5B21B6] px-4 py-2 text-xs font-semibold text-white"
           >
             Close
           </button>
         }
       >
         <div className="space-y-5 text-xs">
-          <div className="flex items-start gap-2.5 rounded-2xl border border-[#CFE2FA] bg-[#EBF4FF]/70 px-4 py-3 text-[#13294B]">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
+          <div className="flex items-start gap-2.5 rounded-2xl border border-[#DDD6FE] bg-[#F3F0FF]/70 px-4 py-3 text-[#1E1B4B]">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#5B21B6]" />
             <span>
               <strong>Provisional agent recommendation:</strong> Review the finance and compliance findings before
               recording an approval decision.
             </span>
           </div>
 
-          <div className="rounded-2xl border border-[#E8F0FA] bg-[#F8FBFF] p-4">
-            <p className="flex items-center gap-1.5 font-bold text-[#2563EB]">
+          <div className="rounded-2xl border border-[#ECEEF6] bg-[#FAF9FD] p-4">
+            <p className="flex items-center gap-1.5 font-bold text-[#5B21B6]">
               <Sparkles className="h-3.5 w-3.5" />
               Selection Rationale
             </p>
@@ -197,12 +197,12 @@ export default function RecommendationPanel({ recommendation }) {
             {recommendation.alternativeOptions.length === 0 ? (
               <p className="p-4 text-slate-500">No alternative bidders submitted for this workflow.</p>
             ) : (
-              <div className="divide-y divide-[#EFF5FC]">
+              <div className="divide-y divide-[#F1F1F7]">
                 {recommendation.alternativeOptions.map((alt, idx) => (
                   <div key={idx} className="flex flex-col gap-1.5 p-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-[#13294B]">{alt.vendorName}</span>
+                        <span className="font-bold text-[#1E1B4B]">{alt.vendorName}</span>
                         <Badge variant={alt.status.includes('Disqualified') || alt.status.includes('Flagged') ? 'rose' : 'sky'}>
                           {alt.status}
                         </Badge>
@@ -210,7 +210,7 @@ export default function RecommendationPanel({ recommendation }) {
                       <p className="mt-1 text-slate-600">{alt.note}</p>
                     </div>
                     <div className="text-right shrink-0 tabular-nums">
-                      <p className="font-bold text-[#13294B]">{formatCurrency(alt.quotedAmount)}</p>
+                      <p className="font-bold text-[#1E1B4B]">{formatCurrency(alt.quotedAmount)}</p>
                       <p className="text-[11px] text-slate-400">{alt.deliveryEstimate}</p>
                     </div>
                   </div>

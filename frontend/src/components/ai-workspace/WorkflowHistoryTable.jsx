@@ -34,10 +34,10 @@ export default function WorkflowHistoryTable({
       key: 'workflowId',
       label: 'Workflow ID',
       render: (row) => (
-        <span className="font-mono text-xs font-bold text-[#2563EB]">
+        <span className="font-mono text-xs font-bold text-[#5B21B6]">
           {row.workflowId}
           {row.workflowId === activeWorkflowId && (
-            <span className="ml-1.5 rounded-full bg-[#EBF4FF] px-2 py-0.5 text-[10px] font-semibold">Active</span>
+            <span className="ml-1.5 rounded-full bg-[#F3F0FF] px-2 py-0.5 text-[10px] font-semibold">Active</span>
           )}
         </span>
       ),
@@ -47,7 +47,7 @@ export default function WorkflowHistoryTable({
       label: 'Purchase Request',
       render: (row) => (
         <div>
-          <p className="font-semibold text-[#13294B]">{row.requestTitle}</p>
+          <p className="font-semibold text-[#1E1B4B]">{row.requestTitle}</p>
           <p className="font-mono text-[11px] text-slate-400">{row.requestId}</p>
         </div>
       ),
@@ -61,7 +61,7 @@ export default function WorkflowHistoryTable({
       key: 'agentsInvolved',
       label: 'Agents',
       align: 'right',
-      render: (row) => <span className="font-semibold text-[#13294B] tabular-nums">{row.agentsInvolved}</span>,
+      render: (row) => <span className="font-semibold text-[#1E1B4B] tabular-nums">{row.agentsInvolved}</span>,
     },
     {
       key: 'status',
@@ -89,9 +89,9 @@ export default function WorkflowHistoryTable({
               e.stopPropagation();
               onSelectWorkflow(row.workflowId);
             }}
-            className="inline-flex items-center gap-1 rounded-xl border border-[#DCE7F5] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#13294B] hover:bg-[#F2F7FD]"
+            className="inline-flex items-center gap-1 rounded-xl border border-[#E4E6F1] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1E1B4B] hover:bg-[#F8F7FC]"
           >
-            <Eye className="h-3.5 w-3.5 text-[#3B82F6]" />
+            <Eye className="h-3.5 w-3.5 text-[#4F46E5]" />
             Timeline
           </button>
           <button
@@ -100,7 +100,7 @@ export default function WorkflowHistoryTable({
               e.stopPropagation();
               onViewRecommendation(row.workflowId);
             }}
-            className="rounded-xl bg-[#EBF4FF] px-2.5 py-1.5 text-xs font-semibold text-[#2563EB] hover:bg-[#DCEBFF]"
+            className="rounded-xl bg-[#F3F0FF] px-2.5 py-1.5 text-xs font-semibold text-[#5B21B6] hover:bg-[#EDE9FE]"
           >
             Report
           </button>
@@ -134,8 +134,8 @@ export default function WorkflowHistoryTable({
                   onClick={() => setStatusFilter(tab)}
                   className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                     statusFilter === tab
-                      ? 'bg-[#13294B] text-white'
-                      : 'border border-[#DCE7F5] bg-white text-slate-600 hover:bg-[#EBF4FF]'
+                      ? 'bg-[#1E1B4B] text-white'
+                      : 'border border-[#E4E6F1] bg-white text-slate-600 hover:bg-[#F3F0FF]'
                   }`}
                 >
                   {tab}

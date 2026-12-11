@@ -6,7 +6,7 @@ import { getStatusVariant } from '../../utils/formatters';
 const AGENT_THEME = {
   'agent-procurement': {
     icon: Bot,
-    iconBox: 'from-[#EBF4FF] to-[#DCEBFF] text-[#2563EB] border-[#CFE2FA]',
+    iconBox: 'from-[#F3F0FF] to-[#EDE9FE] text-[#5B21B6] border-[#DDD6FE]',
   },
   'agent-research': {
     icon: SearchCheck,
@@ -14,11 +14,11 @@ const AGENT_THEME = {
   },
   'agent-finance': {
     icon: Wallet,
-    iconBox: 'from-[#EBF4FF] to-[#E6F8F5] text-[#2563EB] border-[#CFE2FA]',
+    iconBox: 'from-[#F3F0FF] to-[#E6F8F5] text-[#5B21B6] border-[#DDD6FE]',
   },
   'agent-compliance': {
     icon: ShieldCheck,
-    iconBox: 'from-[#EEF2F9] to-[#E4ECF7] text-[#13294B] border-[#D4DFEE]',
+    iconBox: 'from-[#EEF2F9] to-[#E4ECF7] text-[#1E1B4B] border-[#D4DFEE]',
   },
 };
 
@@ -30,7 +30,7 @@ export default function AgentCard({ agent, isHighlighted = false, onViewDetails 
     <Card
       hover
       className={`flex flex-col justify-between p-6 transition-all ${
-        isHighlighted ? 'border-[#3B82F6] ring-4 ring-[#3B82F6]/12' : ''
+        isHighlighted ? 'border-[#4F46E5] ring-4 ring-[#4F46E5]/12' : ''
       }`}
     >
       <div className="space-y-4">
@@ -43,7 +43,7 @@ export default function AgentCard({ agent, isHighlighted = false, onViewDetails 
               <Icon className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <h3 className="truncate font-display text-sm font-bold text-[#13294B]">{agent.name}</h3>
+              <h3 className="truncate font-display text-sm font-bold text-[#1E1B4B]">{agent.name}</h3>
               <p className="truncate text-xs text-slate-500">{agent.role}</p>
             </div>
           </div>
@@ -71,18 +71,18 @@ export default function AgentCard({ agent, isHighlighted = false, onViewDetails 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#EDF3FA] pt-4">
         <div className="flex items-center gap-4 text-[11px] text-slate-500">
           <span className="inline-flex items-center gap-1">
-            <Clock className="h-3.5 w-3.5 text-[#3B82F6]" />
+            <Clock className="h-3.5 w-3.5 text-[#4F46E5]" />
             {agent.lastActivity}
           </span>
           <span>
-            Tasks: <strong className="text-[#13294B] tabular-nums">{agent.completedTasksCount}</strong>
+            Tasks: <strong className="text-[#1E1B4B] tabular-nums">{agent.completedTasksCount}</strong>
           </span>
         </div>
 
         <button
           type="button"
           onClick={() => onViewDetails(agent)}
-          className="inline-flex items-center gap-1 rounded-xl border border-[#DCE7F5] bg-[#F7FAFF] px-3 py-1.5 text-xs font-semibold text-[#2563EB] transition hover:bg-[#EBF4FF]"
+          className="inline-flex items-center gap-1 rounded-xl border border-[#E4E6F1] bg-[#F9F8FC] px-3 py-1.5 text-xs font-semibold text-[#5B21B6] transition hover:bg-[#F3F0FF]"
         >
           View Details
           <ArrowRight className="h-3.5 w-3.5" />

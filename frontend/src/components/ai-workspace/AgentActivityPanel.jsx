@@ -19,7 +19,7 @@ export default function AgentActivityPanel({ activities }) {
         title="Live Agent Activity Feed"
         subtitle="Sequential demonstration log of agent actions and expandable reasoning"
       />
-      <div className="divide-y divide-[#EFF5FC] p-4 space-y-1">
+      <div className="divide-y divide-[#F1F1F7] p-4 space-y-1">
         {activities.map((act) => {
           const isExpanded = expandedIds.includes(act.id);
           const StatusIcon =
@@ -30,13 +30,13 @@ export default function AgentActivityPanel({ activities }) {
               : CheckCircle2;
 
           return (
-            <div key={act.id} className="rounded-xl p-3 transition hover:bg-[#F7FAFF]">
+            <div key={act.id} className="rounded-xl p-3 transition hover:bg-[#F9F8FC]">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-2.5 min-w-0">
                   <StatusIcon
                     className={`mt-0.5 h-4 w-4 shrink-0 ${
                       act.status === 'Running'
-                        ? 'animate-spin text-[#3B82F6]'
+                        ? 'animate-spin text-[#4F46E5]'
                         : act.status === 'Needs Attention'
                         ? 'text-amber-500'
                         : 'text-[#14B8A6]'
@@ -44,7 +44,7 @@ export default function AgentActivityPanel({ activities }) {
                   />
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-bold text-[#13294B]">{act.agentName}</span>
+                      <span className="text-xs font-bold text-[#1E1B4B]">{act.agentName}</span>
                       <Badge variant={getStatusVariant(act.status)}>{act.status}</Badge>
                     </div>
                     <p className="mt-1 text-xs text-slate-700">{act.description}</p>
@@ -59,7 +59,7 @@ export default function AgentActivityPanel({ activities }) {
                   <button
                     type="button"
                     onClick={() => toggleExpand(act.id)}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#DCE7F5] bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-[#F2F7FD]"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#E4E6F1] bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-[#F8F7FC]"
                   >
                     {isExpanded ? (
                       <>
@@ -75,7 +75,7 @@ export default function AgentActivityPanel({ activities }) {
               </div>
 
               {isExpanded && act.details && (
-                <div className="mt-2.5 ml-6 rounded-xl border border-[#E2ECF7] bg-white px-3.5 py-2.5 text-xs leading-relaxed text-slate-600">
+                <div className="mt-2.5 ml-6 rounded-xl border border-[#E6E8F2] bg-white px-3.5 py-2.5 text-xs leading-relaxed text-slate-600">
                   {act.details}
                 </div>
               )}
