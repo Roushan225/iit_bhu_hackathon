@@ -44,8 +44,8 @@ export default function PolicyManagementSection({ policies }) {
                   onClick={() => setStatusFilter(st)}
                   className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                     statusFilter === st
-                      ? 'bg-[#13294B] text-white'
-                      : 'border border-[#DCE7F5] bg-white text-slate-600 hover:bg-[#EBF4FF]'
+                      ? 'bg-[#1E1B4B] text-white'
+                      : 'border border-[#E4E6F1] bg-white text-slate-600 hover:bg-[#F3F0FF]'
                   }`}
                 >
                   {st}
@@ -56,7 +56,7 @@ export default function PolicyManagementSection({ policies }) {
         />
 
         {/* Filters */}
-        <div className="flex flex-wrap items-center gap-3 border-b border-[#EDF3FA] bg-[#F8FBFF] px-6 py-3.5">
+        <div className="flex flex-wrap items-center gap-3 border-b border-[#EDF3FA] bg-[#FAF9FD] px-6 py-3.5">
           <div className="relative w-full sm:w-64">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
             <TextInput
@@ -94,13 +94,13 @@ export default function PolicyManagementSection({ policies }) {
               <div
                 key={pol.id}
                 onClick={() => setSelectedPolicy(pol)}
-                className="flex cursor-pointer flex-col justify-between rounded-2xl border border-[#E5EFFA] bg-[#F8FBFF] p-5 transition hover:border-[#CFE2FA] hover:bg-white hover:shadow-xs"
+                className="flex cursor-pointer flex-col justify-between rounded-2xl border border-[#E5EFFA] bg-[#FAF9FD] p-5 transition hover:border-[#DDD6FE] hover:bg-white hover:shadow-xs"
               >
                 <div className="space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-[#2563EB]">{pol.id}</span>
-                      <span className="rounded-full border border-[#DCE7F5] bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#13294B]">
+                      <span className="font-mono text-xs font-bold text-[#5B21B6]">{pol.id}</span>
+                      <span className="rounded-full border border-[#E4E6F1] bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#1E1B4B]">
                         {pol.category}
                       </span>
                     </div>
@@ -109,11 +109,11 @@ export default function PolicyManagementSection({ policies }) {
                     </Badge>
                   </div>
 
-                  <h4 className="font-display text-sm font-bold text-[#13294B]">{pol.name}</h4>
+                  <h4 className="font-display text-sm font-bold text-[#1E1B4B]">{pol.name}</h4>
                   <p className="text-xs leading-relaxed text-slate-600">{pol.description}</p>
                 </div>
 
-                <div className="mt-4 space-y-2 border-t border-[#E8F0FA] pt-3 text-[11px]">
+                <div className="mt-4 space-y-2 border-t border-[#ECEEF6] pt-3 text-[11px]">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-400">Rule / Threshold:</span>
                     <span className="font-semibold text-[#0F766E] text-right">{pol.ruleThreshold}</span>
@@ -122,7 +122,7 @@ export default function PolicyManagementSection({ policies }) {
                     <span className="text-slate-400">
                       {pol.applicableDepartment} • Updated {pol.lastUpdated}
                     </span>
-                    <span className="inline-flex items-center gap-1 font-semibold text-[#2563EB]">
+                    <span className="inline-flex items-center gap-1 font-semibold text-[#5B21B6]">
                       <Eye className="h-3 w-3" /> Details
                     </span>
                   </div>
@@ -142,7 +142,7 @@ export default function PolicyManagementSection({ policies }) {
       >
         {selectedPolicy && (
           <div className="space-y-4 text-xs">
-            <div className="flex items-center justify-between rounded-2xl border border-[#E2ECF7] bg-[#F6FAFF] p-4">
+            <div className="flex items-center justify-between rounded-2xl border border-[#E6E8F2] bg-[#F9F8FC] p-4">
               <div>
                 <span className="block text-[10px] font-semibold uppercase text-slate-400">Rule / Threshold</span>
                 <span className="font-bold text-[#0F766E]">{selectedPolicy.ruleThreshold}</span>
@@ -151,8 +151,8 @@ export default function PolicyManagementSection({ policies }) {
                 {selectedPolicy.status}
               </Badge>
             </div>
-            <div className="rounded-2xl border border-[#E8F0FA] bg-white p-4">
-              <p className="font-bold text-[#13294B]">Policy Description</p>
+            <div className="rounded-2xl border border-[#ECEEF6] bg-white p-4">
+              <p className="font-bold text-[#1E1B4B]">Policy Description</p>
               <p className="mt-1.5 leading-relaxed text-slate-600">{selectedPolicy.description}</p>
             </div>
             <div className="flex justify-between text-[11px] text-slate-500">

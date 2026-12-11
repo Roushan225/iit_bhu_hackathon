@@ -19,7 +19,7 @@ export default function ComplianceChecklistBoard({ reviews = [], onSelectReview 
         title="Purchase Request Compliance Checklist"
         subtitle="Six-gate verification status across active purchase requests (click any row to inspect or simulate)"
         action={
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#CFE2FA] bg-[#EBF4FF] px-3 py-1 text-xs font-semibold text-[#2563EB]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DDD6FE] bg-[#F3F0FF] px-3 py-1 text-xs font-semibold text-[#5B21B6]">
             <ClipboardCheck className="h-3.5 w-3.5" />
             6 Mandatory Gates
           </span>
@@ -36,16 +36,16 @@ export default function ComplianceChecklistBoard({ reviews = [], onSelectReview 
               key={review.id}
               type="button"
               onClick={() => onSelectReview?.(review)}
-              className="block w-full rounded-xl border border-[#DCE8F8] bg-[#F8FBFF] p-4 text-left transition-all hover:border-[#93C5FD] hover:bg-white hover:shadow-sm"
+              className="block w-full rounded-xl border border-[#DCE8F8] bg-[#FAF9FD] p-4 text-left transition-all hover:border-[#C4B5FD] hover:bg-white hover:shadow-sm"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-bold text-[#2563EB]">{review.requestId}</span>
-                  <span className="text-sm font-semibold text-[#13294B]">{review.purchaseItem}</span>
+                  <span className="font-mono text-xs font-bold text-[#5B21B6]">{review.requestId}</span>
+                  <span className="text-sm font-semibold text-[#1E1B4B]">{review.purchaseItem}</span>
                   <span className="text-xs text-slate-500">({review.vendor})</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-[#13294B] tabular-nums">
+                  <span className="text-xs font-semibold text-[#1E1B4B] tabular-nums">
                     {completedCount}/{CHECKLIST_GATES.length} gates ({progressPct}%)
                   </span>
                   <Badge variant={getStatusVariant(review.overallResult)} dot>
@@ -54,10 +54,10 @@ export default function ComplianceChecklistBoard({ reviews = [], onSelectReview 
                 </div>
               </div>
 
-              <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E2ECF7]">
+              <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E6E8F2]">
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${
-                    progressPct === 100 ? 'bg-[#14B8A6]' : progressPct >= 60 ? 'bg-[#3B82F6]' : 'bg-[#F59E0B]'
+                    progressPct === 100 ? 'bg-[#14B8A6]' : progressPct >= 60 ? 'bg-[#4F46E5]' : 'bg-[#F59E0B]'
                   }`}
                   style={{ width: `${progressPct}%` }}
                 />

@@ -32,7 +32,7 @@ export default function FinancialReviewModal({ review, isOpen, onClose, onComple
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-[#DCE7F5] px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-[#F4F8FE]"
+            className="rounded-xl border border-[#E4E6F1] px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-[#F8F7FC]"
           >
             Close
           </button>
@@ -53,8 +53,8 @@ export default function FinancialReviewModal({ review, isOpen, onClose, onComple
       }
     >
       <div className="space-y-5 text-xs">
-        <div className="flex items-start gap-2.5 rounded-2xl border border-[#CFE2FA] bg-[#EBF4FF]/70 px-4 py-3 text-[#13294B]">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
+        <div className="flex items-start gap-2.5 rounded-2xl border border-[#DDD6FE] bg-[#F3F0FF]/70 px-4 py-3 text-[#1E1B4B]">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#5B21B6]" />
           <span>
             <strong>Demonstration Review:</strong> Completing this review updates local frontend React state (committed
             spend, available budget, and pending totals) without persisting to a backend server.
@@ -62,10 +62,10 @@ export default function FinancialReviewModal({ review, isOpen, onClose, onComple
         </div>
 
         {/* Status Summary */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2ECF7] bg-[#F7FAFF] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E6E8F2] bg-[#F9F8FC] p-4">
           <div>
             <p className="text-[11px] text-slate-400">Supplier</p>
-            <p className="text-sm font-bold text-[#13294B]">{review.vendorName}</p>
+            <p className="text-sm font-bold text-[#1E1B4B]">{review.vendorName}</p>
           </div>
           <div className="flex items-center gap-2">
             <Badge variant={getStatusVariant(review.budgetStatus)} dot>
@@ -79,13 +79,13 @@ export default function FinancialReviewModal({ review, isOpen, onClose, onComple
         <div className="grid grid-cols-3 gap-3 rounded-2xl border border-[#EDF3FA] bg-[#FAFBFD] p-4 tabular-nums">
           <div>
             <span className="block text-slate-400">Available Dept Budget</span>
-            <span className="mt-0.5 font-display text-sm font-bold text-[#13294B]">
+            <span className="mt-0.5 font-display text-sm font-bold text-[#1E1B4B]">
               {formatINR(review.availableBudget)}
             </span>
           </div>
           <div>
             <span className="block text-slate-400">Requested Amount</span>
-            <span className="mt-0.5 font-display text-sm font-bold text-[#2563EB]">
+            <span className="mt-0.5 font-display text-sm font-bold text-[#5B21B6]">
               {formatINR(review.requestedAmount)}
             </span>
           </div>
@@ -106,28 +106,28 @@ export default function FinancialReviewModal({ review, isOpen, onClose, onComple
           <p className="font-bold uppercase tracking-wider text-slate-400 text-[10px]">Cost Breakdown</p>
           <div className="flex justify-between text-slate-600">
             <span>Item Subtotal</span>
-            <span className="font-semibold text-[#13294B]">{formatINR(costBreakdown.itemSubtotal)}</span>
+            <span className="font-semibold text-[#1E1B4B]">{formatINR(costBreakdown.itemSubtotal)}</span>
           </div>
           <div className="flex justify-between text-slate-600">
             <span>GST ({costBreakdown.gstRate})</span>
-            <span className="font-semibold text-[#13294B]">+ {formatINR(costBreakdown.gstAmount)}</span>
+            <span className="font-semibold text-[#1E1B4B]">+ {formatINR(costBreakdown.gstAmount)}</span>
           </div>
           <div className="flex justify-between text-slate-600">
             <span>Shipping &amp; Delivery</span>
-            <span className="font-semibold text-[#13294B]">+ {formatINR(costBreakdown.shippingCharges)}</span>
+            <span className="font-semibold text-[#1E1B4B]">+ {formatINR(costBreakdown.shippingCharges)}</span>
           </div>
           <div className="flex justify-between text-[#0F766E]">
             <span>Discounts</span>
             <span className="font-semibold">- {formatINR(costBreakdown.discounts)}</span>
           </div>
-          <div className="flex justify-between border-t border-[#EDF3FA] pt-2 text-sm font-extrabold text-[#13294B]">
+          <div className="flex justify-between border-t border-[#EDF3FA] pt-2 text-sm font-extrabold text-[#1E1B4B]">
             <span>Total Landed Cost</span>
-            <span className="text-[#2563EB]">{formatINR(costBreakdown.totalLandedCost)}</span>
+            <span className="text-[#5B21B6]">{formatINR(costBreakdown.totalLandedCost)}</span>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#E8F0FA] bg-[#F8FBFF] p-3.5 text-slate-700">
-          <strong className="text-[#13294B]">Validation Summary:</strong> {review.validationSummary}
+        <div className="rounded-2xl border border-[#ECEEF6] bg-[#FAF9FD] p-3.5 text-slate-700">
+          <strong className="text-[#1E1B4B]">Validation Summary:</strong> {review.validationSummary}
         </div>
 
         <FormField label="Finance Reviewer Notes (Optional)">

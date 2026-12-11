@@ -19,7 +19,7 @@ export default function ActivityOverviewStats({ logs = [], onExportCsv }) {
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-[#13294B]">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[#1E1B4B]">
             Activity &amp; Audit Logs
           </h1>
           <p className="mt-1 text-sm text-slate-500">
@@ -31,7 +31,7 @@ export default function ActivityOverviewStats({ logs = [], onExportCsv }) {
         <button
           type="button"
           onClick={onExportCsv}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#DCE7F5] bg-white px-4 py-2 text-xs font-semibold text-[#13294B] shadow-xs transition hover:bg-[#EBF4FF] hover:text-[#2563EB]"
+          className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#E4E6F1] bg-white px-4 py-2 text-xs font-semibold text-[#1E1B4B] shadow-xs transition hover:bg-[#F3F0FF] hover:text-[#5B21B6]"
         >
           <Download className="h-3.5 w-3.5" />
           Export Filtered Logs (CSV)

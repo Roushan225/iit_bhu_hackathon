@@ -40,7 +40,7 @@ export default function VendorEligibilitySection({ vendors = [] }) {
       label: 'Supplier',
       render: (row) => (
         <div>
-          <p className="font-semibold text-[#13294B]">{row.vendorName}</p>
+          <p className="font-semibold text-[#1E1B4B]">{row.vendorName}</p>
           <p className="font-mono text-[11px] text-slate-500">{row.id}</p>
         </div>
       ),
@@ -65,7 +65,7 @@ export default function VendorEligibilitySection({ vendors = [] }) {
     {
       key: 'expiryDate',
       label: 'Nearest Expiry',
-      render: (row) => <span className="text-xs font-medium text-[#13294B] tabular-nums">{row.expiryDate}</span>,
+      render: (row) => <span className="text-xs font-medium text-[#1E1B4B] tabular-nums">{row.expiryDate}</span>,
     },
     {
       key: 'verificationStatus',
@@ -103,7 +103,7 @@ export default function VendorEligibilitySection({ vendors = [] }) {
             e.stopPropagation();
             setSelectedVendor(row);
           }}
-          className="inline-flex items-center gap-1 rounded-lg border border-[#D8E7FA] bg-white px-2.5 py-1 text-xs font-semibold text-[#2563EB] transition-colors hover:bg-[#EBF4FF]"
+          className="inline-flex items-center gap-1 rounded-lg border border-[#D8E7FA] bg-white px-2.5 py-1 text-xs font-semibold text-[#5B21B6] transition-colors hover:bg-[#F3F0FF]"
         >
           <Eye className="h-3.5 w-3.5" />
           Details
@@ -167,7 +167,7 @@ export default function VendorEligibilitySection({ vendors = [] }) {
             <button
               type="button"
               onClick={() => setSelectedVendor(null)}
-              className="rounded-xl bg-[#13294B] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1e3c6d]"
+              className="rounded-xl bg-[#1E1B4B] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1e3c6d]"
             >
               Close
             </button>
@@ -176,7 +176,7 @@ export default function VendorEligibilitySection({ vendors = [] }) {
       >
         {selectedVendor && (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#E2ECF7] bg-[#F8FBFF] p-3.5 text-xs">
+            <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#E6E8F2] bg-[#FAF9FD] p-3.5 text-xs">
               <div>
                 <p className="text-slate-500">Verification Status</p>
                 <div className="mt-1">
@@ -187,7 +187,7 @@ export default function VendorEligibilitySection({ vendors = [] }) {
               </div>
               <div>
                 <p className="text-slate-500">Nearest Expiry Date</p>
-                <p className="mt-1 font-semibold text-[#13294B]">{selectedVendor.expiryDate}</p>
+                <p className="mt-1 font-semibold text-[#1E1B4B]">{selectedVendor.expiryDate}</p>
               </div>
               <div>
                 <p className="text-slate-500">GST Registration</p>
@@ -206,15 +206,15 @@ export default function VendorEligibilitySection({ vendors = [] }) {
             </div>
 
             <div>
-              <h4 className="mb-2 flex items-center gap-1.5 text-xs font-bold tracking-wide text-[#13294B] uppercase">
-                <Building2 className="h-3.5 w-3.5 text-[#3B82F6]" />
+              <h4 className="mb-2 flex items-center gap-1.5 text-xs font-bold tracking-wide text-[#1E1B4B] uppercase">
+                <Building2 className="h-3.5 w-3.5 text-[#4F46E5]" />
                 Documents Recorded
               </h4>
               <div className="flex flex-wrap gap-1.5">
                 {selectedVendor.requiredDocuments?.map((doc) => (
                   <span
                     key={doc}
-                    className="rounded-lg border border-[#D8E7FA] bg-[#F2F7FD] px-2.5 py-1 text-xs font-medium text-[#13294B]"
+                    className="rounded-lg border border-[#D8E7FA] bg-[#F8F7FC] px-2.5 py-1 text-xs font-medium text-[#1E1B4B]"
                   >
                     {doc}
                   </span>
@@ -223,7 +223,7 @@ export default function VendorEligibilitySection({ vendors = [] }) {
             </div>
 
             <div>
-              <h4 className="mb-2 flex items-center gap-1.5 text-xs font-bold tracking-wide text-[#13294B] uppercase">
+              <h4 className="mb-2 flex items-center gap-1.5 text-xs font-bold tracking-wide text-[#1E1B4B] uppercase">
                 <ShieldCheck className="h-3.5 w-3.5 text-[#14B8A6]" />
                 Risk Indicators
               </h4>
@@ -246,8 +246,8 @@ export default function VendorEligibilitySection({ vendors = [] }) {
               )}
             </div>
 
-            <div className="rounded-xl border border-[#E2ECF7] bg-white p-3 text-xs text-slate-600">
-              <span className="font-semibold text-[#13294B]">Demo Note: </span>
+            <div className="rounded-xl border border-[#E6E8F2] bg-white p-3 text-xs text-slate-600">
+              <span className="font-semibold text-[#1E1B4B]">Demo Note: </span>
               {selectedVendor.scenarioNote}
             </div>
           </div>

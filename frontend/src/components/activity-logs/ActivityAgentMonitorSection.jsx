@@ -20,7 +20,7 @@ export default function ActivityAgentMonitorSection({
             <button
               type="button"
               onClick={() => onSelectAgentFilter?.('All')}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#DCE7F5] bg-white px-3 py-1.5 text-xs font-semibold text-[#2563EB] hover:bg-[#EBF4FF]"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#E4E6F1] bg-white px-3 py-1.5 text-xs font-semibold text-[#5B21B6] hover:bg-[#F3F0FF]"
             >
               <Filter className="h-3.5 w-3.5" />
               Show All Actors
@@ -53,17 +53,17 @@ export default function ActivityAgentMonitorSection({
               onClick={() => onSelectAgentFilter?.(isSelected ? 'All' : agent.name)}
               className={`cursor-pointer rounded-2xl border p-4 transition-all ${
                 isSelected
-                  ? 'border-[#2563EB] bg-[#EBF4FF]/60 shadow-sm ring-1 ring-[#2563EB]/20'
-                  : 'border-[#DCE8F8] bg-[#F8FBFF] hover:border-[#BFD9FA] hover:bg-white'
+                  ? 'border-[#5B21B6] bg-[#F3F0FF]/60 shadow-sm ring-1 ring-[#5B21B6]/20'
+                  : 'border-[#DCE8F8] bg-[#FAF9FD] hover:border-[#BFD9FA] hover:bg-white'
               }`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#2563EB] shadow-xs border border-[#DCE7F5]">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#5B21B6] shadow-xs border border-[#E4E6F1]">
                     <Bot className="h-4 w-4" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-[#13294B]">{agent.name}</p>
+                    <p className="text-xs font-bold text-[#1E1B4B]">{agent.name}</p>
                     <p className="text-[11px] text-slate-500">{agent.role}</p>
                   </div>
                 </div>
@@ -75,7 +75,7 @@ export default function ActivityAgentMonitorSection({
               <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl border border-[#E6EFFA] bg-white p-2.5 text-center text-[11px]">
                 <div>
                   <span className="text-slate-400">Actions</span>
-                  <p className="font-display text-sm font-bold text-[#13294B] tabular-nums">{agentLogs.length}</p>
+                  <p className="font-display text-sm font-bold text-[#1E1B4B] tabular-nums">{agentLogs.length}</p>
                 </div>
                 <div>
                   <span className="text-slate-400">Success</span>
@@ -106,7 +106,7 @@ export default function ActivityAgentMonitorSection({
 
               {latest && (
                 <div className="mt-3 border-t border-[#E6EFFA] pt-2.5 text-[11px]">
-                  <p className="font-semibold text-[#13294B] truncate" title={latest.action}>
+                  <p className="font-semibold text-[#1E1B4B] truncate" title={latest.action}>
                     Latest: {latest.action}
                   </p>
                   <div className="mt-0.5 flex items-center justify-between text-slate-500">
@@ -117,7 +117,7 @@ export default function ActivityAgentMonitorSection({
                         e.stopPropagation();
                         onInspectLog?.(latest);
                       }}
-                      className="font-semibold text-[#2563EB] hover:underline"
+                      className="font-semibold text-[#5B21B6] hover:underline"
                     >
                       Inspect
                     </button>
