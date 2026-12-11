@@ -34,8 +34,11 @@ from app.schemas.procurement import (
     ProcurementEvaluationRequest,
     ProcurementEvaluationResponse,
     PurchaseRequestDetails,
+    SplitPlan,
+    VendorExclusionReason,
 )
-from app.schemas.vendor_research import VendorResearchRequest, VendorResearchResponse
+from app.schemas.vendor_research import ResearchQuote, VendorResearchRequest, VendorResearchResponse
+from app.tools.split_optimizer import candidate_from_quote, solve_split_procurement
 from app.guardrails.policy import ProcurementProposal, validate_procurement_proposal
 from app.guardrails.results import Status
 from app.guardrails.runtime import GuardrailInputError, screen_model_text
@@ -112,6 +115,179 @@ def _choose_provisional_vendor(
     )
 
 
+def _format_split_vendor_label(plan: SplitPlan) -> str:
+    parts = [f"{alloc.vendor_name} ({alloc.allocated_quantity}u)" for alloc in plan.allocations]
+    label = "Split: " + " + ".join(parts)
+    if len(label) <= 200:
+        return label
+    return f"Split Order ({len(plan.allocations)} vendors)"
+
+
+def _collect_excluded_vendors(
+    *,
+    request: ProcurementEvaluationRequest,
+    finance_report: FinanceEvaluationResponse,
+    compliance_report: ComplianceEvaluationResponse,
+    research_report: VendorResearchResponse,
+) -> list[VendorExclusionReason]:
+    """Collect exact, evidence-backed exclusion reasons for non-qualifying suppliers."""
+    exclusions: list[VendorExclusionReason] = []
+    seen: set[str] = set()
+    budget = finance_report.budget
+    req_quotes = {q.vendor_name.casefold(): q for q in request.quotes}
+    fin_quotes = {q.vendor_name.casefold(): q for q in finance_report.quotes}
+    res_quotes = {q.vendor_name.casefold(): q for q in research_report.quotes}
+
+    for decision in compliance_report.vendor_decisions:
+        key = decision.vendor_name.casefold()
+        if decision.decision != "approved":
+            seen.add(key)
+            exclusions.append(
+                VendorExclusionReason(
+                    vendor_name=decision.vendor_name,
+                    stage="compliance",
+                    reason=decision.summary_reason,
+                    evidence_references=decision.evidence_references,
+                )
+            )
+
+    for key, f_quote in fin_quotes.items():
+        if key in seen:
+            continue
+        req_quote = req_quotes.get(key)
+        refs = [req_quote.quote_evidence_reference] if (req_quote and req_quote.quote_evidence_reference) else []
+        reasons: list[str] = []
+        if f_quote.discrepancies:
+            reasons.extend(f_quote.discrepancies)
+        if not f_quote.payment_terms:
+            reasons.append("Missing verified payment terms.")
+        if budget is None or f_quote.currency != budget.currency:
+            reasons.append(f"Currency {f_quote.currency} does not match budget currency.")
+        elif f_quote.calculated_total > budget.remaining_amount and (
+            req_quote is None or req_quote.available_stock is None
+        ):
+            reasons.append(
+                f"Quote total {f_quote.currency} {f_quote.calculated_total} exceeds remaining budget {budget.currency} {budget.remaining_amount}."
+            )
+        if reasons:
+            seen.add(key)
+            exclusions.append(
+                VendorExclusionReason(
+                    vendor_name=f_quote.vendor_name,
+                    stage="finance",
+                    reason=" ".join(reasons),
+                    evidence_references=refs,
+                )
+            )
+
+    for key, r_quote in res_quotes.items():
+        if key in seen or not r_quote.findings:
+            continue
+        req_quote = req_quotes.get(key)
+        refs = [
+            ref
+            for ref in (
+                req_quote.quote_evidence_reference if req_quote else None,
+                req_quote.delivery_evidence_reference if req_quote else None,
+            )
+            if ref
+        ]
+        seen.add(key)
+        exclusions.append(
+            VendorExclusionReason(
+                vendor_name=r_quote.vendor_name,
+                stage="vendor_research",
+                reason=" ".join(r_quote.findings),
+                evidence_references=list(dict.fromkeys(refs)),
+            )
+        )
+
+    return exclusions
+
+
+def _select_vendor_or_split(
+    *,
+    request: ProcurementEvaluationRequest,
+    external_quantity_needed: int,
+    finance_report: FinanceEvaluationResponse,
+    compliance_report: ComplianceEvaluationResponse,
+    research_report: VendorResearchResponse,
+) -> tuple[str | None, Decimal | None, str | None, SplitPlan | None]:
+    """Select the lowest-cost compliant single vendor, or solve an exact multi-vendor split."""
+    budget = finance_report.budget
+    if budget is None or budget.status != "within_budget":
+        return None, None, None, None
+
+    global_findings = [finding for finding in compliance_report.findings if finding.vendor_name is None]
+    if any(finding.status != "pass" for finding in global_findings):
+        return None, None, None, None
+
+    findings_by_vendor: dict[str, list[ComplianceFinding]] = {}
+    for finding in compliance_report.findings:
+        if finding.vendor_name:
+            findings_by_vendor.setdefault(finding.vendor_name.casefold(), []).append(finding)
+
+    req_by_vendor = {q.vendor_name.casefold(): q for q in request.quotes}
+    research_by_vendor = {quote.vendor_name.casefold(): quote for quote in research_report.quotes}
+
+    single_candidates: list[tuple[str, Decimal, str]] = []
+    split_eligible_quotes: list[ResearchQuote] = []
+
+    for quote in finance_report.quotes:
+        key = quote.vendor_name.casefold()
+        if not findings_by_vendor.get(key) or any(
+            finding.status != "pass" for finding in findings_by_vendor[key]
+        ):
+            continue
+        if quote.discrepancies or not quote.payment_terms or quote.currency != budget.currency:
+            continue
+        research = research_by_vendor.get(key)
+        if research is None or research.findings:
+            continue
+
+        req_quote = req_by_vendor.get(key)
+        can_cover_full = (
+            req_quote is None
+            or (
+                (req_quote.available_stock is None or req_quote.available_stock >= external_quantity_needed)
+                and req_quote.min_order_qty <= external_quantity_needed
+            )
+        )
+        if can_cover_full and quote.calculated_total <= budget.remaining_amount:
+            single_candidates.append((quote.vendor_name, quote.calculated_total, quote.currency))
+        if req_quote is not None and external_quantity_needed > 0:
+            split_eligible_quotes.append(req_quote)
+
+    if single_candidates:
+        vendor_name, total_cost, currency = min(
+            single_candidates, key=lambda item: (item[1], item[0].casefold())
+        )
+        return vendor_name, total_cost, currency, None
+
+    if split_eligible_quotes and external_quantity_needed > 0:
+        split_candidates = [
+            candidate_from_quote(
+                rq,
+                requested_quantity=external_quantity_needed,
+                reliability_percent=(rq.performance.reliability_score if rq.performance else None),
+            )
+            for rq in split_eligible_quotes
+        ]
+        plan = solve_split_procurement(
+            split_candidates,
+            requested_quantity=external_quantity_needed,
+            budget_remaining=budget.remaining_amount,
+            max_split_vendors=3,
+        )
+        if plan is not None:
+            if plan.is_split:
+                return _format_split_vendor_label(plan), plan.total_cost, plan.currency, plan
+            sole = plan.allocations[0]
+            return sole.vendor_name, sole.total_cost, plan.currency, None
+
+    return None, None, None, None
+
+
 def _response(
     *,
     request_id: str,
@@ -126,6 +302,8 @@ def _response(
     research_report: VendorResearchResponse | None = None,
     recommended_vendor: str | None = None,
     recommendation_status: str = "no_clear_candidate",
+    split_plan: SplitPlan | None = None,
+    excluded_vendors: list[VendorExclusionReason] | None = None,
     approval: HumanApprovalGate | None = None,
     mock_purchase_order: MockPurchaseOrder | None = None,
     agent_errors: list[str] | None = None,
@@ -145,6 +323,8 @@ def _response(
         vendor_research=research_report,
         recommended_vendor=recommended_vendor,
         recommendation_status=recommendation_status,
+        split_plan=split_plan,
+        excluded_vendors=excluded_vendors or [],
         workflow_status=workflow_status,
         approval=approval,
         mock_purchase_order=mock_purchase_order,
@@ -385,7 +565,20 @@ async def _run_procurement_coordinator_impl(
             warnings=warnings,
         )
 
-    recommended_vendor = _choose_provisional_vendor(
+    excluded_vendors = _collect_excluded_vendors(
+        request=request,
+        finance_report=finance_report,
+        compliance_report=compliance_report,
+        research_report=research_report,
+    )
+    external_needed = (
+        inventory.external_quantity_needed
+        if inventory.status == "partial" and inventory.external_quantity_needed is not None
+        else (details.quantity or 0)
+    )
+    recommended_vendor, selected_total, selected_currency, split_plan = _select_vendor_or_split(
+        request=request,
+        external_quantity_needed=external_needed,
         finance_report=finance_report,
         compliance_report=compliance_report,
         research_report=research_report,
@@ -393,8 +586,9 @@ async def _run_procurement_coordinator_impl(
     if recommended_vendor and inventory.status != "partial":
         warnings.append("A supplier recommendation is blocked until inventory is verified for the requested item.")
         recommended_vendor = None
+        split_plan = None
 
-    if not recommended_vendor:
+    if not recommended_vendor or selected_total is None or selected_currency is None:
         return _response(
             request_id=request_id,
             details=details,
@@ -402,14 +596,20 @@ async def _run_procurement_coordinator_impl(
             inventory=inventory,
             previous_orders=previous_orders,
             workflow_status="specialists_complete",
-            rationale="No quote passed all supplied budget and compliance checks with verified inventory and evidence.",
+            rationale="No quote or split allocation passed all supplied budget and compliance checks with verified inventory and evidence.",
             finance_report=finance_report,
             compliance_report=compliance_report,
             research_report=research_report,
+            excluded_vendors=excluded_vendors,
             agent_errors=agent_errors,
             warnings=warnings,
         )
 
+    rationale = (
+        f"{split_plan.summary} Ready for authorized review."
+        if split_plan is not None and split_plan.is_split
+        else "A provisional recommendation is ready for authorized review."
+    )
     recommendation = _response(
         request_id=request_id,
         details=details,
@@ -417,20 +617,24 @@ async def _run_procurement_coordinator_impl(
         inventory=inventory,
         previous_orders=previous_orders,
         workflow_status="awaiting_human_approval",
-        rationale="A provisional recommendation is ready for authorized review.",
+        rationale=rationale,
         finance_report=finance_report,
         compliance_report=compliance_report,
         research_report=research_report,
         recommended_vendor=recommended_vendor,
         recommendation_status="provisional_for_human_review",
+        split_plan=split_plan,
+        excluded_vendors=excluded_vendors,
         approval=HumanApprovalGate(status="pending", message="Authenticated procurement review is unavailable."),
         agent_errors=agent_errors,
         warnings=warnings,
     )
-    selected_quote = next(quote for quote in finance_report.quotes if quote.vendor_name == recommended_vendor)
     proposal = ProcurementProposal(
-        action="recommend_vendor", purchase_request_id=request_id, vendor_name=recommended_vendor,
-        amount=selected_quote.calculated_total, currency=selected_quote.currency,
+        action="recommend_vendor",
+        purchase_request_id=request_id,
+        vendor_name=recommended_vendor,
+        amount=selected_total,
+        currency=selected_currency,
     )
     checked = validate_procurement_proposal(proposal, request, recommendation)
     if checked.status == Status.ALLOW:
@@ -440,5 +644,6 @@ async def _run_procurement_coordinator_impl(
         previous_orders=previous_orders, workflow_status="specialists_complete",
         rationale="No recommendation passed the procurement safety checks.",
         finance_report=finance_report, compliance_report=compliance_report,
-        research_report=research_report, agent_errors=agent_errors, warnings=warnings,
+        research_report=research_report, excluded_vendors=excluded_vendors,
+        agent_errors=agent_errors, warnings=warnings,
     )
