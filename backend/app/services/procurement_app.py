@@ -626,10 +626,11 @@ def _resume_saved_workflow_impl(
 
 def list_saved_workflows(request_id: str | None = None) -> list[dict]:
     query = "SELECT workflow_id, request_id, status, response_payload, created_at FROM public.procurement_workflows"
-    query += " WHERE status NOT IN ('mock_purchase_order_created', 'approval_rejected')"
+    # Return terminal decisions too: callers pick the latest run per request, so
+    # filtering these rows can make an older pending recommendation reappear.
     params: dict[str, str] = {}
     if request_id:
-        query += " AND request_id=:request_id"
+        query += " WHERE request_id=:request_id"
         params["request_id"] = request_id
     query += " ORDER BY created_at DESC LIMIT 100"
     try:

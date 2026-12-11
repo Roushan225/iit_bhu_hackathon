@@ -66,6 +66,8 @@ Check the backend with:
 - Specialist API docs: <http://localhost:8000/docs> (agent endpoints do not require the RAG token)
 - Interactive API docs: <http://localhost:8000/docs>
 
+`POST /api/requests` accepts an optional UUID `Idempotency-Key` header. The frontend reuses a key for retries of the same pending request; replaying the key and body returns the original request, while reusing a key with a different body returns 409. A new key creates a distinct request even when its fields match another request. Clients that omit the header remain compatible but do not receive duplicate protection.
+
 To stop either development server, press `Ctrl+C` in its terminal. To leave the Python environment, run `deactivate`.
 
 ## Voice input in New Purchase Request
@@ -220,7 +222,16 @@ For team development and the presentation deployment, use one managed PostgreSQL
 2. In the Supabase Dashboard, enable the `vector` extension under **Database → Extensions**.
 3. Open **Connect** in the project dashboard and copy a PostgreSQL connection string. Choose the connection mode recommended for your backend host; use the session pooler if that host requires IPv4 and the direct connection is unreachable.
 4. Apply `backend/app/db/migrations/001_rag_ingestion.sql`, `002_rag_model_aware_dedup.sql`, and `003_procurement_app.sql` in Supabase's SQL Editor, in that order. The third migration creates the app's vendor, request, inventory, quote, and workflow tables.
-5. Set `DATABASE_URL`, `GEMINI_API_KEY`, and a strong `RAG_API_TOKEN` in `backend/.env` for local development and in the backend host's secret settings for deployment.
+5. Apply the remaining procurement migrations, including `004_supplier_catalogue.sql`, `005_catalogue_search_indexes.sql`, and `006_purchase_request_idempotency.sql`, in order after migration 003.
+6. Set `DATABASE_URL`, `GEMINI_API_KEY`, and a strong `RAG_API_TOKEN` in `backend/.env` for local development and in the backend host's secret settings for deployment.
+
+For an existing database with migrations 001–005 applied, run migration 006 from `backend/` with the configured `DATABASE_URL`:
+
+```bash
+uv run --active python -c "from pathlib import Path; from app.db.session import get_engine; engine=get_engine(); connection=engine.connect(); transaction=connection.begin(); connection.exec_driver_sql(Path('app/db/migrations/006_purchase_request_idempotency.sql').read_text(encoding='utf-8')); transaction.commit(); connection.close()"
+```
+
+The migration only adds nullable columns, a unique index, and a check constraint. Existing purchase request rows are retained.
 
 Keep database and Gemini credentials out of the frontend and Git. Everyone then uses the same cloud database; changes are shared with the team. The browser talks to FastAPI and never receives the database credentials.
 

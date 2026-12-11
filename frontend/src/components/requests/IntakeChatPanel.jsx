@@ -72,6 +72,28 @@ const FIELD_LABELS = {
 };
 
 const LETTER_DELAY_MS = 9;
+const VOICE_WORKER_TIMEOUT_MS = 20000;
+const VOICE_TRANSCRIPTION_TIMEOUT_MS = 25000;
+
+function getVoiceErrorMessage(error) {
+  const name = error?.name || '';
+  if (error?.status === 503) {
+    return 'Voice service is not configured. Check the LiveKit voice settings and worker.';
+  }
+  if (['NotAllowedError', 'PermissionDeniedError', 'PermissionDenied'].includes(name)) {
+    return 'Microphone access was denied. Allow microphone access for this site, then try again.';
+  }
+  if (['NotFoundError', 'DevicesNotFoundError', 'NoDeviceFound'].includes(name)) {
+    return 'No microphone was found. Connect a microphone and try again.';
+  }
+  if (['NotReadableError', 'TrackStartError'].includes(name)) {
+    return 'The microphone could not start. Close other apps using it and try again.';
+  }
+  if (['BrowserNotSupportedError', 'DeviceUnsupportedError'].includes(name)) {
+    return 'This browser does not support microphone capture. Try a current version of Chrome or Edge.';
+  }
+  return 'Could not connect to voice. Check your microphone permission and internet connection, then try again.';
+}
 
 const CORE_FIELDS = [
   'itemName',
@@ -151,9 +173,21 @@ export default function IntakeChatPanel({
   const voiceAttemptRef = useRef(0);
   const voiceReplyRef = useRef(null);
   const voiceAudioRef = useRef(new Set());
+  const voiceWorkerTimerRef = useRef(null);
+  const voiceTranscriptionTimerRef = useRef(null);
+  const localSpeakerActiveRef = useRef(false);
   const [voiceStatus, setVoiceStatus] = useState('off');
+  const [voiceError, setVoiceError] = useState('');
   const [voiceMuted, setVoiceMuted] = useState(false);
   const [voiceAudioBlocked, setVoiceAudioBlocked] = useState(false);
+
+  function clearVoiceTimers() {
+    if (voiceWorkerTimerRef.current !== null) window.clearTimeout(voiceWorkerTimerRef.current);
+    if (voiceTranscriptionTimerRef.current !== null) window.clearTimeout(voiceTranscriptionTimerRef.current);
+    voiceWorkerTimerRef.current = null;
+    voiceTranscriptionTimerRef.current = null;
+    localSpeakerActiveRef.current = false;
+  }
 
   function stopTyping() {
     if (typingTimerRef.current !== null) window.clearInterval(typingTimerRef.current);
@@ -195,6 +229,7 @@ export default function IntakeChatPanel({
 
   useEffect(() => () => {
     voiceAttemptRef.current += 1;
+    clearVoiceTimers();
     const room = voiceRoomRef.current;
     voiceRoomRef.current = null;
     room?.disconnect();
@@ -205,12 +240,14 @@ export default function IntakeChatPanel({
   useEffect(() => {
     if (mode !== 'chat') {
       voiceAttemptRef.current += 1;
+      clearVoiceTimers();
       const room = voiceRoomRef.current;
       voiceRoomRef.current = null;
       room?.disconnect();
       voiceAudioRef.current.forEach((audio) => audio.remove());
       voiceAudioRef.current.clear();
       setVoiceStatus('off');
+      setVoiceError('');
       setVoiceMuted(false);
       setVoiceAudioBlocked(false);
     }
@@ -353,18 +390,27 @@ export default function IntakeChatPanel({
 
   function stopVoice() {
     voiceAttemptRef.current += 1;
+    clearVoiceTimers();
     const room = voiceRoomRef.current;
     voiceRoomRef.current = null;
     room?.disconnect();
     voiceAudioRef.current.forEach((audio) => audio.remove());
     voiceAudioRef.current.clear();
     setVoiceStatus('off');
+    setVoiceError('');
     setVoiceMuted(false);
     setVoiceAudioBlocked(false);
   }
 
   async function startVoice() {
-    if (voiceStatus !== 'off' || sending || submitting) return;
+    if (!['off', 'error'].includes(voiceStatus) || sending || submitting) return;
+    if (voiceStatus === 'error') stopVoice();
+    setVoiceError('');
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      setVoiceStatus('error');
+      setVoiceError('Microphone access requires a supported browser on localhost or HTTPS.');
+      return;
+    }
     const attempt = ++voiceAttemptRef.current;
     setVoiceStatus('connecting');
     let room;
@@ -376,6 +422,8 @@ export default function IntakeChatPanel({
       voiceRoomRef.current = room;
       room.registerRpcMethod('procurepilot.intake', async ({ payload }) => {
         if (voiceRoomRef.current !== room) return '';
+        clearVoiceTimers();
+        setVoiceError('');
         setVoiceStatus('thinking');
         const reply = await voiceReplyRef.current(payload.slice(0, 4000));
         if (voiceRoomRef.current === room) setVoiceStatus('listening');
@@ -397,11 +445,28 @@ export default function IntakeChatPanel({
         });
       });
       room.on(RoomEvent.ParticipantConnected, () => {
-        if (voiceRoomRef.current === room) setVoiceStatus('listening');
+        if (voiceRoomRef.current !== room) return;
+        if (voiceWorkerTimerRef.current !== null) window.clearTimeout(voiceWorkerTimerRef.current);
+        voiceWorkerTimerRef.current = null;
+        setVoiceError('');
+        setVoiceStatus('listening');
       });
       room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
         if (voiceRoomRef.current !== room) return;
-        if (speakers.some((participant) => !participant.isLocal)) setVoiceStatus('speaking');
+        const localSpeakerActive = speakers.some((participant) => participant.isLocal);
+        const remoteSpeakerActive = speakers.some((participant) => !participant.isLocal);
+        if (localSpeakerActive && !localSpeakerActiveRef.current) {
+          if (voiceTranscriptionTimerRef.current !== null) window.clearTimeout(voiceTranscriptionTimerRef.current);
+          voiceTranscriptionTimerRef.current = window.setTimeout(() => {
+            if (voiceRoomRef.current === room) {
+              setVoiceStatus('error');
+              setVoiceError('I could not recognize that speech. Check the microphone and try speaking again.');
+            }
+          }, VOICE_TRANSCRIPTION_TIMEOUT_MS);
+        }
+        localSpeakerActiveRef.current = localSpeakerActive;
+        if (remoteSpeakerActive) setVoiceStatus('speaking');
+        else if (localSpeakerActive) setVoiceStatus('listening');
         else setVoiceStatus((previous) => previous === 'speaking' ? 'listening' : previous);
       });
       room.on(RoomEvent.Disconnected, () => {
@@ -423,14 +488,25 @@ export default function IntakeChatPanel({
         room.disconnect();
         return;
       }
-      setVoiceStatus(room.remoteParticipants.size ? 'listening' : 'waiting');
+      if (room.remoteParticipants.size) {
+        setVoiceStatus('listening');
+      } else {
+        setVoiceStatus('waiting');
+        voiceWorkerTimerRef.current = window.setTimeout(() => {
+          if (voiceRoomRef.current === room && room.remoteParticipants.size === 0) {
+            setVoiceStatus('error');
+            setVoiceError('The voice worker did not join. Start the local ProcurePilot voice worker and retry.');
+          }
+        }, VOICE_WORKER_TIMEOUT_MS);
+      }
     } catch (error) {
+      clearVoiceTimers();
       room?.disconnect();
       if (voiceRoomRef.current === room) voiceRoomRef.current = null;
-      setVoiceStatus('off');
+      setVoiceStatus('error');
+      setVoiceError(getVoiceErrorMessage(error));
       setVoiceMuted(false);
       setVoiceAudioBlocked(false);
-      toast.error(error.message || 'Could not start voice. Check the LiveKit configuration and microphone permission.');
     }
   }
 
@@ -441,7 +517,8 @@ export default function IntakeChatPanel({
       await room.localParticipant.setMicrophoneEnabled(voiceMuted);
       setVoiceMuted(!voiceMuted);
     } catch (error) {
-      toast.error(error.message || 'Could not change microphone state.');
+      setVoiceStatus('error');
+      setVoiceError(getVoiceErrorMessage(error));
     }
   }
 
@@ -492,7 +569,7 @@ export default function IntakeChatPanel({
           <span className={`intake-voice-orb is-${voiceStatus}`} aria-hidden="true"><span /><span /><span /><span /></span>
           <span className="intake-voice-label">
             <strong>Voice assistant</strong>
-            <small>{voiceAudioBlocked ? 'Tap sound to hear replies' : voiceMuted ? 'Microphone paused' : voiceStatus === 'waiting' ? 'Waiting for voice worker…' : voiceStatus === 'thinking' ? 'Preparing a reply…' : voiceStatus === 'speaking' ? 'Speaking…' : voiceStatus === 'connecting' ? 'Connecting…' : 'Listening to you…'}</small>
+            <small>{voiceStatus === 'error' ? voiceError : voiceAudioBlocked ? 'Tap sound to hear replies' : voiceMuted ? 'Microphone paused' : voiceStatus === 'waiting' ? 'Waiting for voice worker…' : voiceStatus === 'thinking' ? 'Processing your request…' : voiceStatus === 'speaking' ? 'Speaking…' : voiceStatus === 'connecting' ? 'Connecting…' : 'Listening to you…'}</small>
           </span>
           {voiceAudioBlocked && <button type="button" className="intake-voice-action" onClick={enableVoiceAudio} aria-label="Enable voice audio"><Volume2 className="h-4 w-4" /></button>}
           <button type="button" className="intake-voice-action" onClick={toggleVoiceMic} disabled={voiceStatus === 'connecting'} aria-label={voiceMuted ? 'Unmute microphone' : 'Mute microphone'}>
@@ -557,10 +634,10 @@ export default function IntakeChatPanel({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={voiceStatus === 'off' ? startVoice : stopVoice}
+                onClick={voiceStatus === 'off' || voiceStatus === 'error' ? startVoice : stopVoice}
                 disabled={sending || submitting}
-                aria-label={voiceStatus === 'off' ? 'Start voice conversation' : 'End voice conversation'}
-                title={voiceStatus === 'off' ? 'Talk to the assistant' : 'End voice conversation'}
+                aria-label={voiceStatus === 'off' || voiceStatus === 'error' ? 'Start voice conversation' : 'End voice conversation'}
+                title={voiceStatus === 'off' || voiceStatus === 'error' ? 'Talk to the assistant' : 'End voice conversation'}
                 className={`flex h-8 w-8 items-center justify-center rounded-full border transition-all duration-150 ${
                   voiceStatus !== 'off'
                     ? 'border-transparent bg-gradient-to-br from-[#175240] to-[#175240] text-white shadow-sm'

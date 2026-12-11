@@ -10,7 +10,8 @@ from app.guardrails.results import Status
 
 def require_rag_access(authorization: str | None = Header(default=None)) -> None:
     configured_token = get_settings().rag_api_token
-    if not configured_token or not configured_token.get_secret_value():
+    expected_token = configured_token.get_secret_value().strip() if configured_token else ""
+    if not expected_token:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="RAG access is not configured",
@@ -20,7 +21,7 @@ def require_rag_access(authorization: str | None = Header(default=None)) -> None
     if (
         not separator
         or scheme.lower() != "bearer"
-        or not compare_digest(supplied_token, configured_token.get_secret_value())
+        or not compare_digest(supplied_token.strip(), expected_token)
     ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
