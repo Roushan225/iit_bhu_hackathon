@@ -32,11 +32,11 @@ from app.services.sourcing import discover, quote_values
 
 
 def _map_compliance_status(vendor_status: str) -> str:
-    value = str(vendor_status).casefold()
+    value = str(vendor_status).strip().casefold()
     if value in {"active", "approved", "preferred"}:
         return "active"
-    if value == "inactive":
-        return "inactive"
+    if value in {"inactive", "suspended", "restricted"}:
+        return value
     return "unknown"
 
 

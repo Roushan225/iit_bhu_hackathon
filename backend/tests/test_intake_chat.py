@@ -1,10 +1,15 @@
+import io
+import json
 import unittest
 from datetime import date, timedelta
 from unittest.mock import patch
 
+from fastapi.testclient import TestClient
+
 from app.core.config import Settings
+from app.main import app
 from app.schemas.application import IntakeChatMessage, IntakeChatRequest, IntakeDraft, PurchaseRequestInput
-from app.services.intake_chat import _sanitize_llm_draft, run_intake_chat
+from app.services.intake_chat import _call_gemini_intake, _sanitize_llm_draft, run_intake_chat
 
 
 class _Result:
@@ -28,7 +33,7 @@ class _FakeConnection:
     def execute(self, statement, params=None):
         sql = str(statement)
         if "SELECT DISTINCT item_key FROM public.supplier_offers" in sql:
-            return _Result(["business laptop", "office monitor 27-inch", "usb-c 65w dock"])
+            return _Result(["business laptop", "office monitor 27-inch", "usb-c 65w dock", "8-port managed switch"])
         if "FROM public.inventory_items" in sql:
             rows = [
                 {
@@ -205,6 +210,129 @@ class IntakeChatTests(unittest.TestCase):
         self.assertEqual(str(updated.estimatedUnitPrice), "75000")
         self.assertEqual(updated.requiredDeliveryDate, date(2026, 12, 30))
         self.assertEqual(updated.specifications, ["16GB RAM", "512GB SSD"])
+
+    def test_switches_plural_and_spoken_transcript_extraction(self):
+        settings = Settings(gemini_api_key=None)
+        conn = _FakeConnection()
+        turn1 = run_intake_chat(
+            conn,
+            IntakeChatRequest(
+                messages=[IntakeChatMessage(role="user", content="I am looking for 4 managed switches")]
+            ),
+            settings,
+        )
+        self.assertEqual(turn1.draft.itemName, "8-Port Managed Switch")
+        self.assertEqual(turn1.draft.quantity, 4)
+        self.assertEqual(turn1.draft.requestedBy, "")
+
+        turn2 = run_intake_chat(
+            conn,
+            IntakeChatRequest(
+                messages=[
+                    IntakeChatMessage(
+                        role="user",
+                        content="My name is Aarav Sharma delivery in 15 days budget is 75k",
+                    )
+                ],
+                draft=turn1.draft,
+            ),
+            settings,
+        )
+        self.assertEqual(turn2.draft.requestedBy, "Aarav Sharma")
+        self.assertEqual(turn2.draft.requiredDeliveryDate, date.today() + timedelta(days=15))
+        self.assertEqual(str(turn2.draft.estimatedUnitPrice), "75000")
+
+    def test_currency_not_flipped_by_monitors_and_handles_text_dates(self):
+        settings = Settings(gemini_api_key=None)
+        conn = _FakeConnection()
+        res = run_intake_chat(
+            conn,
+            IntakeChatRequest(
+                messages=[
+                    IntakeChatMessage(
+                        role="user",
+                        content="Need 6 office monitors USD 250 per unit delivery 30 Dec 2026 my name is Priya Nair",
+                    )
+                ]
+            ),
+            settings,
+        )
+        self.assertEqual(res.draft.currency, "USD")
+        self.assertEqual(res.draft.requiredDeliveryDate, date(2026, 12, 30))
+        self.assertEqual(res.draft.requestedBy, "Priya Nair")
+        self.assertEqual(str(res.draft.estimatedUnitPrice), "250")
+
+    def test_sanitize_llm_draft_guards_against_invalid_types_and_bounds(self):
+        base = IntakeDraft(itemName="Business Laptop", quantity=10)
+        updated = _sanitize_llm_draft(
+            base,
+            {
+                "quantity": True,
+                "estimatedUnitPrice": "1234.567",
+                "requestedBy": "A" * 250,
+            },
+        )
+        self.assertEqual(updated.quantity, 10)
+        self.assertEqual(str(updated.estimatedUnitPrice), "1234.57")
+        self.assertEqual(len(updated.requestedBy), 200)
+
+    def test_call_gemini_intake_handles_non_dict_and_fenced_json(self):
+        class _FakeResp(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        bad_payload = json.dumps(
+            {"candidates": [{"content": {"parts": [{"text": '["not", "a", "dict"]'}]}}]}
+        ).encode("utf-8")
+        fenced_payload = json.dumps(
+            {
+                "candidates": [
+                    {
+                        "content": {
+                            "parts": [
+                                {
+                                    "text": '```json\n{"draft":{"itemName":"Business Laptop","quantity":2},"reply":"ok"}\n```'
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        ).encode("utf-8")
+        settings = Settings(gemini_api_key="synthetic-test-key")
+        draft = IntakeDraft()
+        ctx = run_intake_chat(_FakeConnection(), IntakeChatRequest(messages=[IntakeChatMessage(role="user", content="hi")]), Settings(gemini_api_key=None)).db_context
+
+        with patch("app.services.intake_chat.urlopen", return_value=_FakeResp(bad_payload)):
+            self.assertIsNone(_call_gemini_intake([{"role": "user", "content": "hi"}], draft, ctx, None, settings))
+
+        with patch("app.services.intake_chat.urlopen", return_value=_FakeResp(fenced_payload)):
+            res = _call_gemini_intake([{"role": "user", "content": "2 laptops"}], draft, ctx, None, settings)
+            self.assertIsNotNone(res)
+            self.assertEqual(res[0].quantity, 2)
+
+    def test_intake_chat_route_maps_validation_to_422_and_db_to_503(self):
+        with TestClient(app) as client:
+            with patch("app.api.routes.procurement.get_engine", side_effect=RuntimeError("DATABASE_URL is not configured")):
+                r503 = client.post(
+                    "/api/agents/procurement/intake-chat",
+                    json={"messages": [{"role": "user", "content": "Need 2 laptops"}]},
+                )
+            self.assertEqual(r503.status_code, 503)
+
+            with (
+                patch("app.api.routes.procurement.get_engine") as engine,
+                patch("app.api.routes.procurement.run_intake_chat", side_effect=ValueError("invalid")),
+            ):
+                engine.return_value.connect.return_value.__enter__.return_value = _FakeConnection()
+                r422 = client.post(
+                    "/api/agents/procurement/intake-chat",
+                    json={"messages": [{"role": "user", "content": "Need 2 laptops"}]},
+                )
+            self.assertEqual(r422.status_code, 422)
 
 
 if __name__ == "__main__":

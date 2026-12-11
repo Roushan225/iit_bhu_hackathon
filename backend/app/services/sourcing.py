@@ -186,7 +186,11 @@ def _discover_impl(connection, request, quantity, item):
             statuses[vid] = row["vendor_status"]
         elif "status" in row:
             statuses[vid] = row["status"]
-        v_payload = row.get("vendor_payload") or row.get("payload") or {}
+        v_payload = (
+            row["vendor_payload"]
+            if "vendor_payload" in row and row["vendor_payload"] is not None
+            else (row.get("payload") or {})
+        )
         total_orders = int(row.get("total_orders") or 0)
         if total_orders > 0:
             successful = v_payload.get("successfulDeliveries")
