@@ -4,6 +4,8 @@ from decimal import Decimal
 import re
 
 import logfire
+
+from app.core.tracing import current_correlation_id
 from sqlalchemy import text
 
 from app.schemas.sourcing import Candidate, OfferTerms
@@ -115,9 +117,8 @@ def discover(connection, request, quantity):
     item = request["itemName"].strip()
     with logfire.span(
         "sourcing.discover",
-        request_id=request.get("requestId", ""),
-        item=item,
-        quantity=quantity,
+        correlation_id=current_correlation_id() or "",
+        item_present=bool(item),
     ) as span:
         result = _discover_impl(connection, request, quantity, item)
         span.set_attribute("shortlisted_count", len(result[0]))

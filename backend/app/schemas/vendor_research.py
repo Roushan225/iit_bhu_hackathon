@@ -87,3 +87,4 @@ class VendorResearchResponse(BaseModel):
     fastest_delivery_vendor: str | None
     most_reliable_vendor: str | None
     warnings: list[str]
+    explanation: str | None = Field(default=None, max_length=2000)

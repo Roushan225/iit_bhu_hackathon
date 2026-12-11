@@ -7,7 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.agents.procurement import run_procurement_coordinator
 from app.core.config import get_settings
-from app.core.tracing import langsmith_trace_context
+from app.core.tracing import current_correlation_id, langsmith_trace_context, safe_error_category
 from app.db.session import get_engine
 from app.schemas.application import WorkflowApprovalInput
 from app.schemas.procurement import ProcurementEvaluationRequest, ProcurementEvaluationResponse
@@ -46,7 +46,11 @@ async def evaluate_procurement(
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     except Exception as exc:
-        logger.exception("Procurement Coordinator evaluation failed")
+        logger.error(
+            "Procurement Coordinator evaluation failed; correlation_id=%s error_category=%s",
+            current_correlation_id() or "",
+            safe_error_category(exc),
+        )
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Procurement evaluation failed",
@@ -72,13 +76,21 @@ def evaluate_saved_procurement_request(
     except HTTPException:
         raise
     except (SQLAlchemyError, RuntimeError) as exc:
-        logger.exception("Database failure during procurement evaluation")
+        logger.error(
+            "Saved procurement evaluation failed; correlation_id=%s error_category=%s",
+            current_correlation_id() or "",
+            safe_error_category(exc),
+        )
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Could not load or save procurement workflow in Postgres",
         ) from exc
     except Exception as exc:
-        logger.exception("Saved procurement request evaluation failed")
+        logger.error(
+            "Saved procurement evaluation failed; correlation_id=%s error_category=%s",
+            current_correlation_id() or "",
+            safe_error_category(exc),
+        )
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Procurement evaluation failed",
@@ -104,13 +116,21 @@ def resume_saved_procurement_request(
     except HTTPException:
         raise
     except (SQLAlchemyError, RuntimeError) as exc:
-        logger.exception("Database failure while resuming procurement workflow")
+        logger.error(
+            "Procurement workflow resume failed; correlation_id=%s error_category=%s",
+            current_correlation_id() or "",
+            safe_error_category(exc),
+        )
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Could not save inline confirmation or resume workflow",
         ) from exc
     except Exception as exc:
-        logger.exception("Resuming procurement request failed")
+        logger.error(
+            "Procurement workflow resume failed; correlation_id=%s error_category=%s",
+            current_correlation_id() or "",
+            safe_error_category(exc),
+        )
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Could not resume procurement evaluation",

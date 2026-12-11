@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, status
 
 from app.agents.finance import run_finance_agent
 from app.core.config import get_settings
-from app.core.tracing import langsmith_trace_context
+from app.core.tracing import current_correlation_id, langsmith_trace_context, safe_error_category
 from app.schemas.finance import FinanceEvaluationRequest, FinanceEvaluationResponse
 from app.services.rag.embeddings import EmbeddingProviderError
 from app.services.rag.repository import RetrievalDatabaseError
@@ -30,7 +30,11 @@ async def evaluate_finances(request: FinanceEvaluationRequest) -> FinanceEvaluat
     except RetrievalDatabaseError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     except Exception as exc:
-        logger.exception("Finance Agent evaluation failed")
+        logger.error(
+            "Finance Agent evaluation failed; correlation_id=%s error_category=%s",
+            current_correlation_id() or "",
+            safe_error_category(exc),
+        )
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Finance evaluation failed",

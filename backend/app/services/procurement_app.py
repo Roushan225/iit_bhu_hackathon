@@ -9,6 +9,8 @@ from uuid import UUID, uuid4
 import logfire
 from fastapi import HTTPException
 from sqlalchemy import text
+
+from app.core.tracing import current_correlation_id
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.agents.procurement import run_procurement_coordinator
@@ -200,13 +202,12 @@ def evaluate_saved(
     """Evaluate a saved request (or apply a single-use human approval) and persist the run."""
     with logfire.span(
         "procurement.evaluate_saved",
-        request_id=request_id,
-        human_approval=decision.human_approval or "",
-        force=decision.force,
+        correlation_id=current_correlation_id() or "",
+        approval_decision_supplied=decision.human_approval is not None,
     ) as span:
         result = _evaluate_saved_impl(connection, request_id, decision)
         span.set_attribute("workflow_status", result.workflow_status)
-        span.set_attribute("recommended_vendor", result.recommended_vendor or "")
+        span.set_attribute("recommended_vendor_present", bool(result.recommended_vendor))
         return result
 
 
@@ -495,7 +496,7 @@ def resume_saved_workflow(
     """Save inline inventory/offer confirmation and immediately resume evaluation."""
     with logfire.span(
         "procurement.resume_workflow",
-        request_id=request_id,
+        correlation_id=current_correlation_id() or "",
         has_stock=payload.available_stock is not None,
         has_terms=payload.terms is not None,
         reusable=payload.reusable,
