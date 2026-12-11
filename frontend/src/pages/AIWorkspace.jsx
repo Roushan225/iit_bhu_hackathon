@@ -6,6 +6,8 @@ import { useProcurement } from '../context/ProcurementContext';
 import RagChatPanel from '../components/ai-workspace/RagChatPanel';
 import AgentPipeline from '../components/ai-workspace/AgentPipeline';
 import OfferForm from '../components/vendors/OfferForm';
+import SplitPlanCard from '../components/procurement/SplitPlanCard';
+import VendorEvidencePanel from '../components/procurement/VendorEvidencePanel';
 import {
   fetchWorkflowHistory,
   streamEvaluateSavedRequest,
@@ -612,6 +614,22 @@ function Evaluation({ requestId, initialError, vendors, autoRun, onAutoConsumed 
               {compliance?.overall_status?.replaceAll('_', ' ')}
             </Check>
           </div>
+
+          {result.split_plan && (
+            <div className="mt-4">
+              <SplitPlanCard splitPlan={result.split_plan} />
+            </div>
+          )}
+
+          {(compliance?.vendor_decisions?.length > 0 || result.excluded_vendors?.length > 0) && (
+            <div className="mt-4">
+              <VendorEvidencePanel
+                vendorDecisions={compliance?.vendor_decisions || []}
+                excludedVendors={result.excluded_vendors || []}
+                findings={compliance?.findings || []}
+              />
+            </div>
+          )}
 
           {research?.quotes?.length > 0 && (
             <details className="run-detail">

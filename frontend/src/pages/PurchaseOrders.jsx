@@ -14,15 +14,18 @@ export default function PurchaseOrders() {
   const orders = workflows
     .map(({ response, workflowId }) => ({
       order: response?.mock_purchase_order,
+      splitPlan: response?.split_plan,
       request: response?.purchase_request_id,
       workflowId,
     }))
     .filter(({ order }) => order)
-    .map(({ order, request, workflowId }) => ({
+    .map(({ order, splitPlan, request, workflowId }) => ({
       id: order.order_id || workflowId,
       orderId: order.order_id,
       request,
       vendorName: order.vendor_name,
+      isSplit: Boolean(order.is_split || splitPlan?.is_split),
+      allocations: order.allocations?.length ? order.allocations : splitPlan?.allocations || [],
       amount: order.amount,
       currency: order.currency,
       status: order.status || 'PO Generated',
@@ -55,7 +58,26 @@ export default function PurchaseOrders() {
       key: 'vendorName',
       label: 'Vendor',
       sortable: true,
-      render: (row) => <span className="font-semibold text-[#1E1B4B]">{row.vendorName}</span>,
+      render: (row) => (
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-semibold text-[#1E1B4B]">{row.vendorName}</span>
+            {row.isSplit && <Badge variant="violet">Split Order</Badge>}
+          </div>
+          {row.allocations?.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+              {row.allocations.map((alloc) => (
+                <span
+                  key={alloc.vendor_name}
+                  className="rounded-md bg-[#F3F0FF] px-2 py-0.5 text-[11px] font-medium text-[#5B21B6]"
+                >
+                  {alloc.vendor_name}: {alloc.allocated_quantity}u ({formatCurrency(alloc.total_cost, false, alloc.currency)})
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      ),
     },
     {
       key: 'amount',

@@ -7,6 +7,8 @@ import Button from '../components/common/Button';
 import { Card } from '../components/common/Card';
 import PageHeader from '../components/common/PageHeader';
 import { EmptyState, ErrorBanner, LoadingSkeleton } from '../components/common/StateFeedback';
+import SplitPlanCard from '../components/procurement/SplitPlanCard';
+import VendorEvidencePanel from '../components/procurement/VendorEvidencePanel';
 import { evaluateSavedRequest, fetchWorkflowHistory } from '../services/procurementApi';
 
 export default function Approvals() {
@@ -158,6 +160,18 @@ export default function Approvals() {
                     <p className="text-sm leading-relaxed text-slate-600">
                       {response.rationale || 'No rationale was saved for this recommendation.'}
                     </p>
+
+                    {response.split_plan && (
+                      <SplitPlanCard splitPlan={response.split_plan} compact />
+                    )}
+
+                    {(response.compliance?.vendor_decisions?.length > 0 || response.excluded_vendors?.length > 0) && (
+                      <VendorEvidencePanel
+                        vendorDecisions={response.compliance?.vendor_decisions || []}
+                        excludedVendors={response.excluded_vendors || []}
+                        findings={response.compliance?.findings || []}
+                      />
+                    )}
 
                     <Link
                       className="group inline-flex items-center gap-1.5 text-xs font-semibold text-[#0D9488] transition-colors hover:text-[#0F766E]"

@@ -5,6 +5,7 @@ import Button from '../components/common/Button';
 import { Card, CardHeader } from '../components/common/Card';
 import PageHeader from '../components/common/PageHeader';
 import { EmptyState, ErrorBanner, LoadingSkeleton } from '../components/common/StateFeedback';
+import VendorEvidencePanel from '../components/procurement/VendorEvidencePanel';
 import { useWorkflowHistory } from '../hooks/useWorkflowHistory';
 import { getStatusVariant } from '../utils/formatters';
 
@@ -17,6 +18,7 @@ export default function Compliance() {
       id: item.workflowId,
       request: item.response.purchase_request_id,
       compliance: item.response.compliance,
+      excludedVendors: item.response.excluded_vendors || [],
     }));
 
   return (
@@ -66,7 +68,7 @@ export default function Compliance() {
 
       {!error && !loading && reports.length > 0 && (
         <div className="space-y-5">
-          {reports.map(({ id, request, compliance }) => {
+          {reports.map(({ id, request, compliance, excludedVendors }) => {
             const overall = compliance.overall_status || 'Unknown';
             return (
               <Card key={id} hover className="overflow-hidden">
@@ -90,6 +92,13 @@ export default function Compliance() {
                 />
 
                 <div className="space-y-4 p-6">
+                  {(compliance.vendor_decisions?.length > 0 || excludedVendors.length > 0) && (
+                    <VendorEvidencePanel
+                      vendorDecisions={compliance.vendor_decisions || []}
+                      excludedVendors={excludedVendors}
+                      findings={compliance.findings || []}
+                    />
+                  )}
                   <ul className="space-y-3">
                     {(compliance.findings || []).map((finding, i) => (
                       <li
