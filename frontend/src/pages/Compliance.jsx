@@ -36,7 +36,7 @@ export default function Compliance() {
         subtitle="Policy findings, rule checks, and cited document evidence returned by saved agent evaluations."
         actions={
           <Button variant="secondary" onClick={load} loading={loading}>
-            <RefreshCw className={`h-3.5 w-3.5 text-[#5B21B6] ${loading ? 'hidden' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 text-[#175240] ${loading ? 'hidden' : ''}`} />
             Refresh
           </Button>
         }
@@ -76,10 +76,10 @@ export default function Compliance() {
                   title={
                     <Link
                       to={'/ai-workspace?request=' + encodeURIComponent(request)}
-                      className="inline-flex items-center gap-1.5 text-[#0F172A] transition-colors hover:text-[#5B21B6]"
+                      className="inline-flex items-center gap-1.5 text-[#16231E] transition-colors hover:text-[#175240]"
                     >
                       <span>Request {request}</span>
-                      <ArrowUpRight className="h-4 w-4 text-[#5B21B6]" aria-hidden="true" />
+                      <ArrowUpRight className="h-4 w-4 text-[#175240]" aria-hidden="true" />
                     </Link>
                   }
                   subtitle={`Policy reference: ${compliance.policy_reference || 'Not provided'} · ${id}`}
@@ -103,10 +103,10 @@ export default function Compliance() {
                     {(compliance.findings || []).map((finding, i) => (
                       <li
                         key={`${finding.code}-${i}`}
-                        className="rounded-2xl border border-[#E6ECF5] bg-[#F8FAFD] p-4 transition-colors hover:bg-white"
+                        className="rounded-2xl border border-[#E5EAE7] bg-[#F6F8F7] p-4 transition-colors hover:bg-white"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <strong className="font-mono text-xs font-bold text-[#0F172A]">
+                          <strong className="font-mono text-xs font-bold text-[#16231E]">
                             {finding.code || 'Finding'}
                           </strong>
                           <Badge variant={getStatusVariant(finding.status)} dot>
@@ -116,13 +116,13 @@ export default function Compliance() {
                         <p className="mt-2 text-sm leading-relaxed text-slate-700">{finding.message}</p>
                         {finding.vendor_name && (
                           <p className="mt-1.5 text-xs font-medium text-slate-500">
-                            Vendor: <span className="text-[#0F172A]">{finding.vendor_name}</span>
+                            Vendor: <span className="text-[#16231E]">{finding.vendor_name}</span>
                           </p>
                         )}
                         {(finding.evidence || []).map((evidence, index) => (
                           <blockquote
                             key={index}
-                            className="mt-2.5 rounded-r-xl border-l-2 border-[#0D9488] bg-white px-3.5 py-2 text-xs text-slate-600 shadow-2xs"
+                            className="mt-2.5 rounded-r-xl border-l-2 border-[#175240] bg-white px-3.5 py-2 text-xs text-slate-600 shadow-2xs"
                           >
                             {evidence.filename
                               ? `${evidence.filename}${evidence.page_number ? `, page ${evidence.page_number}` : ''}: `

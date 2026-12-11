@@ -97,7 +97,7 @@ export default function RequiredDocumentsPanel({ documents = [], onMarkReviewed,
                 setSelectedFile(null);
                 setUploadModalOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#5B21B6] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#4338CA]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#175240] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#134234]"
             >
               <FileUp className="h-3.5 w-3.5" />
               Upload Document (Demo)
@@ -131,16 +131,16 @@ export default function RequiredDocumentsPanel({ documents = [], onMarkReviewed,
             return (
               <div
                 key={doc.id}
-                className="flex flex-col justify-between rounded-xl border border-[#DCE8F8] bg-[#FAF9FD] p-4 transition-all hover:border-[#BFD9FA] hover:bg-white hover:shadow-sm"
+                className="flex flex-col justify-between rounded-xl border border-[#DCE8F8] bg-[#F8FAF9] p-4 transition-all hover:border-[#BFD9FA] hover:bg-white hover:shadow-sm"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F3F0FF] text-[#5B21B6]">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EAF3EF] text-[#175240]">
                         <FileText className="h-4 w-4" />
                       </div>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-[#1E1B4B]">{doc.documentName}</p>
+                        <p className="truncate text-sm font-semibold text-[#16231E]">{doc.documentName}</p>
                         <p className="text-xs text-slate-500">{doc.vendorName}</p>
                       </div>
                     </div>
@@ -151,13 +151,13 @@ export default function RequiredDocumentsPanel({ documents = [], onMarkReviewed,
 
                   <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
                     <span>
-                      Category: <strong className="text-[#1E1B4B]">{doc.category}</strong>
+                      Category: <strong className="text-[#16231E]">{doc.category}</strong>
                     </span>
                     <span>
-                      Uploaded: <strong className="text-[#1E1B4B]">{doc.uploadDate}</strong>
+                      Uploaded: <strong className="text-[#16231E]">{doc.uploadDate}</strong>
                     </span>
                     <span>
-                      Expires: <strong className="text-[#1E1B4B]">{doc.expiryDate}</strong>
+                      Expires: <strong className="text-[#16231E]">{doc.expiryDate}</strong>
                     </span>
                   </div>
                 </div>
@@ -166,7 +166,7 @@ export default function RequiredDocumentsPanel({ documents = [], onMarkReviewed,
                   <button
                     type="button"
                     onClick={() => setPreviewDoc(doc)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#D8E7FA] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#5B21B6] transition-colors hover:bg-[#F3F0FF]"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#D8E7FA] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#175240] transition-colors hover:bg-[#EAF3EF]"
                   >
                     <Eye className="h-3.5 w-3.5" />
                     Inspect
@@ -175,7 +175,7 @@ export default function RequiredDocumentsPanel({ documents = [], onMarkReviewed,
                     <button
                       type="button"
                       onClick={() => onMarkReviewed?.(doc.id)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#0D9488] px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#0F766E]"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#175240] px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#134234]"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       Mark Reviewed
@@ -187,7 +187,7 @@ export default function RequiredDocumentsPanel({ documents = [], onMarkReviewed,
           })}
 
           {filtered.length === 0 && (
-            <div className="col-span-full rounded-xl border border-dashed border-[#DDD6FE] bg-[#FAF9FD] p-8 text-center text-xs text-slate-500">
+            <div className="col-span-full rounded-xl border border-dashed border-[#CEE2D8] bg-[#F8FAF9] p-8 text-center text-xs text-slate-500">
               No documents match the current search or category filter.
             </div>
           )}
@@ -210,7 +210,7 @@ export default function RequiredDocumentsPanel({ documents = [], onMarkReviewed,
                   onMarkReviewed?.(previewDoc.id);
                   setPreviewDoc(null);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0D9488] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0F766E]"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#175240] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#134234]"
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 Mark Reviewed
@@ -219,7 +219,7 @@ export default function RequiredDocumentsPanel({ documents = [], onMarkReviewed,
             <button
               type="button"
               onClick={() => setPreviewDoc(null)}
-              className="rounded-xl bg-[#1E1B4B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1e3c6d]"
+              className="rounded-xl bg-[#16231E] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1e3c6d]"
             >
               Close
             </button>
@@ -228,22 +228,22 @@ export default function RequiredDocumentsPanel({ documents = [], onMarkReviewed,
       >
         {previewDoc && (
           <div className="space-y-3 text-xs">
-            <div className="rounded-xl border border-[#DCE8F8] bg-[#FAF9FD] p-4 space-y-2">
+            <div className="rounded-xl border border-[#DCE8F8] bg-[#F8FAF9] p-4 space-y-2">
               <div className="flex justify-between">
                 <span className="text-slate-500">Supplier</span>
-                <span className="font-semibold text-[#1E1B4B]">{previewDoc.vendorName}</span>
+                <span className="font-semibold text-[#16231E]">{previewDoc.vendorName}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Category</span>
-                <span className="font-semibold text-[#1E1B4B]">{previewDoc.category}</span>
+                <span className="font-semibold text-[#16231E]">{previewDoc.category}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Upload Date</span>
-                <span className="font-semibold text-[#1E1B4B]">{previewDoc.uploadDate}</span>
+                <span className="font-semibold text-[#16231E]">{previewDoc.uploadDate}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Expiry Date</span>
-                <span className="font-semibold text-[#1E1B4B]">{previewDoc.expiryDate}</span>
+                <span className="font-semibold text-[#16231E]">{previewDoc.expiryDate}</span>
               </div>
               <div className="flex items-center justify-between pt-1">
                 <span className="text-slate-500">Verification Status</span>
@@ -252,7 +252,7 @@ export default function RequiredDocumentsPanel({ documents = [], onMarkReviewed,
                 </Badge>
               </div>
             </div>
-            <p className="rounded-xl border border-[#E6E8F2] bg-white p-3 text-slate-500">
+            <p className="rounded-xl border border-[#E5EAE7] bg-white p-3 text-slate-500">
               Preview simulation: binary file storage and OCR parsing will connect during backend integration.
             </p>
           </div>
@@ -296,16 +296,16 @@ export default function RequiredDocumentsPanel({ documents = [], onMarkReviewed,
             error={fileError}
             hint="Maximum 5 MB. Stored only in local React state for demonstration."
           >
-            <div className="rounded-xl border border-dashed border-[#BFD9FA] bg-[#FAF9FD] p-4 text-center">
-              <Upload className="mx-auto mb-2 h-5 w-5 text-[#5B21B6]" />
+            <div className="rounded-xl border border-dashed border-[#BFD9FA] bg-[#F8FAF9] p-4 text-center">
+              <Upload className="mx-auto mb-2 h-5 w-5 text-[#175240]" />
               <input
                 type="file"
                 accept=".pdf,.png,.jpg,.jpeg"
                 onChange={handleFileChange}
-                className="block w-full cursor-pointer text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-[#F3F0FF] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#5B21B6] hover:file:bg-[#DCEAFE]"
+                className="block w-full cursor-pointer text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-[#EAF3EF] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#175240] hover:file:bg-[#DCEAFE]"
               />
               {selectedFile && (
-                <p className="mt-2 text-xs font-semibold text-[#0F766E]">
+                <p className="mt-2 text-xs font-semibold text-[#134234]">
                   Staged: {selectedFile.name} ({Math.max(1, Math.round(selectedFile.size / 1024))} KB)
                 </p>
               )}
@@ -322,7 +322,7 @@ export default function RequiredDocumentsPanel({ documents = [], onMarkReviewed,
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-[#5B21B6] px-4 py-2 text-xs font-semibold text-white hover:bg-[#4338CA]"
+              className="rounded-xl bg-[#175240] px-4 py-2 text-xs font-semibold text-white hover:bg-[#134234]"
             >
               Add to Demo List
             </button>

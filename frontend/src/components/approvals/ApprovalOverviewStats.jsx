@@ -14,7 +14,7 @@ export default function ApprovalOverviewStats({ approvals = [] }) {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-[#1E1B4B]">Approval Center</h1>
+        <h1 className="font-display text-2xl font-bold tracking-tight text-[#16231E]">Approval Center</h1>
         <p className="mt-1 text-sm text-slate-500">
           Human-in-the-loop governance gate. Inspect financial validation, compliance, quotation trade-offs, and
           simulated AI recommendations before authorizing PO dispatch (Demo figures in ₹).

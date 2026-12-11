@@ -89,7 +89,7 @@ export default function ApprovalDetailModal({
       label: 'Approval Comment (Optional)',
       placeholder: 'Optional manager authorization note...',
       btnText: 'Confirm Approval',
-      btnClass: 'bg-gradient-to-r from-[#0D9488] to-[#14B8A6] text-white hover:brightness-105',
+      btnClass: 'bg-gradient-to-r from-[#175240] to-[#217A5E] text-white hover:brightness-105',
       required: false,
     },
     reject: {
@@ -127,19 +127,19 @@ export default function ApprovalDetailModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl bg-[#1E1B4B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1e3c6d]"
+            className="rounded-xl bg-[#16231E] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1e3c6d]"
           >
             Close
           </button>
         </div>
       }
     >
-      <div className="space-y-5 text-xs text-[#1E1B4B]">
+      <div className="space-y-5 text-xs text-[#16231E]">
         {/* Prominent Decision Panel */}
-        <div className="rounded-2xl border border-[#DDD6FE] bg-gradient-to-r from-[#F8F7FC] via-white to-[#E6F8F5] p-4 space-y-4">
+        <div className="rounded-2xl border border-[#CEE2D8] bg-gradient-to-r from-[#F5F8F6] via-white to-[#EAF3EF] p-4 space-y-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#1E1B4B]">Approval Decision Panel:</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-[#16231E]">Approval Decision Panel:</span>
               <Badge variant={getStatusVariant(approval.approvalStatus)} dot>
                 Approval: {approval.approvalStatus}
               </Badge>
@@ -154,7 +154,7 @@ export default function ApprovalDetailModal({
                 <button
                   type="button"
                   onClick={() => onMarkUnderReview?.(approval.id)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#E4E6F1] bg-white px-3 py-2 text-xs font-semibold text-[#5B21B6] hover:bg-[#F3F0FF]"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE3DF] bg-white px-3 py-2 text-xs font-semibold text-[#175240] hover:bg-[#EAF3EF]"
                 >
                   <Clock className="h-3.5 w-3.5" />
                   Mark Under Review
@@ -166,7 +166,7 @@ export default function ApprovalDetailModal({
                   <button
                     type="button"
                     onClick={() => openConfirmPanel('approve')}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0D9488] to-[#14B8A6] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:brightness-105"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#175240] to-[#217A5E] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:brightness-105"
                   >
                     <CheckCircle2 className="h-4 w-4" />
                     Approve
@@ -189,7 +189,7 @@ export default function ApprovalDetailModal({
                   </button>
                 </>
               ) : (
-                <span className="rounded-xl border border-[#E6E8F2] bg-white px-3 py-1.5 font-semibold text-slate-500">
+                <span className="rounded-xl border border-[#E5EAE7] bg-white px-3 py-1.5 font-semibold text-slate-500">
                   Final decision recorded ({approval.approvalStatus})
                 </span>
               )}
@@ -200,11 +200,11 @@ export default function ApprovalDetailModal({
           {confirmMode && (
             <form
               onSubmit={submitDecision}
-              className="rounded-xl border border-[#E4E6F1] bg-white p-4 shadow-sm space-y-3"
+              className="rounded-xl border border-[#DCE3DF] bg-white p-4 shadow-sm space-y-3"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h4 className="font-display text-sm font-bold text-[#1E1B4B]">
+                  <h4 className="font-display text-sm font-bold text-[#16231E]">
                     {confirmConfig[confirmMode].title}
                   </h4>
                   <p className="mt-0.5 text-xs text-slate-500">{confirmConfig[confirmMode].description}</p>
@@ -234,7 +234,7 @@ export default function ApprovalDetailModal({
                     setConfirmMode(null);
                     setReasonError('');
                   }}
-                  className="rounded-xl border border-[#E4E6F1] bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  className="rounded-xl border border-[#DCE3DF] bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
                 >
                   Cancel
                 </button>
@@ -251,30 +251,30 @@ export default function ApprovalDetailModal({
 
         {/* Section 1 & 2: Purchase Information & Vendor Information */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="rounded-2xl border border-[#E6E8F2] bg-white p-4 space-y-3">
-            <h4 className="flex items-center gap-2 font-display text-sm font-bold text-[#1E1B4B]">
-              <Package className="h-4 w-4 text-[#5B21B6]" />
+          <div className="rounded-2xl border border-[#E5EAE7] bg-white p-4 space-y-3">
+            <h4 className="flex items-center gap-2 font-display text-sm font-bold text-[#16231E]">
+              <Package className="h-4 w-4 text-[#175240]" />
               Purchase Information
             </h4>
-            <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#EDF3FA] bg-[#FAF9FD] p-3">
+            <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#E8EFEA] bg-[#F8FAF9] p-3">
               <div>
                 <span className="text-slate-400">Purchase Request</span>
-                <p className="font-mono font-bold text-[#5B21B6]">{approval.requestId}</p>
+                <p className="font-mono font-bold text-[#175240]">{approval.requestId}</p>
                 <p className="text-[11px] text-slate-600">{purchaseInfo.requestTitle}</p>
               </div>
               <div>
                 <span className="text-slate-400">Purchase Order</span>
-                <p className="font-mono font-bold text-[#1E1B4B]">{approval.poNumber}</p>
+                <p className="font-mono font-bold text-[#16231E]">{approval.poNumber}</p>
                 <p className="text-[11px] text-slate-600">Status: {approval.poStatus}</p>
               </div>
               <div>
                 <span className="text-slate-400">Item &amp; Quantity</span>
-                <p className="font-semibold text-[#1E1B4B]">{approval.itemName}</p>
+                <p className="font-semibold text-[#16231E]">{approval.itemName}</p>
                 <p className="text-[11px] text-slate-600">Quantity: {approval.quantity} units</p>
               </div>
               <div>
                 <span className="text-slate-400">Department &amp; Requester</span>
-                <p className="font-semibold text-[#1E1B4B]">{approval.department}</p>
+                <p className="font-semibold text-[#16231E]">{approval.department}</p>
                 <p className="text-[11px] text-slate-600">Requested by {purchaseInfo.requestedBy}</p>
               </div>
             </div>
@@ -282,21 +282,21 @@ export default function ApprovalDetailModal({
               <span className="font-semibold text-slate-500">Specifications: </span>
               <span className="text-slate-700">{purchaseInfo.specifications}</span>
             </div>
-            <div className="rounded-xl border border-[#EDF3FA] bg-[#FAFBFD] p-3">
-              <span className="font-semibold text-[#1E1B4B]">Business Justification: </span>
+            <div className="rounded-xl border border-[#E8EFEA] bg-[#F7FAF8] p-3">
+              <span className="font-semibold text-[#16231E]">Business Justification: </span>
               <span className="text-slate-600">{purchaseInfo.businessJustification}</span>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[#E6E8F2] bg-white p-4 space-y-3">
-            <h4 className="flex items-center gap-2 font-display text-sm font-bold text-[#1E1B4B]">
-              <Building2 className="h-4 w-4 text-[#0D9488]" />
+          <div className="rounded-2xl border border-[#E5EAE7] bg-white p-4 space-y-3">
+            <h4 className="flex items-center gap-2 font-display text-sm font-bold text-[#16231E]">
+              <Building2 className="h-4 w-4 text-[#175240]" />
               Vendor Information
             </h4>
-            <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#EDF3FA] bg-[#FAF9FD] p-3">
+            <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#E8EFEA] bg-[#F8FAF9] p-3">
               <div>
                 <span className="text-slate-400">Supplier Name</span>
-                <p className="font-bold text-[#1E1B4B]">{vendorInfo.vendorName}</p>
+                <p className="font-bold text-[#16231E]">{vendorInfo.vendorName}</p>
                 <p className="font-mono text-[11px] text-slate-500">
                   {vendorInfo.vendorId} • GSTIN: {vendorInfo.gstin}
                 </p>
@@ -311,31 +311,31 @@ export default function ApprovalDetailModal({
               </div>
               <div>
                 <span className="text-slate-400">Primary Contact</span>
-                <p className="font-semibold text-[#1E1B4B]">{vendorInfo.contactPerson}</p>
+                <p className="font-semibold text-[#16231E]">{vendorInfo.contactPerson}</p>
                 <p className="text-[11px] text-slate-600">{vendorInfo.email}</p>
               </div>
               <div>
                 <span className="text-slate-400">Related Quotation</span>
-                <p className="font-mono font-bold text-[#5B21B6]">{vendorInfo.relatedQuotationId || 'Direct PO'}</p>
+                <p className="font-mono font-bold text-[#175240]">{vendorInfo.relatedQuotationId || 'Direct PO'}</p>
                 <p className="text-[11px] text-slate-600">{vendorInfo.location}</p>
               </div>
             </div>
-            <div className="grid grid-cols-3 gap-2 rounded-xl border border-[#EDF3FA] bg-white p-3 text-center">
+            <div className="grid grid-cols-3 gap-2 rounded-xl border border-[#E8EFEA] bg-white p-3 text-center">
               <div>
                 <span className="text-[11px] text-slate-400">Reliability Score</span>
-                <p className="font-display text-sm font-bold text-[#1E1B4B]">
+                <p className="font-display text-sm font-bold text-[#16231E]">
                   {vendorInfo.reliabilityScore !== null ? `${vendorInfo.reliabilityScore}/100` : 'Not Evaluated'}
                 </p>
               </div>
               <div>
                 <span className="text-[11px] text-slate-400">On-Time Rate</span>
-                <p className="font-display text-sm font-bold text-[#0F766E]">
+                <p className="font-display text-sm font-bold text-[#134234]">
                   {vendorInfo.onTimeRate !== null ? `${vendorInfo.onTimeRate}%` : 'N/A'}
                 </p>
               </div>
               <div>
                 <span className="text-[11px] text-slate-400">Avg Lead Time</span>
-                <p className="font-display text-sm font-bold text-[#1E1B4B]">{vendorInfo.avgLeadTimeDays} days</p>
+                <p className="font-display text-sm font-bold text-[#16231E]">{vendorInfo.avgLeadTimeDays} days</p>
               </div>
             </div>
             <p className="text-[11px] text-slate-600">{vendorInfo.performanceNote}</p>
@@ -343,20 +343,20 @@ export default function ApprovalDetailModal({
         </div>
 
         {/* Section 3: Quotation Comparison */}
-        <div className="rounded-2xl border border-[#E6E8F2] bg-white p-4 space-y-3">
+        <div className="rounded-2xl border border-[#E5EAE7] bg-white p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="flex items-center gap-2 font-display text-sm font-bold text-[#1E1B4B]">
-              <FileSpreadsheet className="h-4 w-4 text-[#5B21B6]" />
+            <h4 className="flex items-center gap-2 font-display text-sm font-bold text-[#16231E]">
+              <FileSpreadsheet className="h-4 w-4 text-[#175240]" />
               Quotation Comparison ({approval.requestId})
             </h4>
-            <span className="rounded-full border border-[#DDD6FE] bg-[#F3F0FF] px-3 py-0.5 text-[11px] font-semibold text-[#5B21B6]">
+            <span className="rounded-full border border-[#CEE2D8] bg-[#EAF3EF] px-3 py-0.5 text-[11px] font-semibold text-[#175240]">
               Lowest stated price is never awarded automatically without compliance &amp; terms check
             </span>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-[#E6E8F2]">
+          <div className="overflow-x-auto rounded-xl border border-[#E5EAE7]">
             <table className="w-full border-collapse text-left text-xs">
-              <thead className="bg-[#F9F8FC] text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              <thead className="bg-[#F7FAF8] text-[10px] font-bold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-4 py-2.5">Quote ID</th>
                   <th className="px-4 py-2.5">Vendor</th>
@@ -367,12 +367,12 @@ export default function ApprovalDetailModal({
                   <th className="px-4 py-2.5">Key Differences &amp; Evaluation</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F1F7]">
+              <tbody className="divide-y divide-[#EEF2EF]">
                 {quotationComparison.map((q) => (
-                  <tr key={q.quotationId} className={q.isRecommended ? 'bg-[#E6F8F5]/45' : ''}>
-                    <td className="px-4 py-3 font-mono font-bold text-[#5B21B6]">{q.quotationId}</td>
+                  <tr key={q.quotationId} className={q.isRecommended ? 'bg-[#EAF3EF]/45' : ''}>
+                    <td className="px-4 py-3 font-mono font-bold text-[#175240]">{q.quotationId}</td>
                     <td className="px-4 py-3">
-                      <p className="font-semibold text-[#1E1B4B]">{q.vendorName}</p>
+                      <p className="font-semibold text-[#16231E]">{q.vendorName}</p>
                       <div className="mt-1 flex flex-wrap gap-1">
                         {q.isRecommended && <Badge variant="teal">Recommended</Badge>}
                         <Badge variant={getStatusVariant(q.complianceStatus.includes('Disqualified') || q.complianceStatus.includes('Non-Compliant') ? 'Rejected' : 'Compliant')}>
@@ -380,12 +380,12 @@ export default function ApprovalDetailModal({
                         </Badge>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-right font-bold text-[#1E1B4B] tabular-nums">
+                    <td className="px-4 py-3 text-right font-bold text-[#16231E] tabular-nums">
                       {formatINR(q.totalAmount)}
                     </td>
                     <td className="px-4 py-3 text-slate-600">{q.deliveryTimeline}</td>
                     <td className="px-4 py-3 text-slate-600">{q.paymentTerms}</td>
-                    <td className="px-4 py-3 font-semibold text-[#1E1B4B]">
+                    <td className="px-4 py-3 font-semibold text-[#16231E]">
                       {q.reliabilityScore !== null ? `${q.reliabilityScore}/100` : 'Not Evaluated'}
                     </td>
                     <td className="px-4 py-3 text-slate-600">{q.keyDifference}</td>
@@ -398,10 +398,10 @@ export default function ApprovalDetailModal({
 
         {/* Section 4 & 5: Financial Review & Compliance Review */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="rounded-2xl border border-[#E6E8F2] bg-white p-4 space-y-3">
+          <div className="rounded-2xl border border-[#E5EAE7] bg-white p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h4 className="flex items-center gap-2 font-display text-sm font-bold text-[#1E1B4B]">
-                <IndianRupee className="h-4 w-4 text-[#0D9488]" />
+              <h4 className="flex items-center gap-2 font-display text-sm font-bold text-[#16231E]">
+                <IndianRupee className="h-4 w-4 text-[#175240]" />
                 Financial Review
               </h4>
               <Badge variant={getStatusVariant(financialReview.financeValidationStatus)} dot>
@@ -409,64 +409,64 @@ export default function ApprovalDetailModal({
               </Badge>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#EDF3FA] bg-[#FAF9FD] p-3">
+            <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#E8EFEA] bg-[#F8FAF9] p-3">
               <div>
                 <span className="text-slate-400">Estimated Purchase Amount</span>
-                <p className="font-display text-base font-extrabold text-[#1E1B4B] tabular-nums">
+                <p className="font-display text-base font-extrabold text-[#16231E] tabular-nums">
                   {formatINR(financialReview.estimatedAmount)}
                 </p>
               </div>
               <div>
                 <span className="text-slate-400">Department Budget</span>
-                <p className="font-bold text-[#1E1B4B] tabular-nums">
+                <p className="font-bold text-[#16231E] tabular-nums">
                   {formatINR(financialReview.departmentBudget)}
                 </p>
               </div>
               <div>
                 <span className="text-slate-400">Available Budget</span>
-                <p className={`font-bold tabular-nums ${overBudget ? 'text-[#BE123C]' : 'text-[#0F766E]'}`}>
+                <p className={`font-bold tabular-nums ${overBudget ? 'text-[#BE123C]' : 'text-[#134234]'}`}>
                   {formatINR(financialReview.availableBudget)}
                 </p>
               </div>
               <div>
                 <span className="text-slate-400">Utilization (Current → Post-PO)</span>
-                <p className="font-bold text-[#1E1B4B] tabular-nums">
+                <p className="font-bold text-[#16231E] tabular-nums">
                   {financialReview.utilizationPercent}% → {financialReview.afterApprovalUtilizationPercent}%
                 </p>
               </div>
             </div>
 
-            <div className="h-2 w-full overflow-hidden rounded-full bg-[#E6E8F2]">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-[#E5EAE7]">
               <div
                 className={`h-full rounded-full ${
                   financialReview.afterApprovalUtilizationPercent > 100
                     ? 'bg-[#F43F5E]'
                     : financialReview.afterApprovalUtilizationPercent >= 85
                     ? 'bg-[#F59E0B]'
-                    : 'bg-[#14B8A6]'
+                    : 'bg-[#217A5E]'
                 }`}
                 style={{ width: `${Math.min(100, financialReview.afterApprovalUtilizationPercent)}%` }}
               />
             </div>
 
-            <p className="rounded-xl border border-[#EDF3FA] bg-[#FAFBFD] p-3 text-slate-600">
+            <p className="rounded-xl border border-[#E8EFEA] bg-[#F7FAF8] p-3 text-slate-600">
               {financialReview.validationNotes}
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#E6E8F2] bg-white p-4 space-y-3">
+          <div className="rounded-2xl border border-[#E5EAE7] bg-white p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h4 className="flex items-center gap-2 font-display text-sm font-bold text-[#1E1B4B]">
-                <Scale className="h-4 w-4 text-[#5B21B6]" />
+              <h4 className="flex items-center gap-2 font-display text-sm font-bold text-[#16231E]">
+                <Scale className="h-4 w-4 text-[#175240]" />
                 Compliance Review
               </h4>
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#BDECE4] bg-[#E6F8F5] px-2.5 py-0.5 text-[11px] font-bold text-[#0F766E]">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#C5E2D4] bg-[#EAF3EF] px-2.5 py-0.5 text-[11px] font-bold text-[#134234]">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 Score: {complianceReview.complianceScore}/100
               </span>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 rounded-xl border border-[#EDF3FA] bg-[#FAF9FD] p-3">
+            <div className="grid grid-cols-3 gap-2 rounded-xl border border-[#E8EFEA] bg-[#F8FAF9] p-3">
               <div>
                 <span className="block text-slate-400">Vendor Eligibility</span>
                 <div className="mt-1">
@@ -506,7 +506,7 @@ export default function ApprovalDetailModal({
                 ))}
               </ul>
             ) : (
-              <p className="rounded-xl border border-[#BDECE4] bg-[#E6F8F5] px-3 py-2.5 font-medium text-[#0F766E]">
+              <p className="rounded-xl border border-[#C5E2D4] bg-[#EAF3EF] px-3 py-2.5 font-medium text-[#134234]">
                 All procurement policy &amp; mandatory document checks passed without warnings.
               </p>
             )}
@@ -514,10 +514,10 @@ export default function ApprovalDetailModal({
         </div>
 
         {/* Section 6: Simulated AI Recommendation */}
-        <div className="rounded-2xl border border-[#DDD6FE] bg-gradient-to-br from-[#F4F9FF] to-white p-4 space-y-3">
+        <div className="rounded-2xl border border-[#CEE2D8] bg-gradient-to-br from-[#F4F9FF] to-white p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="flex items-center gap-2 font-display text-sm font-bold text-[#1E1B4B]">
-              <Bot className="h-4 w-4 text-[#5B21B6]" />
+            <h4 className="flex items-center gap-2 font-display text-sm font-bold text-[#16231E]">
+              <Bot className="h-4 w-4 text-[#175240]" />
               AI Recommendation Summary
             </h4>
             <Badge variant="sky">
@@ -526,38 +526,38 @@ export default function ApprovalDetailModal({
             </Badge>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#E4E6F1] bg-white p-3.5 sm:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#DCE3DF] bg-white p-3.5 sm:grid-cols-4">
             <div>
               <span className="text-slate-400">Recommended Vendor</span>
-              <p className="font-bold text-[#1E1B4B]">{aiRecommendation.recommendedVendor}</p>
+              <p className="font-bold text-[#16231E]">{aiRecommendation.recommendedVendor}</p>
             </div>
             <div>
               <span className="text-slate-400">Recommended Quotation</span>
-              <p className="font-mono font-bold text-[#5B21B6]">{aiRecommendation.recommendedQuotationId}</p>
+              <p className="font-mono font-bold text-[#175240]">{aiRecommendation.recommendedQuotationId}</p>
             </div>
             <div>
               <span className="text-slate-400">Estimated Total Cost</span>
-              <p className="font-bold text-[#1E1B4B] tabular-nums">
+              <p className="font-bold text-[#16231E] tabular-nums">
                 {formatINR(aiRecommendation.estimatedTotalCost)}
               </p>
             </div>
             <div>
               <span className="text-slate-400">Expected Delivery</span>
-              <p className="font-semibold text-[#0F766E]">{aiRecommendation.expectedDelivery}</p>
+              <p className="font-semibold text-[#134234]">{aiRecommendation.expectedDelivery}</p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <div className="rounded-xl border border-[#EDF3FA] bg-white p-3 space-y-1.5">
-              <p className="font-bold text-[#1E1B4B]">Reasons Behind Recommendation (Demo)</p>
+            <div className="rounded-xl border border-[#E8EFEA] bg-white p-3 space-y-1.5">
+              <p className="font-bold text-[#16231E]">Reasons Behind Recommendation (Demo)</p>
               <ul className="list-disc space-y-1 pl-4 text-slate-600">
                 {aiRecommendation.reasons?.map((reason) => (
                   <li key={reason}>{reason}</li>
                 ))}
               </ul>
             </div>
-            <div className="rounded-xl border border-[#EDF3FA] bg-white p-3 space-y-1.5">
-              <p className="font-bold text-[#1E1B4B]">Risks &amp; Alternative Options (Demo)</p>
+            <div className="rounded-xl border border-[#E8EFEA] bg-white p-3 space-y-1.5">
+              <p className="font-bold text-[#16231E]">Risks &amp; Alternative Options (Demo)</p>
               <ul className="list-disc space-y-1 pl-4 text-slate-600">
                 {aiRecommendation.risks?.map((risk) => (
                   <li key={risk} className="text-[#B45309]">
@@ -573,19 +573,19 @@ export default function ApprovalDetailModal({
         </div>
 
         {/* Decision History */}
-        <div className="rounded-2xl border border-[#E6E8F2] bg-white p-4 space-y-3">
-          <h4 className="flex items-center gap-2 font-display text-sm font-bold text-[#1E1B4B]">
-            <History className="h-4 w-4 text-[#5B21B6]" />
+        <div className="rounded-2xl border border-[#E5EAE7] bg-white p-4 space-y-3">
+          <h4 className="flex items-center gap-2 font-display text-sm font-bold text-[#16231E]">
+            <History className="h-4 w-4 text-[#175240]" />
             Request Decision Trail
           </h4>
           <div className="space-y-2">
             {decisionHistory.map((h) => (
               <div
                 key={h.id}
-                className="flex flex-col justify-between gap-2 rounded-xl border border-[#EDF3FA] bg-[#FAF9FD] px-3.5 py-2.5 sm:flex-row sm:items-center"
+                className="flex flex-col justify-between gap-2 rounded-xl border border-[#E8EFEA] bg-[#F8FAF9] px-3.5 py-2.5 sm:flex-row sm:items-center"
               >
                 <div>
-                  <p className="font-semibold text-[#1E1B4B]">
+                  <p className="font-semibold text-[#16231E]">
                     {h.action} — <span className="text-slate-600 font-normal">{h.comment}</span>
                   </p>
                   <p className="text-[11px] text-slate-500">

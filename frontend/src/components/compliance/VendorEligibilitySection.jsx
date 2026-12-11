@@ -40,7 +40,7 @@ export default function VendorEligibilitySection({ vendors = [] }) {
       label: 'Supplier',
       render: (row) => (
         <div>
-          <p className="font-semibold text-[#1E1B4B]">{row.vendorName}</p>
+          <p className="font-semibold text-[#16231E]">{row.vendorName}</p>
           <p className="font-mono text-[11px] text-slate-500">{row.id}</p>
         </div>
       ),
@@ -65,7 +65,7 @@ export default function VendorEligibilitySection({ vendors = [] }) {
     {
       key: 'expiryDate',
       label: 'Nearest Expiry',
-      render: (row) => <span className="text-xs font-medium text-[#1E1B4B] tabular-nums">{row.expiryDate}</span>,
+      render: (row) => <span className="text-xs font-medium text-[#16231E] tabular-nums">{row.expiryDate}</span>,
     },
     {
       key: 'verificationStatus',
@@ -86,7 +86,7 @@ export default function VendorEligibilitySection({ vendors = [] }) {
             {row.riskIndicators.length} {row.riskIndicators.length === 1 ? 'issue' : 'issues'}
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0F766E]">
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#134234]">
             <CheckCircle2 className="h-3.5 w-3.5" />
             Clear
           </span>
@@ -103,7 +103,7 @@ export default function VendorEligibilitySection({ vendors = [] }) {
             e.stopPropagation();
             setSelectedVendor(row);
           }}
-          className="inline-flex items-center gap-1 rounded-lg border border-[#D8E7FA] bg-white px-2.5 py-1 text-xs font-semibold text-[#5B21B6] transition-colors hover:bg-[#F3F0FF]"
+          className="inline-flex items-center gap-1 rounded-lg border border-[#D8E7FA] bg-white px-2.5 py-1 text-xs font-semibold text-[#175240] transition-colors hover:bg-[#EAF3EF]"
         >
           <Eye className="h-3.5 w-3.5" />
           Details
@@ -167,7 +167,7 @@ export default function VendorEligibilitySection({ vendors = [] }) {
             <button
               type="button"
               onClick={() => setSelectedVendor(null)}
-              className="rounded-xl bg-[#1E1B4B] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1e3c6d]"
+              className="rounded-xl bg-[#16231E] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1e3c6d]"
             >
               Close
             </button>
@@ -176,7 +176,7 @@ export default function VendorEligibilitySection({ vendors = [] }) {
       >
         {selectedVendor && (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#E6E8F2] bg-[#FAF9FD] p-3.5 text-xs">
+            <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#E5EAE7] bg-[#F8FAF9] p-3.5 text-xs">
               <div>
                 <p className="text-slate-500">Verification Status</p>
                 <div className="mt-1">
@@ -187,7 +187,7 @@ export default function VendorEligibilitySection({ vendors = [] }) {
               </div>
               <div>
                 <p className="text-slate-500">Nearest Expiry Date</p>
-                <p className="mt-1 font-semibold text-[#1E1B4B]">{selectedVendor.expiryDate}</p>
+                <p className="mt-1 font-semibold text-[#16231E]">{selectedVendor.expiryDate}</p>
               </div>
               <div>
                 <p className="text-slate-500">GST Registration</p>
@@ -206,15 +206,15 @@ export default function VendorEligibilitySection({ vendors = [] }) {
             </div>
 
             <div>
-              <h4 className="mb-2 flex items-center gap-1.5 text-xs font-bold tracking-wide text-[#1E1B4B] uppercase">
-                <Building2 className="h-3.5 w-3.5 text-[#4F46E5]" />
+              <h4 className="mb-2 flex items-center gap-1.5 text-xs font-bold tracking-wide text-[#16231E] uppercase">
+                <Building2 className="h-3.5 w-3.5 text-[#1B5E4A]" />
                 Documents Recorded
               </h4>
               <div className="flex flex-wrap gap-1.5">
                 {selectedVendor.requiredDocuments?.map((doc) => (
                   <span
                     key={doc}
-                    className="rounded-lg border border-[#D8E7FA] bg-[#F8F7FC] px-2.5 py-1 text-xs font-medium text-[#1E1B4B]"
+                    className="rounded-lg border border-[#D8E7FA] bg-[#F5F8F6] px-2.5 py-1 text-xs font-medium text-[#16231E]"
                   >
                     {doc}
                   </span>
@@ -223,8 +223,8 @@ export default function VendorEligibilitySection({ vendors = [] }) {
             </div>
 
             <div>
-              <h4 className="mb-2 flex items-center gap-1.5 text-xs font-bold tracking-wide text-[#1E1B4B] uppercase">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#14B8A6]" />
+              <h4 className="mb-2 flex items-center gap-1.5 text-xs font-bold tracking-wide text-[#16231E] uppercase">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#217A5E]" />
                 Risk Indicators
               </h4>
               {selectedVendor.riskIndicators?.length ? (
@@ -240,14 +240,14 @@ export default function VendorEligibilitySection({ vendors = [] }) {
                   ))}
                 </ul>
               ) : (
-                <p className="rounded-lg border border-[#BDECE4] bg-[#E6F8F5] px-3 py-2 text-xs font-medium text-[#0F766E]">
+                <p className="rounded-lg border border-[#C5E2D4] bg-[#EAF3EF] px-3 py-2 text-xs font-medium text-[#134234]">
                   No compliance risk indicators flagged for this vendor.
                 </p>
               )}
             </div>
 
-            <div className="rounded-xl border border-[#E6E8F2] bg-white p-3 text-xs text-slate-600">
-              <span className="font-semibold text-[#1E1B4B]">Demo Note: </span>
+            <div className="rounded-xl border border-[#E5EAE7] bg-white p-3 text-xs text-slate-600">
+              <span className="font-semibold text-[#16231E]">Demo Note: </span>
               {selectedVendor.scenarioNote}
             </div>
           </div>

@@ -39,7 +39,7 @@ export default function ComplianceReviewModal({ review, isOpen, onClose, onToggl
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-[#E4E6F1] px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-[#F8F7FC]"
+            className="rounded-xl border border-[#DCE3DF] px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-[#F5F8F6]"
           >
             Close
           </button>
@@ -49,7 +49,7 @@ export default function ComplianceReviewModal({ review, isOpen, onClose, onToggl
               onCompleteReview(review.id, selectedOutcome, note);
               onClose();
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0D9488] to-[#14B8A6] px-4 py-2 text-xs font-semibold text-white hover:brightness-105"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#175240] to-[#217A5E] px-4 py-2 text-xs font-semibold text-white hover:brightness-105"
           >
             <CheckCircle2 className="h-3.5 w-3.5" />
             Simulate Complete Review
@@ -58,8 +58,8 @@ export default function ComplianceReviewModal({ review, isOpen, onClose, onToggl
       }
     >
       <div className="space-y-5 text-xs">
-        <div className="flex items-start gap-2.5 rounded-2xl border border-[#DDD6FE] bg-[#F3F0FF]/70 px-4 py-3 text-[#1E1B4B]">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#5B21B6]" />
+        <div className="flex items-start gap-2.5 rounded-2xl border border-[#CEE2D8] bg-[#EAF3EF]/70 px-4 py-3 text-[#16231E]">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#175240]" />
           <span>
             <strong>Simulated Compliance Action:</strong> Updating checklist items or completing this review modifies
             local React demonstration state only and does not represent real backend verification.
@@ -67,10 +67,10 @@ export default function ComplianceReviewModal({ review, isOpen, onClose, onToggl
         </div>
 
         {/* Summary Strip */}
-        <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E6E8F2] bg-[#F9F8FC] p-4 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E5EAE7] bg-[#F7FAF8] p-4 sm:grid-cols-4">
           <div>
             <span className="block text-slate-400">Quotation Amount</span>
-            <span className="mt-0.5 font-display text-sm font-bold text-[#1E1B4B] tabular-nums">
+            <span className="mt-0.5 font-display text-sm font-bold text-[#16231E] tabular-nums">
               {formatINR(review.quotationAmount)}
             </span>
           </div>
@@ -111,12 +111,12 @@ export default function ComplianceReviewModal({ review, isOpen, onClose, onToggl
                   onClick={() => onToggleChecklist(review.id, item.key)}
                   className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left transition ${
                     checked
-                      ? 'border-[#BDECE4] bg-[#E6F8F5]/60 text-[#0F766E]'
-                      : 'border-[#ECEEF6] bg-[#FAFBFD] text-slate-600 hover:bg-[#F8F7FC]'
+                      ? 'border-[#C5E2D4] bg-[#EAF3EF]/60 text-[#134234]'
+                      : 'border-[#E7ECE9] bg-[#F7FAF8] text-slate-600 hover:bg-[#F5F8F6]'
                   }`}
                 >
                   {checked ? (
-                    <CheckSquare className="h-4 w-4 shrink-0 text-[#0D9488]" />
+                    <CheckSquare className="h-4 w-4 shrink-0 text-[#175240]" />
                   ) : (
                     <Square className="h-4 w-4 shrink-0 text-slate-400" />
                   )}
@@ -128,8 +128,8 @@ export default function ComplianceReviewModal({ review, isOpen, onClose, onToggl
         </div>
 
         {/* Findings */}
-        <div className="rounded-2xl border border-[#ECEEF6] bg-[#FAF9FD] p-4 space-y-1.5">
-          <p className="font-bold text-[#1E1B4B]">Verification Findings</p>
+        <div className="rounded-2xl border border-[#E7ECE9] bg-[#F8FAF9] p-4 space-y-1.5">
+          <p className="font-bold text-[#16231E]">Verification Findings</p>
           <ul className="space-y-1 text-slate-600">
             {review.findings.map((f, idx) => (
               <li key={idx}>• {f}</li>

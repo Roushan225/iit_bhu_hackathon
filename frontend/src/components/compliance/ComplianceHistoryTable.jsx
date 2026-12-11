@@ -31,17 +31,17 @@ export default function ComplianceHistoryTable({ history = [] }) {
     {
       key: 'reviewId',
       label: 'Audit ID',
-      render: (row) => <span className="font-mono text-xs font-bold text-[#5B21B6]">{row.reviewId}</span>,
+      render: (row) => <span className="font-mono text-xs font-bold text-[#175240]">{row.reviewId}</span>,
     },
     {
       key: 'requestId',
       label: 'Request ID',
-      render: (row) => <span className="font-mono text-xs font-semibold text-[#1E1B4B]">{row.requestId}</span>,
+      render: (row) => <span className="font-mono text-xs font-semibold text-[#16231E]">{row.requestId}</span>,
     },
     {
       key: 'reviewedBy',
       label: 'Reviewed By',
-      render: (row) => <span className="text-xs font-medium text-[#1E1B4B]">{row.reviewedBy}</span>,
+      render: (row) => <span className="text-xs font-medium text-[#16231E]">{row.reviewedBy}</span>,
     },
     {
       key: 'reviewDate',
@@ -65,7 +65,7 @@ export default function ComplianceHistoryTable({ history = [] }) {
     {
       key: 'actionTaken',
       label: 'Action Taken',
-      render: (row) => <span className="block max-w-xs truncate text-xs font-medium text-[#1E1B4B]">{row.actionTaken}</span>,
+      render: (row) => <span className="block max-w-xs truncate text-xs font-medium text-[#16231E]">{row.actionTaken}</span>,
     },
     {
       key: 'actions',
@@ -78,7 +78,7 @@ export default function ComplianceHistoryTable({ history = [] }) {
             e.stopPropagation();
             setSelectedAudit(row);
           }}
-          className="inline-flex items-center gap-1 rounded-lg border border-[#D8E7FA] bg-white px-2.5 py-1 text-xs font-semibold text-[#5B21B6] transition-colors hover:bg-[#F3F0FF]"
+          className="inline-flex items-center gap-1 rounded-lg border border-[#D8E7FA] bg-white px-2.5 py-1 text-xs font-semibold text-[#175240] transition-colors hover:bg-[#EAF3EF]"
         >
           <Eye className="h-3.5 w-3.5" />
           Audit Log
@@ -136,7 +136,7 @@ export default function ComplianceHistoryTable({ history = [] }) {
             <button
               type="button"
               onClick={() => setSelectedAudit(null)}
-              className="rounded-xl bg-[#1E1B4B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1e3c6d]"
+              className="rounded-xl bg-[#16231E] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1e3c6d]"
             >
               Close
             </button>
@@ -145,10 +145,10 @@ export default function ComplianceHistoryTable({ history = [] }) {
       >
         {selectedAudit && (
           <div className="space-y-3 text-xs">
-            <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#DCE8F8] bg-[#FAF9FD] p-3.5">
+            <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#DCE8F8] bg-[#F8FAF9] p-3.5">
               <div>
                 <p className="text-slate-500">Reviewed By</p>
-                <p className="mt-1 font-semibold text-[#1E1B4B]">{selectedAudit.reviewedBy}</p>
+                <p className="mt-1 font-semibold text-[#16231E]">{selectedAudit.reviewedBy}</p>
               </div>
               <div>
                 <p className="text-slate-500">Compliance Result</p>
@@ -160,22 +160,22 @@ export default function ComplianceHistoryTable({ history = [] }) {
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#E6E8F2] bg-white p-3.5">
-              <p className="font-semibold text-[#1E1B4B]">Issues Identified</p>
+            <div className="rounded-xl border border-[#E5EAE7] bg-white p-3.5">
+              <p className="font-semibold text-[#16231E]">Issues Identified</p>
               <p className="mt-1 text-slate-600">{selectedAudit.issuesIdentified}</p>
             </div>
 
-            <div className="rounded-xl border border-[#E6E8F2] bg-white p-3.5">
-              <p className="font-semibold text-[#1E1B4B]">Action Taken</p>
+            <div className="rounded-xl border border-[#E5EAE7] bg-white p-3.5">
+              <p className="font-semibold text-[#16231E]">Action Taken</p>
               <p className="mt-1 text-slate-600">{selectedAudit.actionTaken}</p>
             </div>
 
-            <div className="rounded-xl border border-[#BDECE4] bg-[#E6F8F5] p-3.5">
-              <p className="flex items-center gap-1.5 font-semibold text-[#0F766E]">
+            <div className="rounded-xl border border-[#C5E2D4] bg-[#EAF3EF] p-3.5">
+              <p className="flex items-center gap-1.5 font-semibold text-[#134234]">
                 <FileCheck2 className="h-3.5 w-3.5" />
                 Audit Evidence Notes
               </p>
-              <p className="mt-1 text-[#0F766E]">{selectedAudit.evidenceNotes}</p>
+              <p className="mt-1 text-[#134234]">{selectedAudit.evidenceNotes}</p>
             </div>
           </div>
         )}
