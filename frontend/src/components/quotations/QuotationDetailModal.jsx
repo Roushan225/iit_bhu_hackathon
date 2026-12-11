@@ -1,3 +1,4 @@
+import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Building2,
@@ -11,19 +12,47 @@ import {
 } from 'lucide-react';
 import Badge from '../common/Badge';
 import Modal from '../common/Modal';
-import { formatCurrency, getStatusVariant } from '../../utils/formatters';
+import { ErrorBanner } from '../common/StateFeedback';
+import { formatCurrency, getQuoteKey, getStatusVariant } from '../../utils/formatters';
+
+const PdfDocumentPreview = lazy(() => import('../common/PdfDocumentPreview'));
 
 export default function QuotationDetailModal({
   quotation,
+  localPdfFile = null,
   isOpen,
   onClose,
   onUpdateStatus,
   onCompareRequest,
 }) {
+  const [docMode, setDocMode] = useState('sheet');
+  const [updatingStatus, setUpdatingStatus] = useState('');
+  const [statusError, setStatusError] = useState('');
+
+  useEffect(() => {
+    setDocMode(localPdfFile ? 'pdf' : 'sheet');
+    setUpdatingStatus('');
+    setStatusError('');
+  }, [quotation?.id, localPdfFile, isOpen]);
+
   if (!quotation) return null;
 
+  const quoteKey = getQuoteKey(quotation);
   const subtotal = Number(quotation.quantity || 0) * Number(quotation.unitPrice || 0);
   const anomalies = quotation.anomalies || [];
+
+  const handleStatusAction = async (nextStatus) => {
+    if (updatingStatus || !quoteKey) return;
+    setUpdatingStatus(nextStatus);
+    setStatusError('');
+    try {
+      await onUpdateStatus(quoteKey, nextStatus);
+    } catch (err) {
+      setStatusError(err?.message || `Could not mark quotation as ${nextStatus}.`);
+    } finally {
+      setUpdatingStatus('');
+    }
+  };
 
   return (
     <Modal
@@ -38,21 +67,23 @@ export default function QuotationDetailModal({
             {quotation.status !== 'Verified' && (
               <button
                 type="button"
-                onClick={() => onUpdateStatus(quotation.id, 'Verified')}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0D9488] to-[#14B8A6] px-3.5 py-2 text-xs font-semibold text-white hover:brightness-105"
+                disabled={Boolean(updatingStatus)}
+                onClick={() => handleStatusAction('Verified')}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#2DD4BF] px-3.5 py-2 text-xs font-bold text-[#06070A] hover:bg-[#5EEAD4] disabled:opacity-55"
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                Mark Verified
+                {updatingStatus === 'Verified' ? 'Updating…' : 'Mark Verified'}
               </button>
             )}
             {quotation.status !== 'Flagged' && (
               <button
                 type="button"
-                onClick={() => onUpdateStatus(quotation.id, 'Flagged')}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                disabled={Boolean(updatingStatus)}
+                onClick={() => handleStatusAction('Flagged')}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs font-semibold text-rose-400 hover:bg-rose-500/20 disabled:opacity-55"
               >
                 <Flag className="h-3.5 w-3.5" />
-                Flag Quotation
+                {updatingStatus === 'Flagged' ? 'Flagging…' : 'Flag Quotation'}
               </button>
             )}
             <button
@@ -61,7 +92,7 @@ export default function QuotationDetailModal({
                 onClose();
                 onCompareRequest(quotation.requestId);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#CFE2FA] bg-[#EBF4FF] px-3.5 py-2 text-xs font-semibold text-[#2563EB] hover:bg-[#DCEBFF]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#2DD4BF]/30 bg-[#2DD4BF]/10 px-3.5 py-2 text-xs font-semibold text-[#2DD4BF] hover:bg-[#2DD4BF]/20"
             >
               <GitCompare className="h-3.5 w-3.5" />
               Compare Bids for {quotation.requestId}
@@ -70,7 +101,7 @@ export default function QuotationDetailModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-[#DCE7F5] bg-white px-4 py-2 text-xs font-semibold text-[#13294B] hover:bg-[#F4F8FE]"
+            className="rounded-xl border border-white/[0.09] bg-[#06070A] px-4 py-2 text-xs font-semibold text-slate-300 hover:text-white"
           >
             Close
           </button>
@@ -78,22 +109,22 @@ export default function QuotationDetailModal({
       }
     >
       <div className="space-y-6">
-        {/* Anomaly Warning Panel (if any) */}
+        {statusError && <ErrorBanner title="Status update failed" message={statusError} />}
         {anomalies.length > 0 && (
-          <div className="rounded-2xl border border-rose-200 bg-rose-50/80 p-4 space-y-2.5">
+          <div className="space-y-2.5 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-bold text-rose-800">
-                <AlertTriangle className="h-4 w-4 text-rose-600" />
+              <div className="flex items-center gap-2 text-xs font-bold text-rose-300">
+                <AlertTriangle className="h-4 w-4 text-rose-400" />
                 Price Discrepancy &amp; Anomaly Warnings ({anomalies.length})
               </div>
-              <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-semibold text-rose-700">
+              <span className="rounded-full border border-rose-500/30 bg-[#06070A] px-2.5 py-0.5 text-[10px] font-semibold text-rose-300">
                 Validation finding
               </span>
             </div>
             <ul className="space-y-1.5">
               {anomalies.map((flag, idx) => (
-                <li key={idx} className="rounded-xl bg-white/85 px-3 py-2 text-xs text-rose-900">
-                  <strong className="font-semibold">{flag.title}:</strong> {flag.explanation}
+                <li key={idx} className="rounded-xl border border-rose-500/20 bg-[#06070A] px-3 py-2 text-xs text-rose-200">
+                  <strong className="font-semibold text-white">{flag.title}:</strong> {flag.explanation}
                 </li>
               ))}
             </ul>
@@ -101,12 +132,11 @@ export default function QuotationDetailModal({
         )}
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {/* Left Column: Structured Metadata */}
+          {/* Left Column */}
           <div className="space-y-4">
-            {/* Vendor & Request Info */}
-            <div className="rounded-2xl border border-[#E2ECF7] bg-[#F7FAFF] p-4 space-y-3 text-xs">
+            <div className="space-y-3 rounded-2xl border border-white/[0.08] bg-[#06070A] p-4 text-xs">
               <div className="flex items-center justify-between">
-                <span className="font-bold uppercase tracking-wider text-slate-400 text-[10px]">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                   Supplier &amp; Request Info
                 </span>
                 <Badge variant={getStatusVariant(quotation.status)} dot>
@@ -114,57 +144,54 @@ export default function QuotationDetailModal({
                 </Badge>
               </div>
               <div className="space-y-1.5">
-                <p className="flex items-center gap-2 font-bold text-[#13294B]">
-                  <Building2 className="h-3.5 w-3.5 text-[#3B82F6]" />
+                <p className="flex items-center gap-2 font-bold text-white">
+                  <Building2 className="h-3.5 w-3.5 text-[#2DD4BF]" />
                   {quotation.vendorName}
                 </p>
-                <p className="flex items-center gap-2 text-slate-600">
-                  <Mail className="h-3.5 w-3.5 text-[#3B82F6]" />
-                  {quotation.vendorEmail || 'N/A'}
+                <p className="flex items-center gap-2 text-slate-400">
+                  <Mail className="h-3.5 w-3.5 text-[#2DD4BF]" />
+                  {quotation.vendorEmail || 'Email not on file'}
                 </p>
-                <p className="flex items-center gap-2 text-slate-600">
-                  <Phone className="h-3.5 w-3.5 text-[#14B8A6]" />
-                  {quotation.vendorPhone || 'N/A'}
+                <p className="flex items-center gap-2 text-slate-400">
+                  <Phone className="h-3.5 w-3.5 text-[#A78BFA]" />
+                  {quotation.vendorPhone || 'Phone not on file'}
                 </p>
               </div>
-              <div className="border-t border-[#E5EFFA] pt-2.5">
-                <p className="text-[11px] text-slate-400">Purchase Request</p>
-                <p className="font-semibold text-[#13294B]">
-                  <span className="font-mono text-[#2563EB]">{quotation.requestId}</span> — {quotation.requestTitle}
+              <div className="border-t border-white/[0.08] pt-2.5">
+                <p className="text-[11px] text-slate-500">Purchase Request</p>
+                <p className="font-semibold text-white">
+                  <span className="font-mono text-[#2DD4BF]">{quotation.requestId}</span> — {quotation.requestTitle}
                 </p>
               </div>
             </div>
 
-            {/* Commercial Breakdown */}
-            <div className="rounded-2xl border border-[#E2ECF7] bg-white p-4 space-y-3 text-xs">
-              <p className="font-bold uppercase tracking-wider text-slate-400 text-[10px]">
+            <div className="space-y-3 rounded-2xl border border-white/[0.08] bg-[#06070A] p-4 text-xs">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                 Commercial &amp; Line-Item Details
               </p>
               <div>
-                <span className="text-slate-400 block">Product / Service Details</span>
-                <p className="mt-0.5 font-medium text-[#13294B]">{quotation.productDetails}</p>
+                <span className="block text-slate-500">Product / Service Details</span>
+                <p className="mt-0.5 font-medium text-white">{quotation.productDetails}</p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 rounded-xl bg-[#F8FBFF] p-3 tabular-nums">
+              <div className="grid grid-cols-2 gap-3 rounded-xl border border-white/[0.07] bg-[#0D0F14] p-3 tabular-nums">
                 <div>
-                  <span className="text-slate-400 block">Quantity</span>
-                  <span className="font-bold text-[#13294B]">{quotation.quantity} units</span>
+                  <span className="block text-slate-500">Quantity</span>
+                  <span className="font-bold text-white">{quotation.quantity} units</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block">Unit Price</span>
-                  <span className="font-bold text-[#13294B]">{formatCurrency(quotation.unitPrice, false, quotation.currency)}</span>
+                  <span className="block text-slate-500">Unit Price</span>
+                  <span className="font-bold text-white">{formatCurrency(quotation.unitPrice, false, quotation.currency)}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block">Tax</span>
-                  <span className={`font-bold ${quotation.tax === null ? 'text-rose-600' : 'text-[#13294B]'}`}>
+                  <span className="block text-slate-500">Tax</span>
+                  <span className={`font-bold ${quotation.tax === null ? 'text-rose-400' : 'text-white'}`}>
                     {quotation.tax === null ? 'Missing' : formatCurrency(quotation.tax, false, quotation.currency)}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block">Delivery Charges</span>
-                  <span
-                    className={`font-bold ${quotation.deliveryCharges === null ? 'text-rose-600' : 'text-[#13294B]'}`}
-                  >
+                  <span className="block text-slate-500">Delivery Charges</span>
+                  <span className={`font-bold ${quotation.deliveryCharges === null ? 'text-rose-400' : 'text-white'}`}>
                     {quotation.deliveryCharges === null ? 'Missing' : formatCurrency(quotation.deliveryCharges, false, quotation.currency)}
                   </span>
                 </div>
@@ -172,26 +199,26 @@ export default function QuotationDetailModal({
 
               <div className="grid grid-cols-2 gap-3 pt-1">
                 <div>
-                  <span className="text-slate-400 block">Delivery Timeline</span>
-                  <span className="font-semibold text-[#13294B]">{quotation.deliveryTimeline}</span>
+                  <span className="block text-slate-500">Delivery Timeline</span>
+                  <span className="font-semibold text-white">{quotation.deliveryTimeline}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block">Payment Terms</span>
-                  <span className={`font-semibold ${!quotation.paymentTerms ? 'text-rose-600' : 'text-[#13294B]'}`}>
+                  <span className="block text-slate-500">Payment Terms</span>
+                  <span className={`font-semibold ${!quotation.paymentTerms ? 'text-rose-400' : 'text-white'}`}>
                     {quotation.paymentTerms || 'Missing'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block">Submission Date</span>
-                  <span className="inline-flex items-center gap-1 font-mono text-[#13294B]">
-                    <Calendar className="h-3 w-3 text-[#3B82F6]" />
+                  <span className="block text-slate-500">Submission Date</span>
+                  <span className="inline-flex items-center gap-1 font-mono text-slate-300">
+                    <Calendar className="h-3 w-3 text-[#2DD4BF]" />
                     {quotation.submissionDate}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block">Quotation Validity</span>
-                  <span className="inline-flex items-center gap-1 font-mono text-[#13294B]">
-                    <Calendar className="h-3 w-3 text-[#14B8A6]" />
+                  <span className="block text-slate-500">Quotation Validity</span>
+                  <span className="inline-flex items-center gap-1 font-mono text-slate-300">
+                    <Calendar className="h-3 w-3 text-[#A78BFA]" />
                     {quotation.validityDate}
                   </span>
                 </div>
@@ -199,79 +226,114 @@ export default function QuotationDetailModal({
             </div>
           </div>
 
-          {/* Right Column: Attractive Document Preview */}
-          <div className="flex flex-col rounded-2xl border border-[#DCE7F5] bg-[#F4F8FE] p-4">
-            <div className="mb-3 flex items-center justify-between text-xs">
-              <span className="inline-flex items-center gap-1.5 font-bold text-[#13294B]">
-                <FileText className="h-4 w-4 text-[#2563EB]" />
+          {/* Right Column: Document Preview */}
+          <div className="flex flex-col rounded-2xl border border-white/[0.08] bg-[#06070A] p-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-bold text-white">
+                <FileText className="h-4 w-4 text-[#2DD4BF]" />
                 {quotation.fileName}
               </span>
-              <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-semibold text-slate-500">
-                {quotation.fileSizeKb ? `${quotation.fileSizeKb} KB` : 'File size unavailable'} · Manually entered quotation details
-              </span>
+              <div className="flex items-center gap-2">
+                {localPdfFile && (
+                  <div className="inline-flex rounded-lg border border-white/[0.08] bg-[#0D0F14] p-0.5 text-[10px]">
+                    <button
+                      type="button"
+                      onClick={() => setDocMode('pdf')}
+                      className={`rounded-md px-2 py-0.5 font-semibold ${
+                        docMode === 'pdf' ? 'bg-[#2DD4BF]/20 text-[#2DD4BF]' : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      PDF Viewer
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDocMode('sheet')}
+                      className={`rounded-md px-2 py-0.5 font-semibold ${
+                        docMode === 'sheet' ? 'bg-[#2DD4BF]/20 text-[#2DD4BF]' : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      Summary Sheet
+                    </button>
+                  </div>
+                )}
+                <span className="rounded-full border border-white/10 bg-[#0D0F14] px-2.5 py-0.5 text-[10px] font-semibold text-slate-400">
+                  {quotation.fileSizeKb ? `${quotation.fileSizeKb} KB` : 'File size N/A'}
+                </span>
+              </div>
             </div>
 
-            {/* Structured fields extracted from the saved quotation */}
-            <div className="flex-1 rounded-xl border border-[#DCE7F5] bg-white p-5 shadow-xs space-y-4 text-xs">
-              <div className="flex items-start justify-between border-b border-slate-100 pb-3">
+            {localPdfFile && docMode === 'pdf' ? (
+              <Suspense fallback={<p className="py-8 text-center text-xs text-slate-400">Loading PDF preview…</p>}>
+                <PdfDocumentPreview file={localPdfFile} width={360} />
+              </Suspense>
+            ) : (
+            <div className="flex-1 space-y-4 rounded-xl border border-white/[0.08] bg-[#0D0F14] p-5 text-xs">
+              <div className="flex items-start justify-between border-b border-white/[0.08] pb-3">
                 <div>
-                  <p className="font-display text-sm font-extrabold text-[#13294B]">{quotation.vendorName}</p>
+                  <p className="font-display text-sm font-extrabold text-white">{quotation.vendorName}</p>
                   <p className="text-[11px] text-slate-400">Saved supplier quotation details</p>
                 </div>
                 <div className="text-right font-mono">
-                  <p className="text-[11px] font-bold text-[#2563EB]">{quotation.referenceNumber}</p>
-                  <p className="text-[10px] text-slate-400">Date: {quotation.submissionDate}</p>
+                  <p className="text-[11px] font-bold text-[#2DD4BF]">{quotation.referenceNumber}</p>
+                  <p className="text-[10px] text-slate-500">Date: {quotation.submissionDate}</p>
                 </div>
               </div>
 
-              <div className="rounded-lg bg-[#F8FBFF] p-3 text-[11px] text-slate-600">
-                <p className="font-semibold text-[#13294B]">Prepared for procurement review</p>
+              <div className="rounded-lg border border-white/[0.07] bg-[#06070A] p-3 text-[11px] text-slate-400">
+                <p className="font-semibold text-white">Prepared for procurement review</p>
                 <p>Requisition Ref: {quotation.requestId}</p>
                 <p>Valid Until: {quotation.validityDate}</p>
               </div>
 
               <table className="w-full text-left text-[11px]">
-                <thead className="border-b border-slate-200 text-slate-400">
+                <thead className="border-b border-white/[0.08] text-slate-500">
                   <tr>
                     <th className="pb-1.5">Description</th>
                     <th className="pb-1.5 text-right">Qty</th>
                     <th className="pb-1.5 text-right">Amount</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-white/[0.04]">
                   <tr>
-                    <td className="py-2 pr-2 font-medium text-[#13294B]">{quotation.productDetails}</td>
-                    <td className="py-2 text-right tabular-nums">{quotation.quantity}</td>
-                    <td className="py-2 text-right font-semibold tabular-nums">{formatCurrency(subtotal, false, quotation.currency)}</td>
+                    <td className="py-2 pr-2 font-medium text-white">{quotation.productDetails}</td>
+                    <td className="py-2 text-right tabular-nums text-slate-300">{quotation.quantity}</td>
+                    <td className="py-2 text-right font-semibold tabular-nums text-white">
+                      {formatCurrency(subtotal, false, quotation.currency)}
+                    </td>
                   </tr>
                 </tbody>
               </table>
 
-              <div className="space-y-1 border-t border-slate-100 pt-3 text-[11px] tabular-nums">
-                <div className="flex justify-between text-slate-500">
+              <div className="space-y-1 border-t border-white/[0.08] pt-3 text-[11px] tabular-nums">
+                <div className="flex justify-between text-slate-400">
                   <span>Subtotal</span>
                   <span>{formatCurrency(subtotal, false, quotation.currency)}</span>
                 </div>
-                <div className="flex justify-between text-slate-500">
+                <div className="flex justify-between text-slate-400">
                   <span>Tax</span>
-                  <span>{quotation.tax === null ? 'Not Specified' : formatCurrency(quotation.tax, false, quotation.currency)}</span>
-                </div>
-                <div className="flex justify-between text-slate-500">
-                  <span>Delivery Charges</span>
                   <span>
-                    {quotation.deliveryCharges === null ? 'Not Specified' : formatCurrency(quotation.deliveryCharges, false, quotation.currency)}
+                    {quotation.tax === null ? 'Not Specified' : formatCurrency(quotation.tax, false, quotation.currency)}
                   </span>
                 </div>
-                <div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-extrabold text-[#13294B]">
+                <div className="flex justify-between text-slate-400">
+                  <span>Delivery Charges</span>
+                  <span>
+                    {quotation.deliveryCharges === null
+                      ? 'Not Specified'
+                      : formatCurrency(quotation.deliveryCharges, false, quotation.currency)}
+                  </span>
+                </div>
+                <div className="flex justify-between border-t border-white/[0.08] pt-2 text-sm font-extrabold text-white">
                   <span>Total Quoted Amount</span>
-                  <span className="text-[#2563EB]">{formatCurrency(quotation.totalAmount, false, quotation.currency)}</span>
+                  <span className="text-[#2DD4BF]">{formatCurrency(quotation.totalAmount, false, quotation.currency)}</span>
                 </div>
               </div>
 
-              <div className="rounded-lg border border-dashed border-[#DCE7F5] bg-[#FAFBFD] px-3 py-2 text-[10px] text-slate-500">
+              <div className="rounded-lg border border-dashed border-white/10 bg-[#06070A] px-3 py-2 text-[10px] text-slate-400">
                 Terms: {quotation.paymentTerms || 'Not Stated'} • Lead Time: {quotation.deliveryTimeline}
               </div>
             </div>
+            )}
           </div>
         </div>
       </div>

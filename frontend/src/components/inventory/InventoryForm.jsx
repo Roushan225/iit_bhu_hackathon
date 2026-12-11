@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Modal from '../common/Modal';
 import { FormField, SelectInput, TextAreaInput, TextInput } from '../common/FormControls';
 import { ErrorBanner } from '../common/StateFeedback';
@@ -40,12 +40,16 @@ export default function InventoryForm({ isOpen, onClose, initialItem = null, exi
   const [form, setForm] = useState(() => buildFormState(initialItem, suppliers));
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const submitInFlightRef = useRef(false);
 
   useEffect(() => {
     if (isOpen) {
       setForm(buildFormState(initialItem, suppliers));
       setErrors({});
       setFormError('');
+      setSubmitting(false);
+      submitInFlightRef.current = false;
     }
   }, [isOpen, initialItem, suppliers]);
 
@@ -64,12 +68,12 @@ export default function InventoryForm({ isOpen, onClose, initialItem = null, exi
     }
     if (!trimmedSku || trimmedSku.length < 3) {
       nextErrors.sku = 'SKU must be at least 3 characters.';
-    } else {
+    } else if (!isEditing) {
       const duplicate = existingItems.find(
-        (it) => it.sku.toUpperCase() === trimmedSku && it.id !== initialItem?.id
+        (it) => it.sku?.toUpperCase() === trimmedSku
       );
       if (duplicate) {
-        nextErrors.sku = `SKU "${trimmedSku}" already exists on ${duplicate.id}.`;
+        nextErrors.sku = `SKU "${trimmedSku}" already exists on ${duplicate.id || duplicate.sku}.`;
       }
     }
     if (!form.description.trim() || form.description.trim().length < 5) {
@@ -108,28 +112,42 @@ export default function InventoryForm({ isOpen, onClose, initialItem = null, exi
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitInFlightRef.current) return;
     if (!validate()) {
       setFormError('Please review the highlighted fields below.');
       return;
     }
 
+    submitInFlightRef.current = true;
+    setSubmitting(true);
+    setFormError('');
     try {
       await onSubmit({
-      productName: form.productName.trim(),
-      sku: form.sku.trim().toUpperCase(),
-      category: form.category,
-      description: form.description.trim(),
-      unitOfMeasurement: form.unitOfMeasurement.trim(),
-      availableQuantity: Number(form.availableQuantity),
-      reservedQuantity: Number(form.reservedQuantity),
-      minimumStockLevel: Number(form.minimumStockLevel),
-      unitPrice: Number(form.unitPrice),
-      storageLocation: form.storageLocation.trim(),
-      supplierName: form.supplierName,
+        productName: form.productName.trim(),
+        sku: isEditing ? initialItem.sku : form.sku.trim().toUpperCase(),
+        category: form.category,
+        description: form.description.trim(),
+        unitOfMeasurement: form.unitOfMeasurement.trim(),
+        availableQuantity: Number(form.availableQuantity),
+        reservedQuantity: Number(form.reservedQuantity),
+        minimumStockLevel: Number(form.minimumStockLevel),
+        unitPrice: Number(form.unitPrice),
+        storageLocation: form.storageLocation.trim(),
+        supplierName: form.supplierName,
       });
       onClose();
     } catch (error) {
       setFormError(error.message || 'Could not save inventory item.');
+      if (Array.isArray(error?.fieldErrors) && error.fieldErrors.length > 0) {
+        const mapped = {};
+        error.fieldErrors.forEach((fe) => {
+          if (fe.field) mapped[fe.field] = fe.message;
+        });
+        setErrors((prev) => ({ ...prev, ...mapped }));
+      }
+    } finally {
+      submitInFlightRef.current = false;
+      setSubmitting(false);
     }
   };
 
@@ -153,11 +171,18 @@ export default function InventoryForm({ isOpen, onClose, initialItem = null, exi
             />
           </FormField>
 
-          <FormField label="SKU" required error={errors.sku}>
+          <FormField
+            label="SKU"
+            required
+            error={errors.sku}
+            hint={isEditing ? 'SKU is locked after creation to preserve record integrity.' : undefined}
+          >
             <TextInput
               placeholder="e.g., HW-LAP-1600"
               value={form.sku}
+              disabled={isEditing || submitting}
               onChange={(e) => updateField('sku', e.target.value)}
+              className={isEditing ? 'cursor-not-allowed opacity-65' : ''}
             />
           </FormField>
         </div>
@@ -188,6 +213,10 @@ export default function InventoryForm({ isOpen, onClose, initialItem = null, exi
 
           <FormField label="Supplier / Vendor">
             <SelectInput value={form.supplierName} onChange={(e) => updateField('supplierName', e.target.value)}>
+              <option value="">Select supplier (optional)</option>
+              {form.supplierName && !suppliers.includes(form.supplierName) && (
+                <option value={form.supplierName}>{form.supplierName}</option>
+              )}
               {suppliers.map((sup) => (
                 <option key={sup} value={sup}>
                   {sup}
@@ -234,7 +263,7 @@ export default function InventoryForm({ isOpen, onClose, initialItem = null, exi
             />
           </FormField>
 
-          <FormField label="Unit Price ($)" required error={errors.unitPrice}>
+          <FormField label="Unit Price (₹)" required error={errors.unitPrice}>
             <TextInput
               type="number"
               min="0.01"
@@ -253,19 +282,21 @@ export default function InventoryForm({ isOpen, onClose, initialItem = null, exi
           />
         </FormField>
 
-        <div className="flex justify-end gap-2.5 border-t border-[#EDF3FA] pt-4">
+        <div className="flex justify-end gap-2.5 border-t border-white/[0.08] pt-4">
           <button
             type="button"
+            disabled={submitting}
             onClick={onClose}
-            className="rounded-xl border border-[#DCE7F5] px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-[#F4F8FE]"
+            className="rounded-xl border border-white/[0.09] bg-[#06070A] px-4 py-2 text-xs font-semibold text-slate-300 hover:text-white disabled:opacity-50"
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="rounded-xl bg-gradient-to-r from-[#3B82F6] to-[#2563EB] px-5 py-2 text-xs font-semibold text-white hover:brightness-105"
+            disabled={submitting}
+            className="rounded-xl bg-[#2DD4BF] px-5 py-2 text-xs font-bold text-[#06070A] hover:bg-[#5EEAD4] disabled:opacity-60"
           >
-            {isEditing ? 'Save Changes' : 'Add Inventory Item'}
+            {submitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Add Inventory Item'}
           </button>
         </div>
       </form>

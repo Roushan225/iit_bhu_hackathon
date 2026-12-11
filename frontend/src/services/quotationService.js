@@ -74,12 +74,50 @@ export function analyzeQuotationAnomalies(quotation, peerQuotations = [], refere
   return warnings;
 }
 
-export function enrichQuotationsWithAnalysis(quotations) {
-  return quotations.map((q) => {
-    const anomalies = analyzeQuotationAnomalies(q, quotations);
-    return {
+export function enrichQuotationsWithAnalysis(quotations, vendors = []) {
+  const vendorById = new Map();
+  const vendorByName = new Map();
+  for (const v of vendors || []) {
+    if (v.vendorId) vendorById.set(String(v.vendorId).toLowerCase(), v);
+    if (v._id) vendorById.set(String(v._id).toLowerCase(), v);
+    if (v.companyName) vendorByName.set(String(v.companyName).toLowerCase(), v);
+  }
+
+  return (quotations || []).map((q) => {
+    const matchedVendor =
+      vendorById.get(String(q.vendorId || '').toLowerCase()) ||
+      vendorByName.get(String(q.vendorName || '').toLowerCase()) ||
+      null;
+
+    const evaluatedReliability =
+      matchedVendor &&
+      Number(matchedVendor.totalOrders || 0) > 0 &&
+      matchedVendor.reliabilityScore !== null &&
+      matchedVendor.reliabilityScore !== undefined
+        ? Number(matchedVendor.reliabilityScore)
+        : null;
+
+    const deliveryTimeline =
+      q.deliveryTimeline ||
+      (q.deliveryDays !== null && q.deliveryDays !== undefined && q.deliveryDays !== ''
+        ? `${q.deliveryDays} business day${Number(q.deliveryDays) === 1 ? '' : 's'}`
+        : 'Lead time not stated');
+
+    const enriched = {
       ...q,
-      subtotal: Number(q.quantity || 0) * Number(q.unitPrice || 0),
+      deliveryTimeline,
+      vendorEmail: q.vendorEmail || matchedVendor?.email || null,
+      vendorPhone: q.vendorPhone || matchedVendor?.phone || null,
+      vendorReliabilityScore:
+        q.vendorReliabilityScore !== null && q.vendorReliabilityScore !== undefined
+          ? q.vendorReliabilityScore
+          : evaluatedReliability,
+    };
+
+    const anomalies = analyzeQuotationAnomalies(enriched, quotations);
+    return {
+      ...enriched,
+      subtotal: Number(enriched.quantity || 0) * Number(enriched.unitPrice || 0),
       anomalies,
     };
   });
@@ -97,11 +135,21 @@ export function compareQuotationsForRequest(quotes) {
   }
 
   const sameCurrency = new Set(quotes.map((q) => q.currency || 'USD')).size === 1;
-  const cheapest = sameCurrency ? [...quotes].sort((a, b) => a.totalAmount - b.totalAmount)[0] : null;
-  const fastest = [...quotes].sort((a, b) => a.deliveryDays - b.deliveryDays)[0];
+  const pricedQuotes = quotes.filter((q) => Number.isFinite(Number(q.totalAmount)) && Number(q.totalAmount) > 0);
+  const cheapest = sameCurrency && pricedQuotes.length > 0
+    ? [...pricedQuotes].sort((a, b) => Number(a.totalAmount) - Number(b.totalAmount))[0]
+    : null;
+
+  const timedQuotes = quotes.filter(
+    (q) => q.deliveryDays !== null && q.deliveryDays !== undefined && Number.isFinite(Number(q.deliveryDays))
+  );
+  const fastest = timedQuotes.length > 0
+    ? [...timedQuotes].sort((a, b) => Number(a.deliveryDays) - Number(b.deliveryDays))[0]
+    : null;
+
   return {
-    lowestPriceId: cheapest?.id,
-    fastestDeliveryId: fastest.id,
+    lowestPriceId: cheapest?.id || null,
+    fastestDeliveryId: fastest?.id || null,
     summary: sameCurrency
       ? 'Compare the selected quotes below. Open the request evaluation for the agent recommendation.'
       : 'These quotes use different currencies. Review each quoted amount in its original currency.',

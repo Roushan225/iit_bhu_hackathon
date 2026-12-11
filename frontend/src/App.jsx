@@ -1,45 +1,66 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
+import { Toaster } from 'sonner';
 import { ProcurementProvider } from './context/ProcurementContext';
 import MainLayout from './layouts/MainLayout';
-import Dashboard from './pages/Dashboard';
-import PurchaseRequests from './pages/PurchaseRequests';
-import NewPurchaseRequest from './pages/NewPurchaseRequest';
-import Vendors from './pages/Vendors';
-import Quotations from './pages/Quotations';
-import Inventory from './pages/Inventory';
-import Finance from './pages/Finance';
-import Compliance from './pages/Compliance';
-import { lazy, Suspense } from 'react';
-import PurchaseOrders from './pages/PurchaseOrders';
-import Approvals from './pages/Approvals';
-import Analytics from './pages/Analytics';
-import ActivityLogs from './pages/ActivityLogs';
+import CreateRequestPage from './pages/CreateRequestPage';
+import { LoadingSkeleton } from './components/common/StateFeedback';
 
-const AIWorkspace = lazy(() => import('./pages/AIWorkspace'));
+const AIEvaluatesPage = lazy(() => import('./pages/AIEvaluatesPage'));
+const ReviewApprovePage = lazy(() => import('./pages/ReviewApprovePage'));
+
+function RouteLoader({ label = 'Loading ProcurePilot view…' }) {
+  return (
+    <div className="rounded-2xl border border-white/[0.08] bg-[#0D0F14]">
+      <div className="border-b border-white/[0.07] px-6 py-4">
+        <p role="status" className="font-mono text-xs text-[#2DD4BF]">
+          {label}
+        </p>
+      </div>
+      <LoadingSkeleton rows={5} />
+    </div>
+  );
+}
+
+function RedirectPreservingSearch({ to }) {
+  const location = useLocation();
+  return <Navigate to={`${to}${location.search || ''}`} replace />;
+}
 
 export default function App() {
   return (
     <ProcurementProvider>
       <BrowserRouter>
-        <Routes>
-          <Route element={<MainLayout />}>
-            <Route path="/" element={<Dashboard />} />
-            <Route path="/requests" element={<PurchaseRequests />} />
-            <Route path="/requests/new" element={<NewPurchaseRequest />} />
-            <Route path="/vendors" element={<Vendors />} />
-            <Route path="/quotations" element={<Quotations />} />
-            <Route path="/inventory" element={<Inventory />} />
-            <Route path="/finance" element={<Finance />} />
-            <Route path="/compliance" element={<Compliance />} />
-            <Route path="/ai-workspace" element={<Suspense fallback={<p role="status">Opening workspace…</p>}><AIWorkspace /></Suspense>} />
-            <Route path="/purchase-orders" element={<PurchaseOrders />} />
-            <Route path="/approvals" element={<Approvals />} />
-            <Route path="/analytics" element={<Analytics />} />
-            <Route path="/activity-logs" element={<ActivityLogs />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Route>
-        </Routes>
+        <Suspense fallback={<RouteLoader />}>
+          <Routes>
+            <Route element={<MainLayout />}>
+              <Route path="/" element={<CreateRequestPage />} />
+              <Route path="/evaluate" element={<AIEvaluatesPage />} />
+              <Route path="/review" element={<ReviewApprovePage />} />
+
+              {/* Clean redirects for legacy deep links */}
+              <Route path="/requests" element={<Navigate to="/" replace />} />
+              <Route path="/requests/new" element={<Navigate to="/" replace />} />
+              <Route path="/ai-workspace" element={<RedirectPreservingSearch to="/evaluate" />} />
+              <Route path="/approvals" element={<RedirectPreservingSearch to="/review" />} />
+              <Route path="/purchase-orders" element={<RedirectPreservingSearch to="/review" />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Route>
+          </Routes>
+        </Suspense>
       </BrowserRouter>
+      <Toaster
+        theme="dark"
+        position="bottom-right"
+        richColors
+        toastOptions={{
+          style: {
+            background: '#0D0F14',
+            border: '1px solid rgba(255,255,255,0.1)',
+            color: '#E2E8F0',
+          },
+        }}
+      />
     </ProcurementProvider>
   );
 }

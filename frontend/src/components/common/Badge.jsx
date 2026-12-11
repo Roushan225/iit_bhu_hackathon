@@ -1,25 +1,29 @@
 const VARIANT_CLASSES = {
-  sky: 'bg-[#EBF4FF] text-[#2563EB] border-[#CFE2FA]',
-  teal: 'bg-[#E6F8F5] text-[#0F766E] border-[#BDECE4]',
-  navy: 'bg-[#EEF2F7] text-[#13294B] border-[#D5E0EE]',
-  amber: 'bg-[#FFF7E8] text-[#B45309] border-[#FDE2B8]',
-  rose: 'bg-[#FFF1F2] text-[#BE123C] border-[#FECDD3]',
-  slate: 'bg-[#F4F7FB] text-[#475569] border-[#E2ECF7]',
+  sky: 'bg-sky-400/10 text-sky-400 border-sky-400/25',
+  teal: 'bg-[#2DD4BF]/10 text-[#2DD4BF] border-[#2DD4BF]/25',
+  navy: 'bg-[#A78BFA]/10 text-[#A78BFA] border-[#A78BFA]/25',
+  violet: 'bg-[#A78BFA]/10 text-[#A78BFA] border-[#A78BFA]/25',
+  emerald: 'bg-emerald-400/10 text-emerald-400 border-emerald-400/25',
+  amber: 'bg-amber-400/10 text-amber-400 border-amber-400/25',
+  rose: 'bg-rose-500/10 text-rose-400 border-rose-500/25',
+  slate: 'bg-white/[0.05] text-slate-300 border-white/[0.1]',
 };
 
 const DOT_CLASSES = {
-  sky: 'bg-[#3B82F6]',
-  teal: 'bg-[#14B8A6]',
-  navy: 'bg-[#13294B]',
-  amber: 'bg-[#F59E0B]',
-  rose: 'bg-[#F43F5E]',
-  slate: 'bg-[#64748B]',
+  sky: 'bg-sky-400',
+  teal: 'bg-[#2DD4BF]',
+  navy: 'bg-[#A78BFA]',
+  violet: 'bg-[#A78BFA]',
+  emerald: 'bg-emerald-400',
+  amber: 'bg-amber-400',
+  rose: 'bg-rose-400',
+  slate: 'bg-slate-400',
 };
 
 export default function Badge({ children, variant = 'slate', dot = false, className = '' }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-colors ${
+      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wide whitespace-nowrap transition-colors ${
         VARIANT_CLASSES[variant] || VARIANT_CLASSES.slate
       } ${className}`}
     >
