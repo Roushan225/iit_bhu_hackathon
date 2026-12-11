@@ -106,6 +106,14 @@ export function sendIntakeChat(messages, draft = {}) {
   });
 }
 
+export function streamIntakeChat(messages, draft = {}, onEvent) {
+  return consumeSseStream(
+    '/agents/procurement/intake-chat-stream',
+    { messages, draft },
+    onEvent
+  );
+}
+
 export function fetchWorkflowHistory(requestId) {
   const query = requestId ? `?request_id=${encodeURIComponent(requestId)}` : '';
   return apiRequest(`/agents/procurement/workflows${query}`);

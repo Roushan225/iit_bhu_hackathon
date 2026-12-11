@@ -230,6 +230,78 @@ def procurement_intake_chat(payload: IntakeChatRequest) -> IntakeChatResponse:
         ) from exc
 
 
+@router.post("/intake-chat-stream")
+async def stream_procurement_intake_chat(payload: IntakeChatRequest) -> StreamingResponse:
+    """Stream DB lookup status, live context, and assistant reply deltas over SSE."""
+    async def event_generator():
+        loop = asyncio.get_running_loop()
+        queue: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
+
+        def on_event(event: dict[str, Any]) -> None:
+            loop.call_soon_threadsafe(queue.put_nowait, event)
+
+        def worker() -> None:
+            try:
+                with get_engine().connect() as connection:
+                    result = run_intake_chat(
+                        connection, payload, get_settings(), on_event=on_event
+                    )
+                loop.call_soon_threadsafe(
+                    queue.put_nowait,
+                    {"type": "result", "response": result.model_dump(mode="json")},
+                )
+            except HTTPException as exc:
+                loop.call_soon_threadsafe(
+                    queue.put_nowait, {"type": "error", "detail": str(exc.detail)}
+                )
+            except (SQLAlchemyError, RuntimeError):
+                logger.exception("Database failure during streamed intake chat")
+                loop.call_soon_threadsafe(
+                    queue.put_nowait,
+                    {"type": "error", "detail": "Could not inspect inventory and vendor catalogue in Postgres"},
+                )
+            except Exception:
+                logger.exception("Streamed procurement intake chat failed")
+                loop.call_soon_threadsafe(
+                    queue.put_nowait, {"type": "error", "detail": "Intake assistant failed"}
+                )
+            finally:
+                loop.call_soon_threadsafe(queue.put_nowait, None)
+
+        task = asyncio.create_task(asyncio.to_thread(worker))
+        try:
+            while True:
+                item = await queue.get()
+                if item is None:
+                    break
+                if item.get("type") == "result":
+                    response_data = item["response"]
+                    reply_text = response_data.get("reply") or ""
+                    words = reply_text.split(" ")
+                    chunk_size = 3
+                    for i in range(0, len(words), chunk_size):
+                        piece = " ".join(words[i : i + chunk_size])
+                        if i + chunk_size < len(words):
+                            piece += " "
+                        yield f"data: {json.dumps({'type': 'delta', 'text': piece})}\n\n"
+                        await asyncio.sleep(0.018)
+                    yield f"data: {json.dumps({'type': 'complete', 'response': response_data}, default=str)}\n\n"
+                else:
+                    yield f"data: {json.dumps(item, default=str)}\n\n"
+        finally:
+            await task
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
 @router.get("/workflows")
 def get_procurement_workflows(request_id: str | None = None) -> list[dict]:
     return list_saved_workflows(request_id)

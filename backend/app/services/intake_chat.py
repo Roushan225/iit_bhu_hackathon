@@ -556,14 +556,25 @@ def _build_db_summary_reply(
 
 
 def run_intake_chat(
-    connection, payload: IntakeChatRequest, settings: Settings
+    connection,
+    payload: IntakeChatRequest,
+    settings: Settings,
+    on_event: Any = None,
 ) -> IntakeChatResponse:
     """Process one turn of DB-aware intake chat and produce confirmation + final prompt."""
+    def emit(event: dict[str, Any]) -> None:
+        if on_event is not None:
+            on_event(event)
+
     latest_user = next(
         (m.content for m in reversed(payload.messages) if m.role == "user"), ""
     )
     with logfire.span("procurement.intake_chat", messages_count=len(payload.messages)) as span:
+        emit({"type": "status", "message": "Checking warehouse stock & Indian supplier catalogue…"})
         db_context, matched_item = lookup_db_context(connection, payload.draft, latest_user)
+        emit({"type": "db_context", "db_context": db_context.model_dump(mode="json")})
+        emit({"type": "status", "message": "Extracting requirements & preparing response…"})
+
         gemini_out = _call_gemini_intake(
             [m.model_dump() for m in payload.messages],
             payload.draft,
@@ -582,6 +593,7 @@ def run_intake_chat(
         # Re-query DB if item changed during this turn so DB context matches the extracted item.
         if updated_draft.itemName.strip().casefold() != payload.draft.itemName.strip().casefold():
             db_context, matched_item = lookup_db_context(connection, updated_draft, latest_user)
+            emit({"type": "db_context", "db_context": db_context.model_dump(mode="json")})
 
         if matched_item and (
             not updated_draft.itemName
@@ -622,7 +634,7 @@ def run_intake_chat(
 
         confirm_reply = (
             (ai_reply + "\n\n" if ai_reply else "")
-            + "All required details are ready. Please review the Final Procurement Prompt on the right and reply 'confirm' (or click Confirm & Launch Agents) to submit."
+            + "All required details are ready. Please review the Final Procurement Prompt in the confirmation pop-up to launch the agents."
         )
         span.set_attribute("stage", "confirming")
         return IntakeChatResponse(

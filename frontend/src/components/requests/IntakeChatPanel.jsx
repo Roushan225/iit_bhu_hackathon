@@ -1,27 +1,38 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import {
+  ArrowRight,
   Bot,
   Boxes,
   CheckCircle2,
-  Database,
   Edit3,
   FileCheck2,
+  LoaderCircle,
   RotateCcw,
-  Send,
   Sparkles,
   Store,
+  User,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { Card, CardHeader } from '../common/Card';
 import Modal from '../common/Modal';
-import { sendIntakeChat } from '../../services/procurementApi';
+import { streamIntakeChat } from '../../services/procurementApi';
 import { formatCurrency } from '../../utils/formatters';
+import './intake-chat.css';
 
+const SAMPLE_DATE = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 const STARTER_PROMPTS = [
-  'Need 10 Business Laptops with 16GB RAM, 512GB SSD for Product Engineering in Bengaluru, budget ₹75,000/unit, delivery 2026-12-30, requested by Aarav Sharma.',
-  'Need 6 Office Monitor 27-inch QHD for Mumbai office.',
-  'Need 8 USB-C 65W Docks with HDMI for Lab team.',
+  { title: 'Business laptops', detail: 'Plan an equipment refresh', message: `Need 10 Business Laptops with 16GB RAM, 512GB SSD for Product Engineering in Bengaluru, budget ₹75,000/unit, delivery ${SAMPLE_DATE}, requested by Aarav Sharma.` },
+  { title: 'Office monitors', detail: 'Set up a new workspace', message: 'Need 6 Office Monitor 27-inch QHD for Mumbai office.' },
+  { title: 'Lab hardware', detail: 'Source accessories for a team', message: 'Need 8 USB-C 65W Docks with HDMI for Lab team.' },
+  { title: 'My own request', detail: 'Start with an empty prompt', message: null },
 ];
+
+const FIELD_LABELS = {
+  itemName: 'Item', quantity: 'Quantity', estimatedUnitPrice: 'Unit budget',
+  department: 'Department', requestedBy: 'Requester', requiredDeliveryDate: 'Delivery date',
+  title: 'Request title', description: 'Description', justification: 'Justification',
+};
+
+const LETTER_DELAY_MS = 9;
 
 const DEPARTMENTS = [
   'AI Research & ML',
@@ -31,12 +42,6 @@ const DEPARTMENTS = [
   'InfoSec',
   'Workplace Operations',
 ];
-
-const WELCOME_MSG = {
-  role: 'assistant',
-  content:
-    'Hi! Tell me what you want to procure. I will check our live warehouse stock and 200+ Indian supplier offers, ask for any missing details, and open a final confirmation pop-up before launching the agents.',
-};
 
 const CORE_FIELDS = [
   'itemName',
@@ -50,7 +55,7 @@ const CORE_FIELDS = [
 function computeMissing(d) {
   const missing = [];
   if (!d.itemName || d.itemName.trim().length < 2) missing.push('itemName');
-  if (!d.quantity || Number(d.quantity) < 1) missing.push('quantity');
+  if (!d.quantity || !Number.isInteger(Number(d.quantity)) || Number(d.quantity) < 1) missing.push('quantity');
   if (!d.estimatedUnitPrice || Number(d.estimatedUnitPrice) <= 0) missing.push('estimatedUnitPrice');
   if (!d.department || !d.department.trim()) missing.push('department');
   if (!d.requestedBy || d.requestedBy.trim().length < 2) missing.push('requestedBy');
@@ -62,23 +67,26 @@ function buildLocalPrompt(d, dbContext) {
   const qty = Number(d.quantity);
   const up = Number(d.estimatedUnitPrice);
   const total = qty * up;
-  const specs = Array.isArray(d.specifications) && d.specifications.length > 0
-    ? d.specifications.join(', ')
-    : 'Standard enterprise spec';
+  const specs =
+    Array.isArray(d.specifications) && d.specifications.length > 0
+      ? d.specifications.join(', ')
+      : 'Standard enterprise spec';
   const city = d.deliveryLocation || 'Pan-India';
   const inv = dbContext?.inventory_match;
   const stockNote = inv
     ? `Warehouse stockroom (${inv.sku}): ${inv.freeQuantity} free units available.`
     : 'Warehouse stockroom: no existing stock record found.';
-  const catNote = dbContext?.matching_offers_count > 0
-    ? `Catalogue match: ${dbContext.active_vendors_count} active Indian suppliers (${dbContext.matching_offers_count} verified offers).`
-    : 'Catalogue match checked.';
-  return `Procure ${qty} units of ${d.itemName} (${d.category || 'IT Infrastructure'}) requiring [${specs}] for ${d.department} (Requested by ${d.requestedBy}) deliverable to ${city} by ${d.requiredDeliveryDate}. Budget ceiling: ${formatCurrency(up, false, d.currency || 'INR')}/unit (Total ${formatCurrency(total, false, d.currency || 'INR')}). [DB Context — ${stockNote} ${catNote}]`;
+  const catNote =
+    dbContext?.matching_offers_count > 0
+      ? `Catalogue match: ${dbContext.active_vendors_count} active Indian suppliers (${dbContext.matching_offers_count} verified offers).`
+      : 'Catalogue match checked.';
+  const evidence = dbContext ? ` [Database context — ${stockNote} ${catNote}]` : '';
+  return `Procure ${qty} units of ${d.itemName} (${d.category || 'IT Infrastructure'}) requiring [${specs}] for ${d.department} (Requested by ${d.requestedBy}) deliverable to ${city} by ${d.requiredDeliveryDate}. Budget ceiling: ${formatCurrency(up, false, d.currency || 'INR')}/unit (Total ${formatCurrency(total, false, d.currency || 'INR')}).${evidence}`;
 }
 
-export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm }) {
+export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm, modeSwitcher }) {
   const inputId = useId();
-  const [messages, setMessages] = useState([WELCOME_MSG]);
+  const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState({ currency: 'INR', category: 'IT Infrastructure', specifications: [] });
   const [dbContext, setDbContext] = useState(null);
   const [missingFields, setMissingFields] = useState(CORE_FIELDS);
@@ -86,15 +94,68 @@ export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm }) 
   const [finalPrompt, setFinalPrompt] = useState('');
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [input, setInput] = useState('');
+  const [streamingStatus, setStreamingStatus] = useState('');
+  const [streamingText, setStreamingText] = useState('');
   const [sending, setSending] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const endRef = useRef(null);
+  const conversationRef = useRef(null);
+  const followConversationRef = useRef(true);
+  const composerRef = useRef(null);
+  const pendingLettersRef = useRef('');
+  const typingTimerRef = useRef(null);
+  const typingDoneRef = useRef(null);
+
+  function stopTyping() {
+    if (typingTimerRef.current !== null) window.clearInterval(typingTimerRef.current);
+    typingTimerRef.current = null;
+    pendingLettersRef.current = '';
+    typingDoneRef.current?.();
+    typingDoneRef.current = null;
+  }
+
+  function queueLetters(text) {
+    if (!text) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setStreamingText((previous) => previous + text);
+      return;
+    }
+    pendingLettersRef.current += text;
+    if (typingTimerRef.current !== null) return;
+    typingTimerRef.current = window.setInterval(() => {
+      const codePoint = pendingLettersRef.current.codePointAt(0);
+      if (codePoint !== undefined) {
+        const letter = String.fromCodePoint(codePoint);
+        pendingLettersRef.current = pendingLettersRef.current.slice(letter.length);
+        setStreamingText((previous) => previous + letter);
+      } else {
+        window.clearInterval(typingTimerRef.current);
+        typingTimerRef.current = null;
+        typingDoneRef.current?.();
+        typingDoneRef.current = null;
+      }
+    }, LETTER_DELAY_MS);
+  }
+
+  function finishTyping() {
+    if (typingTimerRef.current === null) return Promise.resolve();
+    return new Promise((resolve) => { typingDoneRef.current = resolve; });
+  }
+
+  useEffect(() => () => stopTyping(), []);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages, sending]);
+    const conversation = conversationRef.current;
+    if (!conversation || !followConversationRef.current) return;
+    conversation.scrollTo({
+      top: conversation.scrollHeight,
+      behavior: streamingText || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'auto' : 'smooth',
+    });
+  }, [messages, streamingText, streamingStatus]);
 
   function updateDraftField(field, value) {
+    const itemChanged = field === 'itemName' && value !== draft.itemName;
+    if (itemChanged) setDbContext(null);
     setDraft((prev) => {
       const next = { ...prev, [field]: value };
       if (next.itemName && next.quantity) {
@@ -112,7 +173,7 @@ export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm }) 
       setMissingFields(nextMissing);
       if (nextMissing.length === 0) {
         setStage('confirming');
-        setFinalPrompt(buildLocalPrompt(next, dbContext));
+        setFinalPrompt(buildLocalPrompt(next, itemChanged ? null : dbContext));
       } else {
         setStage('gathering');
         setFinalPrompt('');
@@ -133,7 +194,10 @@ export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm }) 
           confirmedDraft.title && confirmedDraft.title.trim().length >= 3
             ? confirmedDraft.title
             : `${qty}x ${confirmedDraft.itemName}${city}`,
-        description: promptText || confirmedDraft.description || `Procure ${qty} units of ${confirmedDraft.itemName}.`,
+        description:
+          promptText ||
+          confirmedDraft.description ||
+          `Procure ${qty} units of ${confirmedDraft.itemName}.`,
         justification:
           confirmedDraft.justification && confirmedDraft.justification.trim().length >= 5
             ? confirmedDraft.justification
@@ -152,14 +216,31 @@ export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm }) 
 
     const nextMessages = [...messages, { role: 'user', content: trimmed }];
     setMessages(nextMessages);
-    if (textToSend == null) setInput('');
+    setInput('');
+    if (composerRef.current) composerRef.current.style.height = 'auto';
     setSending(true);
+    followConversationRef.current = true;
+    setStreamingStatus('Connecting to Procurement Intake Agent…');
+    stopTyping();
+    setStreamingText('');
 
     try {
-      const apiMessages = nextMessages
-        .filter((m) => m !== WELCOME_MSG)
+      const apiMessages = nextMessages.filter((message) => !message.error)
         .map(({ role, content }) => ({ role, content }));
-      const res = await sendIntakeChat(apiMessages, draft);
+      const res = await streamIntakeChat(apiMessages, draft, (event) => {
+        if (event.type === 'status') {
+          setStreamingStatus(event.message || '');
+        } else if (event.type === 'db_context') {
+          setDbContext(event.db_context || null);
+        } else if (event.type === 'delta') {
+          setStreamingStatus('');
+          queueLetters(event.text || '');
+        }
+      });
+
+      await finishTyping();
+      setStreamingStatus('');
+      setStreamingText('');
       setMessages((prev) => [...prev, { role: 'assistant', content: res.reply }]);
       setDraft(res.draft || {});
       setDbContext(res.db_context || null);
@@ -167,18 +248,19 @@ export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm }) 
       setStage(res.stage || 'gathering');
       setFinalPrompt(res.final_prompt || '');
 
-      if (res.stage === 'confirming' && res.ready_to_submit) {
-        setShowConfirmModal(true);
-      } else if (res.stage === 'confirmed' && res.ready_to_submit) {
+      if (res.stage === 'confirmed' && res.ready_to_submit) {
         setShowConfirmModal(false);
         toast.success('Details confirmed! Submitting & starting agents…');
         await submitConfirmed(res.draft, res.final_prompt);
       }
     } catch (err) {
+      stopTyping();
+      setStreamingStatus('');
+      setStreamingText('');
       toast.error(err.message || 'Intake assistant failed.');
       setMessages((prev) => [
         ...prev,
-        { role: 'assistant', content: `Error: ${err.message || 'Could not reach intake assistant.'}` },
+        { role: 'assistant', error: true, content: err.message || 'Could not reach intake assistant.' },
       ]);
     } finally {
       setSending(false);
@@ -186,201 +268,211 @@ export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm }) 
   }
 
   function resetChat() {
-    setMessages([WELCOME_MSG]);
+    stopTyping();
+    setMessages([]);
     setDraft({ currency: 'INR', category: 'IT Infrastructure', specifications: [] });
     setDbContext(null);
     setMissingFields(CORE_FIELDS);
     setStage('gathering');
     setFinalPrompt('');
     setShowConfirmModal(false);
+    setStreamingStatus('');
+    setStreamingText('');
     setInput('');
+    if (composerRef.current) composerRef.current.style.height = 'auto';
+    followConversationRef.current = true;
   }
 
-  const collectedCount = Math.max(0, CORE_FIELDS.length - missingFields.filter((f) => CORE_FIELDS.includes(f)).length);
+  const collectedCount = Math.max(
+    0,
+    CORE_FIELDS.length - missingFields.filter((f) => CORE_FIELDS.includes(f)).length
+  );
   const estTotal =
     draft.quantity && draft.estimatedUnitPrice
       ? Number(draft.quantity) * Number(draft.estimatedUnitPrice)
       : 0;
+  const progress = Math.round((collectedCount / CORE_FIELDS.length) * 100);
+  const stageLabel = submitting ? 'Launching workflow' : sending ? 'Agent working'
+    : stage === 'confirming' ? 'Ready for review' : 'Collecting details';
 
   return (
     <>
-      <Card className="mx-auto flex max-w-4xl flex-col overflow-hidden">
-        <CardHeader
-          title="AI Intake Assistant (DB-Aware)"
-          subtitle="Checks warehouse inventory & Indian supplier catalogue live, then opens a confirmation pop-up at the end."
-          action={
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-[#CFE2FA] bg-[#F2F7FD] px-3 py-1 text-[11px] font-bold text-[#2563EB] tabular-nums">
-                {collectedCount} / {CORE_FIELDS.length} details ready
-              </span>
-              {stage === 'confirming' && finalPrompt && (
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmModal(true)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0D9488] to-[#14B8A6] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:brightness-105"
-                >
-                  <FileCheck2 className="h-3.5 w-3.5" />
-                  Review &amp; Confirm
-                </button>
-              )}
+      <div className="sr-only" role="status" aria-live="polite">
+        {!sending && messages.at(-1)?.role === 'assistant' ? messages.at(-1).content : ''}
+      </div>
+      <section
+        className="intake-shell"
+        aria-label="Procurement intake assistant"
+      >
+        <header className="intake-header">
+          <div className="intake-brand">
+            <div className="intake-brand-mark"><Bot className="h-5 w-5" aria-hidden="true" /></div>
+            <div><span>PROCUREPILOT</span><h2>AI assistant</h2></div>
+          </div>
+
+          <div className="intake-header-actions">
+            <span className={`intake-state-pill ${sending ? 'is-working' : ''}`} role="status">
+              <span className="intake-state-dot" />{stageLabel}
+            </span>
+            {stage === 'confirming' && finalPrompt && (
+              <button
+                type="button"
+                onClick={() => setShowConfirmModal(true)}
+                className="intake-review-button"
+              >
+                <FileCheck2 className="h-4 w-4" />
+                Review request
+              </button>
+            )}
+            <details className="intake-brief">
+              <summary>Brief <span>{collectedCount}/{CORE_FIELDS.length}</span></summary>
+              <div className="intake-brief-panel">
+                <strong>Request details</strong>
+                <div className="intake-progress-track" role="progressbar" aria-valuenow={collectedCount} aria-valuemin={0} aria-valuemax={CORE_FIELDS.length} aria-label="Required request details captured">
+                  <span style={{ width: `${progress}%` }} />
+                </div>
+                <dl className="intake-detail-list">
+                  {CORE_FIELDS.map((field) => {
+                    const value = field === 'estimatedUnitPrice' && draft[field]
+                      ? formatCurrency(Number(draft[field]), false, draft.currency || 'INR') : draft[field];
+                    return <div key={field}><dt>{FIELD_LABELS[field]}</dt><dd className={value ? '' : 'is-missing'}>{value || 'Not provided'}</dd></div>;
+                  })}
+                </dl>
+                {estTotal > 0 && <div className="intake-budget"><span>Estimated total</span><strong>{formatCurrency(estTotal, false, draft.currency || 'INR')}</strong></div>}
+                {dbContext && <div className="intake-brief-sources">
+                  <p><Boxes className="h-4 w-4" />{dbContext.inventory_match ? `${dbContext.inventory_match.freeQuantity} units in stock` : 'No matching stock record'}</p>
+                  <p><Store className="h-4 w-4" />{dbContext.matching_offers_count} verified offers</p>
+                </div>}
+              </div>
+            </details>
+            {modeSwitcher}
+            {messages.length > 0 && (
               <button
                 type="button"
                 onClick={resetChat}
                 disabled={sending || submitting}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE7F5] bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-[#F4F8FE] disabled:opacity-50"
+                className="intake-reset-button"
+                aria-label="Start a new conversation"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Reset
+                <RotateCcw className="h-4 w-4" />
               </button>
-            </div>
-          }
-        />
-
-        {/* Quick starter prompts */}
-        {messages.length <= 1 && (
-          <div className="border-b border-[#EDF3FA] bg-[#F8FBFF] px-5 py-3">
-            <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Try a quick example
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {STARTER_PROMPTS.map((sample) => (
-                <button
-                  key={sample}
-                  type="button"
-                  onClick={() => sendMessage(sample)}
-                  className="rounded-xl border border-[#CFE2FA] bg-white px-3 py-1.5 text-left text-xs font-medium text-[#13294B] transition hover:border-[#3B82F6] hover:bg-[#EBF4FF]"
-                >
-                  {sample}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Chat Log */}
-        <div
-          className="flex-1 space-y-3 overflow-y-auto p-5 max-h-[460px] min-h-[340px]"
-          role="log"
-          aria-live="polite"
-          aria-label="Intake assistant conversation"
-        >
-          {messages.map((msg, idx) => (
-            <div
-              key={idx}
-              className={`flex gap-3 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-            >
-              {msg.role === 'assistant' && (
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#3B82F6] to-[#14B8A6] text-white">
-                  <Bot className="h-4 w-4" aria-hidden="true" />
-                </span>
-              )}
-              <div
-                className={`max-w-[82%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-line ${
-                  msg.role === 'user'
-                    ? 'bg-[#13294B] text-white'
-                    : 'border border-[#DCE7F5] bg-[#F8FBFF] text-[#13294B]'
-                }`}
-              >
-                {msg.content}
-              </div>
-            </div>
-          ))}
-          {sending && (
-            <div className="flex items-center gap-2 text-xs text-slate-500" role="status">
-              <Sparkles className="h-4 w-4 animate-pulse text-[#2563EB]" />
-              Checking warehouse stock &amp; Indian supplier catalogue…
-            </div>
-          )}
-          <div ref={endRef} />
-        </div>
-
-        {/* Live DB Context Chips */}
-        {dbContext && (
-          <div className="border-t border-[#EDF3FA] bg-[#F4F9FF] px-5 py-3 text-xs space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 font-bold text-[#13294B]">
-                <Database className="h-3.5 w-3.5 text-[#2563EB]" />
-                Live DB Match:
-              </span>
-              {dbContext.inventory_match ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#BDECE4] bg-white px-2.5 py-0.5 font-semibold text-[#0F766E]">
-                  <Boxes className="h-3 w-3" />
-                  Stock: {dbContext.inventory_match.freeQuantity} free ({dbContext.inventory_match.sku})
-                </span>
-              ) : (
-                <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 font-semibold text-amber-800">
-                  No stockroom record (external sourcing)
-                </span>
-              )}
-              {dbContext.matching_offers_count > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#CFE2FA] bg-white px-2.5 py-0.5 font-semibold text-[#2563EB]">
-                  <Store className="h-3 w-3" />
-                  {dbContext.active_vendors_count} active Indian suppliers
-                  {dbContext.min_unit_price != null &&
-                    ` (${formatCurrency(dbContext.min_unit_price, false, draft.currency || 'INR')}–${formatCurrency(dbContext.max_unit_price, false, draft.currency || 'INR')})`}
-                </span>
-              )}
-            </div>
-
-            {dbContext.available_specs?.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-semibold text-slate-500">Catalogue specs:</span>
-                {dbContext.available_specs.slice(0, 4).map((spec) => (
-                  <button
-                    key={spec}
-                    type="button"
-                    onClick={() => setInput((prev) => (prev ? `${prev}, ${spec}` : `Use specs: ${spec}`))}
-                    className="rounded-lg border border-[#DCE7F5] bg-white px-2 py-0.5 text-[11px] text-slate-700 hover:border-[#3B82F6] hover:text-[#2563EB]"
-                  >
-                    + {spec}
-                  </button>
-                ))}
-              </div>
             )}
           </div>
-        )}
+        </header>
 
-        {/* Chat Input */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            sendMessage();
+        <div className="intake-conversation">
+        <div
+          ref={conversationRef}
+          className="intake-scroll"
+          role="log"
+          aria-live="off"
+          aria-label="Intake assistant conversation"
+          onScroll={(event) => {
+            const pane = event.currentTarget;
+            followConversationRef.current = pane.scrollHeight - pane.scrollTop - pane.clientHeight < 100;
           }}
-          className="flex items-center gap-2 border-t border-[#EDF3FA] bg-white p-4"
         >
-          <label htmlFor={inputId} className="sr-only">
-            Describe your purchase request or reply to the assistant
-          </label>
-          <input
-            id={inputId}
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && e.nativeEvent.isComposing) {
-                e.preventDefault();
-              }
-            }}
-            placeholder={
-              stage === 'confirming'
-                ? "Type 'confirm' to submit, or click Review & Confirm above…"
-                : 'Describe item, qty, specs, budget, city, date…'
-            }
-            disabled={sending || submitting}
-            className="min-h-[44px] flex-1 rounded-xl border border-[#DCE7F5] bg-[#F8FBFF] px-4 text-sm text-[#13294B] placeholder:text-slate-400 focus:border-[#3B82F6] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[#3B82F6]/15"
-          />
-          <button
-            type="submit"
-            disabled={sending || submitting || !input.trim()}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-gradient-to-r from-[#3B82F6] to-[#2563EB] px-4 text-xs font-semibold text-white shadow-sm transition hover:brightness-105 disabled:opacity-50"
-          >
-            <Send className="h-3.5 w-3.5" />
-            Send
-          </button>
-        </form>
-      </Card>
+          <div className="intake-thread">
+            {messages.length === 0 && !sending ? (
+              <div className="intake-welcome">
+                <div className="intake-orbit" aria-hidden="true">{Array.from({ length: 6 }, (_, i) => <span key={i} />)}</div>
+                <h3>How can we help you procure today?</h3>
+                <p>Tell us what your team needs. The assistant will organize the details, check saved stock and supplier offers, and prepare a request for you to review.</p>
+                <div className="intake-starters" aria-label="Example requests">
+                  {STARTER_PROMPTS.map((sample) => (
+                    <button key={sample.title} type="button" onClick={() => sample.message ? sendMessage(sample.message) : composerRef.current?.focus()} className="intake-starter">
+                      <span className="intake-starter-title">{sample.title}<ArrowRight className="h-4 w-4" aria-hidden="true" /></span>
+                      <span className="intake-starter-detail">{sample.detail}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <>
+                {messages.map((msg, idx) => (
+                  <div
+                    key={idx}
+                    className={`intake-message ${msg.role === 'user' ? 'is-user' : 'is-agent'}`}
+                  >
+                    {msg.role === 'assistant' && (
+                      <span className="intake-avatar is-agent">
+                        <Bot className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                    )}
+                    <div className="intake-message-body">
+                      <span className="intake-message-author">{msg.role === 'user' ? 'You' : 'ProcurePilot agent'}</span>
+                      <div className={`intake-bubble ${msg.error ? 'is-error' : ''}`}>{msg.content}</div>
+                    </div>
+                    {msg.role === 'user' && (
+                      <span className="intake-avatar is-user">
+                        <User className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                    )}
+                  </div>
+                ))}
 
-      {/* Final Confirmation Pop-Up Modal (shown only when details are ready to confirm) */}
+                {sending && (
+                  <div className="intake-message is-agent">
+                    <span className="intake-avatar is-agent">
+                      <Bot className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <div className="intake-message-body">
+                      <span className="intake-message-author">ProcurePilot agent</span>
+                      <div className="intake-bubble is-streaming">
+                        {streamingText ? <span>{streamingText}<span className="intake-caret" aria-hidden="true" /></span>
+                          : <span className="intake-thinking"><LoaderCircle className="h-4 w-4" aria-hidden="true" />{streamingStatus || 'Preparing a reply…'}</span>}
+                      </div>
+                    </div>
+                  </div>
+                )}
+                {!sending && stage === 'confirming' && finalPrompt && <div className="intake-ready-card">
+                  <span className="intake-ready-icon"><FileCheck2 className="h-5 w-5" /></span>
+                  <div><strong>Request brief is ready</strong><p>Review the captured details before the procurement agents start.</p></div>
+                  <button type="button" onClick={() => setShowConfirmModal(true)}>Review <ArrowRight className="h-4 w-4" /></button>
+                </div>}
+              </>
+            )}
+          </div>
+        </div>
+
+          <div className="intake-composer-wrap">
+            <form onSubmit={(event) => { event.preventDefault(); sendMessage(); }} className="intake-composer">
+              <span className="intake-composer-icon"><Sparkles className="h-5 w-5" aria-hidden="true" /></span>
+              <label htmlFor={inputId} className="sr-only">Describe your purchase request or reply to the assistant</label>
+              <textarea
+                ref={composerRef}
+                id={inputId}
+                rows={1}
+                maxLength={4000}
+                value={input}
+                onChange={(event) => {
+                  setInput(event.target.value);
+                  event.target.style.height = 'auto';
+                  event.target.style.height = `${Math.min(event.target.scrollHeight, 110)}px`;
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && !event.shiftKey) {
+                    event.preventDefault();
+                    if (!event.nativeEvent.isComposing) sendMessage();
+                  }
+                }}
+                placeholder={stage === 'confirming' ? 'Ask for a change or review the request…' : 'Type your request here…'}
+                disabled={sending || submitting}
+              />
+              <button type="submit" disabled={sending || submitting || !input.trim()} aria-label="Send message">
+                {sending ? <LoaderCircle className="intake-loading-icon h-5 w-5" aria-hidden="true" />
+                  : <ArrowRight className="h-5 w-5" aria-hidden="true" />}
+              </button>
+            </form>
+            <div className="intake-composer-foot">
+              <span>Enter to send · Shift+Enter for a new line</span>
+              <span>{dbContext ? 'Stock and supplier catalogue checked' : `${input.length} / 4000`}</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Final Confirmation Pop-Up Modal (appears when all details are ready) */}
       <Modal
         isOpen={showConfirmModal}
         onClose={() => !submitting && setShowConfirmModal(false)}

@@ -155,56 +155,47 @@ export default function NewPurchaseRequest() {
     toast.info('Draft loaded into Direct Form.');
   };
 
+  const modeSwitcher = (
+    <div
+      className="intake-mode-switch"
+      role="tablist"
+      aria-label="Request entry mode"
+    >
+      <button
+        type="button"
+        role="tab"
+        aria-selected={mode === 'form'}
+        onClick={() => setMode('form')}
+        className={`intake-mode-option ${mode === 'form' ? 'is-active' : ''}`}
+      >
+        <ClipboardList className="h-3.5 w-3.5" />
+        Direct Form
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={mode === 'chat'}
+        onClick={() => setMode('chat')}
+        className={`intake-mode-option ${mode === 'chat' ? 'is-active' : ''}`}
+      >
+        <Bot className="h-3.5 w-3.5" />
+        Chat with Agent
+      </button>
+    </div>
+  );
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="font-display text-2xl font-bold tracking-tight text-[#13294B]">New Purchase Request</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Fill the direct form or chat with the DB-aware Intake Agent to confirm your final procurement prompt.
-          </p>
-        </div>
-
-        <div className="inline-flex rounded-2xl border border-[#DCE7F5] bg-[#F5F9FF] p-1 self-start" role="tablist" aria-label="Request entry mode">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'form'}
-            onClick={() => setMode('form')}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-all duration-200 ${
-              mode === 'form'
-                ? 'bg-white text-[#13294B] shadow-2xs'
-                : 'text-slate-500 hover:text-[#13294B]'
-            }`}
-          >
-            <ClipboardList className="h-3.5 w-3.5 text-[#2563EB]" />
-            Direct Form
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'chat'}
-            onClick={() => setMode('chat')}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-all duration-200 ${
-              mode === 'chat'
-                ? 'bg-white text-[#13294B] shadow-2xs'
-                : 'text-slate-500 hover:text-[#13294B]'
-            }`}
-          >
-            <Bot className="h-3.5 w-3.5 text-[#0D9488]" />
-            Chat with Agent
-          </button>
-        </div>
-      </div>
-
+    <div className="space-y-5">
       {mode === 'chat' ? (
         <IntakeChatPanel
           onConfirmAndLaunch={handleChatConfirmAndLaunch}
           onLoadIntoForm={handleLoadDraftIntoForm}
+          modeSwitcher={modeSwitcher}
         />
       ) : (
         <>
-      {apiError && <ErrorBanner title="Submission failed" message={apiError} />}
+          <div className="flex justify-end">{modeSwitcher}</div>
+          {apiError && <ErrorBanner title="Submission failed" message={apiError} />}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Form Card */}
