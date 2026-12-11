@@ -69,7 +69,7 @@ export default function RequestDetailModal({ requestId, isOpen, onClose }) {
       isOpen={isOpen}
       onClose={onClose}
       title={request ? `${request.requestId} — ${request.title}` : 'Purchase Request Details'}
-      subtitle={request ? `${request.department} • Submitted by ${request.requestedBy}` : 'Fetching live record'}
+      subtitle={request ? `Submitted by ${request.requestedBy}` : 'Fetching live record'}
       maxWidth="max-w-2xl"
     >
       {loading ? (

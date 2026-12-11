@@ -71,8 +71,10 @@ class SavedApprovalTests(unittest.TestCase):
         def inputs(*_): return agent_input, [], []
         with patch('app.services.procurement_app.load_inputs', side_effect=inputs), \
              patch('app.services.procurement_app.get_settings', return_value=settings):
-            first = evaluate_saved(connection, 'PR-TEST', WorkflowApprovalInput())
+            events = []
+            first = evaluate_saved(connection, 'PR-TEST', WorkflowApprovalInput(), on_event=events.append)
             self.assertEqual(first.workflow_status, 'awaiting_human_approval')
+            self.assertTrue(any(event.get('node') == 'sourcing' for event in events))
             self.assertEqual(first.recommended_vendor, 'Apex')
             again = evaluate_saved(connection, 'PR-TEST', WorkflowApprovalInput())
             self.assertEqual(again.workflow_run_id, first.workflow_run_id)

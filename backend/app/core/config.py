@@ -11,6 +11,9 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr | None = Field(default=None, repr=False)
     rag_api_token: SecretStr | None = Field(default=None, repr=False)
     logfire_token: SecretStr | None = Field(default=None, repr=False)
+    livekit_url: str | None = None
+    livekit_api_key: SecretStr | None = Field(default=None, repr=False)
+    livekit_api_secret: SecretStr | None = Field(default=None, repr=False)
     litellm_proxy_url: str = Field(default="http://127.0.0.1:4000")
     litellm_master_key: SecretStr | None = Field(default=None, repr=False)
     litellm_request_extraction_model: str = Field(

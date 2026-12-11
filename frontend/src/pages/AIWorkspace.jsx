@@ -1,10 +1,16 @@
-import { useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Boxes, CircleDollarSign, ClipboardCheck, Store } from 'lucide-react';
+import { toast } from 'sonner';
 import { useProcurement } from '../context/ProcurementContext';
 import RagChatPanel from '../components/ai-workspace/RagChatPanel';
+import AgentPipeline from '../components/ai-workspace/AgentPipeline';
 import OfferForm from '../components/vendors/OfferForm';
-import { evaluateSavedRequest, fetchWorkflowHistory, resumeWorkflow } from '../services/procurementApi';
+import {
+  fetchWorkflowHistory,
+  streamEvaluateSavedRequest,
+  streamResumeWorkflow,
+} from '../services/procurementApi';
 import './workspace.css';
 
 const workflowLabels = {
@@ -30,6 +36,10 @@ const REQUIRED_OFFER_FIELDS = [
   'validUntil',
   'source',
 ];
+
+function nowTimeLabel() {
+  return new Date().toTimeString().slice(0, 8);
+}
 
 function Check({ icon: Icon, title, children }) {
   return (
@@ -74,7 +84,7 @@ function StepTracker({ status }) {
   );
 }
 
-function InlineIntervention({ requestId, result, vendors, busy, onResumed, onError }) {
+function InlineIntervention({ requestId, result, vendors, busy, onResumeStream, onError }) {
   const stockFieldId = useId();
   const vendorSelectId = useId();
   const [stockQty, setStockQty] = useState('0');
@@ -82,6 +92,12 @@ function InlineIntervention({ requestId, result, vendors, busy, onResumed, onErr
   const [activeCandidateKey, setActiveCandidateKey] = useState('');
   const [showQuickOffer, setShowQuickOffer] = useState(false);
   const [quickVendorId, setQuickVendorId] = useState(vendors[0]?.vendorId || '');
+
+  useEffect(() => {
+    if (!quickVendorId && vendors[0]?.vendorId) {
+      setQuickVendorId(vendors[0].vendorId);
+    }
+  }, [vendors, quickVendorId]);
 
   const resolvedStatuses = new Set([
     'awaiting_human_approval',
@@ -103,12 +119,6 @@ function InlineIntervention({ requestId, result, vendors, busy, onResumed, onErr
     result.workflow_status === 'specialists_complete' ||
     pendingCandidates.length > 0;
 
-  useEffect(() => {
-    if (!quickVendorId && vendors[0]?.vendorId) {
-      setQuickVendorId(vendors[0].vendorId);
-    }
-  }, [vendors, quickVendorId]);
-
   if (!needsInventory && !needsQuotes) return null;
 
   async function handleConfirmStock(event) {
@@ -116,12 +126,13 @@ function InlineIntervention({ requestId, result, vendors, busy, onResumed, onErr
     setSavingStock(true);
     onError('');
     try {
-      const updated = await resumeWorkflow(requestId, {
+      await onResumeStream({
         workflow_id: result.workflow_run_id,
         available_stock: Number(stockQty),
       });
-      onResumed(updated);
+      toast.success('Warehouse stock confirmed — evaluation resumed.');
     } catch (err) {
+      toast.error(err.message);
       onError(err.message);
     } finally {
       setSavingStock(false);
@@ -130,7 +141,7 @@ function InlineIntervention({ requestId, result, vendors, busy, onResumed, onErr
 
   async function handleCandidateSubmit(candidateKey, terms, reusable) {
     onError('');
-    const updated = await resumeWorkflow(requestId, {
+    await onResumeStream({
       workflow_id: result.workflow_run_id,
       candidate_key: candidateKey,
       terms,
@@ -138,7 +149,7 @@ function InlineIntervention({ requestId, result, vendors, busy, onResumed, onErr
       reusable,
     });
     setActiveCandidateKey('');
-    onResumed(updated);
+    toast.success('Supplier offer confirmed — evaluation resumed.');
   }
 
   async function handleQuickOfferSubmit(terms, reusable) {
@@ -146,7 +157,7 @@ function InlineIntervention({ requestId, result, vendors, busy, onResumed, onErr
       throw new Error('Select a registered vendor first.');
     }
     onError('');
-    const updated = await resumeWorkflow(requestId, {
+    await onResumeStream({
       workflow_id: result.workflow_run_id,
       vendor_id: quickVendorId,
       terms,
@@ -154,7 +165,7 @@ function InlineIntervention({ requestId, result, vendors, busy, onResumed, onErr
       reusable,
     });
     setShowQuickOffer(false);
-    onResumed(updated);
+    toast.success('Supplier offer saved — evaluation resumed.');
   }
 
   const defaultOfferInitial = {
@@ -313,20 +324,145 @@ function InlineIntervention({ requestId, result, vendors, busy, onResumed, onErr
   );
 }
 
-function Evaluation({ requestId, initialError, vendors }) {
+function Evaluation({ requestId, initialError, vendors, autoRun, onAutoConsumed }) {
   const [runs, setRuns] = useState([]);
   const [selected, setSelected] = useState('');
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState(initialError || '');
   const [revision, setRevision] = useState(0);
+  const [logs, setLogs] = useState([]);
+  const [liveState, setLiveState] = useState({ running: false, nodes: {} });
+  const autoTriggeredRef = useRef(false);
+
+  const handleStreamEvent = useCallback((event) => {
+    const status =
+      event.status === 'error'
+        ? 'error'
+        : event.status === 'attention'
+        ? 'attention'
+        : event.status === 'running'
+        ? 'running'
+        : 'done';
+    setLogs((prev) => [...prev, { time: nowTimeLabel(), status, message: event.message }]);
+    setLiveState((prev) => {
+      const nodes = { ...prev.nodes };
+      if (event.type === 'stage' && event.node) {
+        if (event.node === 'specialists' && event.status === 'running') {
+          nodes['Finance Agent'] = 'running';
+          nodes['Compliance Agent'] = 'running';
+          nodes['Vendor Research Agent'] = 'running';
+        } else {
+          nodes[event.node] = status;
+        }
+      } else if (event.type === 'agent' && event.agent) {
+        nodes[event.agent] = status;
+      }
+      return { running: true, nodes };
+    });
+  }, []);
+
+  const notifyOutcome = useCallback((result, decision) => {
+    if (decision === 'approved' && result.mock_purchase_order) {
+      toast.success(`Approved! Mock PO ${result.mock_purchase_order.order_id} created.`);
+    } else if (decision === 'rejected') {
+      toast.info('Recommendation rejected. No purchase order created.');
+    } else if (result.workflow_status === 'awaiting_human_approval') {
+      toast.success(`Ready for HITL review: ${result.recommended_vendor}`);
+    } else if (result.workflow_status === 'internal_inventory_available') {
+      toast.success('Warehouse stock covers this request!');
+    } else if (result.workflow_status === 'awaiting_supplier_quotes') {
+      toast.info('More supplier information needed — fill inline below.');
+    }
+  }, []);
+
+  const runStreamedEvaluation = useCallback(
+    async (decision, { force = false, workflowId = null } = {}) => {
+      setWorking(true);
+      setError('');
+      setLogs([{ time: nowTimeLabel(), status: 'running', message: 'Starting procurement coordinator stream…' }]);
+      setLiveState({ running: true, nodes: { intake: 'running' } });
+      try {
+        const result = await streamEvaluateSavedRequest(
+          requestId,
+          decision,
+          { force, workflowId },
+          handleStreamEvent
+        );
+        setLogs((prev) => [
+          ...prev,
+          {
+            time: nowTimeLabel(),
+            status: 'done',
+            message: `Completed: ${workflowLabels[result.workflow_status] || result.workflow_status}`,
+          },
+        ]);
+        setRuns((previous) => {
+          if (previous.some((row) => row.workflowId === result.workflow_run_id)) {
+            return previous;
+          }
+          return [{ workflowId: result.workflow_run_id, response: result }, ...previous];
+        });
+        setSelected('');
+        notifyOutcome(result, decision);
+      } catch (err) {
+        setError(err.message);
+        toast.error(err.message);
+        setLogs((prev) => [...prev, { time: nowTimeLabel(), status: 'error', message: err.message }]);
+        setRevision((value) => value + 1);
+      } finally {
+        setWorking(false);
+        setLiveState({ running: false, nodes: {} });
+      }
+    },
+    [requestId, handleStreamEvent, notifyOutcome]
+  );
+
+  const runStreamedResume = useCallback(
+    async (payload) => {
+      setWorking(true);
+      setError('');
+      setLogs([{ time: nowTimeLabel(), status: 'running', message: 'Saving inline confirmation & resuming…' }]);
+      setLiveState({ running: true, nodes: { intake: 'running' } });
+      try {
+        const updatedResult = await streamResumeWorkflow(requestId, payload, handleStreamEvent);
+        setLogs((prev) => [
+          ...prev,
+          {
+            time: nowTimeLabel(),
+            status: 'done',
+            message: `Resumed: ${workflowLabels[updatedResult.workflow_status] || updatedResult.workflow_status}`,
+          },
+        ]);
+        setRuns((previous) => [
+          { workflowId: updatedResult.workflow_run_id, response: updatedResult },
+          ...previous,
+        ]);
+        setSelected('');
+        notifyOutcome(updatedResult, null);
+        return updatedResult;
+      } finally {
+        setWorking(false);
+        setLiveState({ running: false, nodes: {} });
+      }
+    },
+    [requestId, handleStreamEvent, notifyOutcome]
+  );
 
   useEffect(() => {
     let active = true;
     setLoading(true);
     fetchWorkflowHistory(requestId)
       .then((history) => {
-        if (active) setRuns(history);
+        if (!active) return;
+        setRuns(history);
+        if (autoRun && !autoTriggeredRef.current && history.length === 0) {
+          autoTriggeredRef.current = true;
+          onAutoConsumed?.();
+          runStreamedEvaluation(null);
+        } else if (autoRun && history.length > 0) {
+          onAutoConsumed?.();
+        }
       })
       .catch((err) => {
         if (active) setError(err.message);
@@ -337,44 +473,7 @@ function Evaluation({ requestId, initialError, vendors }) {
     return () => {
       active = false;
     };
-  }, [requestId, revision]);
-
-  async function evaluate(decision, { force = false, workflowId = null } = {}) {
-    setWorking(true);
-    setError('');
-    try {
-      const result = await evaluateSavedRequest(requestId, decision, { force, workflowId });
-      setRuns((previous) => {
-        if (previous.some((row) => row.workflowId === result.workflow_run_id)) {
-          return previous;
-        }
-        return [
-          {
-            workflowId: result.workflow_run_id,
-            response: result,
-          },
-          ...previous,
-        ];
-      });
-      setSelected('');
-    } catch (err) {
-      setError(err.message);
-      setRevision((value) => value + 1);
-    } finally {
-      setWorking(false);
-    }
-  }
-
-  function handleAutoResumed(updatedResult) {
-    setRuns((previous) => [
-      {
-        workflowId: updatedResult.workflow_run_id,
-        response: updatedResult,
-      },
-      ...previous,
-    ]);
-    setSelected('');
-  }
+  }, [requestId, revision, autoRun, onAutoConsumed, runStreamedEvaluation]);
 
   const latest = runs[0];
   const run = runs.find((row) => row.workflowId === selected) || latest;
@@ -409,9 +508,9 @@ function Evaluation({ requestId, initialError, vendors }) {
             type="button"
             className="review-primary"
             disabled={busy}
-            onClick={() => evaluate(null, { force: Boolean(latest) })}
+            onClick={() => runStreamedEvaluation(null, { force: Boolean(latest) })}
           >
-            {working ? 'Processing…' : latest ? 'Re-evaluate request' : 'Run evaluation'}
+            {working ? 'Streaming agents…' : latest ? 'Re-evaluate request' : 'Run evaluation'}
           </button>
         </div>
       </div>
@@ -422,6 +521,11 @@ function Evaluation({ requestId, initialError, vendors }) {
         </p>
       )}
       {loading && <p role="status">Loading saved evaluations…</p>}
+
+      {(result || working) && (
+        <AgentPipeline result={result} liveState={liveState} logs={logs} />
+      )}
+
       {!busy && !result && !error && (
         <p>Run the first evaluation to check current stock and auto-discover supplier offers.</p>
       )}
@@ -460,7 +564,9 @@ function Evaluation({ requestId, initialError, vendors }) {
                   type="button"
                   disabled={busy}
                   className="review-primary"
-                  onClick={() => evaluate('approved', { workflowId: result.workflow_run_id })}
+                  onClick={() =>
+                    runStreamedEvaluation('approved', { workflowId: result.workflow_run_id })
+                  }
                 >
                   Approve mock order
                 </button>
@@ -468,7 +574,9 @@ function Evaluation({ requestId, initialError, vendors }) {
                   type="button"
                   disabled={busy}
                   className="review-secondary"
-                  onClick={() => evaluate('rejected', { workflowId: result.workflow_run_id })}
+                  onClick={() =>
+                    runStreamedEvaluation('rejected', { workflowId: result.workflow_run_id })
+                  }
                 >
                   Reject recommendation
                 </button>
@@ -482,7 +590,7 @@ function Evaluation({ requestId, initialError, vendors }) {
               result={result}
               vendors={vendors}
               busy={busy}
-              onResumed={handleAutoResumed}
+              onResumeStream={runStreamedResume}
               onError={setError}
             />
           )}
@@ -562,14 +670,21 @@ export default function AIWorkspace() {
   const [params, setParams] = useSearchParams();
   const { state } = useLocation();
   const selected = params.get('request') || purchaseRequests[0]?.requestId || '';
+  const autoRun = params.get('auto') === '1';
   const [tab, setTab] = useState('evaluation');
+
+  const clearAutoParam = useCallback(() => {
+    if (params.get('auto')) {
+      setParams({ request: selected }, { replace: true });
+    }
+  }, [params, selected, setParams]);
 
   return (
     <div className="review-workspace">
       <header className="review-heading">
         <h1>Procurement workspace</h1>
         <p>
-          Submit a request, confirm any missing supplier or stock details inline, and approve or reject the final recommendation.
+          Submit a request, watch multi-agent discovery &amp; checks live, confirm any missing info inline, and approve or reject.
         </p>
       </header>
       <div className="review-tabs" aria-label="Workspace views">
@@ -613,6 +728,8 @@ export default function AIWorkspace() {
               requestId={selected}
               initialError={state?.evaluationError}
               vendors={vendors}
+              autoRun={autoRun}
+              onAutoConsumed={clearAutoParam}
             />
           ) : (
             !requestsLoading &&

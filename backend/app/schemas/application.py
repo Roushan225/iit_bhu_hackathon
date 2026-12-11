@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -30,7 +31,7 @@ class PurchaseRequestInput(BaseModel):
     description: str = Field(min_length=5, max_length=3000)
     quantity: int = Field(gt=0, le=100000)
     estimatedUnitPrice: Decimal = Field(gt=0, max_digits=14, decimal_places=2)
-    department: str = Field(min_length=2, max_length=160)
+    department: str = Field(default="General", min_length=2, max_length=160)
     requestedBy: str = Field(min_length=2, max_length=200)
     justification: str = Field(min_length=5, max_length=3000)
     requiredDeliveryDate: date
@@ -93,3 +94,50 @@ class WorkflowApprovalInput(BaseModel):
     human_approval: str | None = Field(default=None, pattern=r"^(approved|rejected)$")
     workflow_id: str | None = Field(default=None, max_length=60)
     force: bool = False
+
+
+class IntakeChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=4000)
+
+
+class IntakeDraft(BaseModel):
+    title: str = Field(default="", max_length=240)
+    itemName: str = Field(default="", max_length=500)
+    category: str = Field(default="IT Infrastructure", max_length=100)
+    description: str = Field(default="", max_length=3000)
+    justification: str = Field(default="", max_length=3000)
+    quantity: int | None = Field(default=None, ge=1, le=100000)
+    estimatedUnitPrice: Decimal | None = Field(default=None, gt=0, max_digits=14, decimal_places=2)
+    currency: str = Field(default="INR", pattern=r"^[A-Z]{3}$")
+    department: str = Field(default="", max_length=160)
+    requestedBy: str = Field(default="", max_length=200)
+    requiredDeliveryDate: date | None = None
+    deliveryLocation: str = Field(default="", max_length=240)
+    specifications: list[str] = Field(default_factory=list, max_length=30)
+
+
+class IntakeDbContext(BaseModel):
+    inventory_match: dict | None = None
+    inventory_checked_location: str | None = None
+    matching_offers_count: int = 0
+    active_vendors_count: int = 0
+    min_unit_price: float | None = None
+    max_unit_price: float | None = None
+    available_specs: list[str] = Field(default_factory=list)
+    suggested_items: list[str] = Field(default_factory=list)
+
+
+class IntakeChatRequest(BaseModel):
+    messages: list[IntakeChatMessage] = Field(min_length=1, max_length=40)
+    draft: IntakeDraft = Field(default_factory=IntakeDraft)
+
+
+class IntakeChatResponse(BaseModel):
+    reply: str
+    stage: Literal["gathering", "confirming", "confirmed"]
+    draft: IntakeDraft
+    missing_fields: list[str]
+    db_context: IntakeDbContext
+    final_prompt: str | None = None
+    ready_to_submit: bool = False

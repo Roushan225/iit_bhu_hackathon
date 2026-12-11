@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, RefreshCw, XCircle } from 'lucide-react';
+import { toast } from 'sonner';
 import { evaluateSavedRequest, fetchWorkflowHistory } from '../services/procurementApi';
 
 export default function Approvals() {
@@ -29,9 +30,15 @@ export default function Approvals() {
     setWorkingId(workflow.workflowId);
     setError('');
     try {
-      await evaluateSavedRequest(requestId, decision, { workflowId: workflow.workflowId });
+      const updated = await evaluateSavedRequest(requestId, decision, { workflowId: workflow.workflowId });
+      if (decision === 'approved' && updated.mock_purchase_order) {
+        toast.success(`Approved! Mock PO ${updated.mock_purchase_order.order_id} created.`);
+      } else {
+        toast.info('Recommendation rejected.');
+      }
       await load();
     } catch (err) {
+      toast.error(err.message || 'Could not save the approval decision.');
       setError(err.message || 'Could not save the approval decision.');
     } finally {
       setWorkingId(null);

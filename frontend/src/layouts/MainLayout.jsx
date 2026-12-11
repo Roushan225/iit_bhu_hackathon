@@ -4,14 +4,14 @@ import Sidebar from './Sidebar';
 import TopNav from './TopNav';
 
 export default function MainLayout() {
-  const [collapsed, setCollapsed] = useState(false);
+  const [pinned, setPinned] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
     <div className="flex min-h-screen bg-transparent text-[#13294B]">
       <Sidebar
-        collapsed={collapsed}
-        setCollapsed={setCollapsed}
+        pinned={pinned}
+        setPinned={setPinned}
         mobileOpen={mobileOpen}
         setMobileOpen={setMobileOpen}
       />

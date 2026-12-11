@@ -97,6 +97,10 @@ class GuardrailEntrypointTests(unittest.IsolatedAsyncioTestCase):
                 "human_approval": "approved", "workflow_id": "test-workflow",
             })
             self.assertEqual(response.status_code, 403)
+            streamed = await self.client.post("/api/agents/procurement/requests/PR-01/evaluate-stream", json={
+                "human_approval": "approved", "workflow_id": "test-workflow",
+            })
+            self.assertEqual(streamed.status_code, 403)
             engine.assert_not_called()
             coordinator.assert_not_awaited()
 

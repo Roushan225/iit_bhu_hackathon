@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Toaster } from 'sonner';
 import { ProcurementProvider } from './context/ProcurementContext';
 import MainLayout from './layouts/MainLayout';
 import Dashboard from './pages/Dashboard';
@@ -20,6 +21,7 @@ const AIWorkspace = lazy(() => import('./pages/AIWorkspace'));
 export default function App() {
   return (
     <ProcurementProvider>
+      <Toaster richColors position="top-right" closeButton />
       <BrowserRouter>
         <Routes>
           <Route element={<MainLayout />}>

@@ -46,6 +46,11 @@ class SourcingWorkflowTests(unittest.TestCase):
             self.assertFalse(inspect_candidate(changed, self.request, 5, self.today))
             self.assertTrue(changed.missing)
 
+    def test_offer_does_not_require_location_when_request_has_none(self):
+        request = {**self.request, "deliveryLocation": ""}
+        candidate = self.candidate()
+        self.assertTrue(inspect_candidate(candidate, request, 5, self.today))
+
     def test_per_unit_indian_offer_supports_flexible_qty_gst_and_pan_india(self):
         offer = Candidate(
             key="offer-IN",
