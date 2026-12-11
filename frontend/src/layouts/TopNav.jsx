@@ -114,28 +114,33 @@ export default function TopNav({ onOpenMobileMenu }) {
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[#EEF0F7] bg-white/88 px-5 backdrop-blur-md sm:px-8">
-      {/* Left: Mobile trigger + Page Title */}
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[#E5EAE7] bg-white/95 px-5 backdrop-blur-md sm:px-8">
+      {/* Left: Mobile trigger + Console Breadcrumb Title */}
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
           onClick={onOpenMobileMenu}
-          className="rounded-xl p-2 text-slate-600 transition-colors hover:bg-[#F3F0FF] hover:text-[#1E1B4B] lg:hidden"
+          className="rounded-xl p-2 text-[#52635D] transition-colors hover:bg-[#EAF3EF] hover:text-[#175240] lg:hidden"
           aria-label="Open menu"
         >
           <Menu className="h-5 w-5" />
         </button>
 
-        <h1 className="font-display truncate text-base font-bold text-[#1E1B4B]">
-          {currentPageLabel}
-        </h1>
+        <div className="min-w-0">
+          <p className="text-[10px] font-bold uppercase tracking-[0.11em] text-[#7D8C86]">
+            ProcurePilot Console
+          </p>
+          <h1 className="font-display truncate text-[15px] font-bold text-[#16231E]">
+            {currentPageLabel}
+          </h1>
+        </div>
       </div>
 
-      {/* Right: Search + Approvals */}
+      {/* Right: Search + Live Pill + Approvals + Monogram */}
       <div className="flex items-center gap-2.5 sm:gap-3">
-        <div className="relative hidden w-72 md:block lg:w-80">
+        <div className="relative hidden w-64 md:block lg:w-76">
           <Search
-            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7D8C86]"
             aria-hidden="true"
           />
           <input
@@ -152,20 +157,20 @@ export default function TopNav({ onOpenMobileMenu }) {
             placeholder="Search requests, vendors, stock…"
             aria-label="Global search"
             aria-expanded={showDropdown}
-            className="w-full rounded-full border border-[#E4E6F1] bg-[#F8F7FC] py-2 pl-10 pr-12 text-xs text-[#1E1B4B] placeholder:text-slate-400 transition-all duration-150 focus:border-[#5B21B6] focus:bg-white focus:shadow-[0_4px_14px_rgba(91,33,182,0.08)] focus:outline-none"
+            className="w-full rounded-xl border border-[#DCE3DF] bg-[#F7F9F8] py-1.5 pl-9 pr-11 text-xs text-[#16231E] placeholder:text-[#7D8C86] transition-all duration-150 focus:border-[#175240] focus:bg-white focus:shadow-[0_4px_14px_rgba(23,82,64,0.08)] focus:outline-none"
           />
-          <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded border border-[#E4E6F1] bg-white px-1.5 py-0.5 font-mono text-[9px] font-semibold text-slate-400">
+          <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-[#DCE3DF] bg-white px-1.5 py-0.5 font-mono text-[9px] font-semibold text-[#64756E]">
             ⌘K
           </kbd>
 
           {showDropdown && (
-            <div className="pp-modal-panel absolute left-0 right-0 top-full mt-2 overflow-hidden rounded-2xl border border-[#DDD6FE] bg-white shadow-[0_18px_44px_rgba(30,27,75,0.12)]">
+            <div className="pp-modal-panel absolute left-0 right-0 top-full mt-2 overflow-hidden rounded-2xl border border-[#CFE3DA] bg-white shadow-[0_18px_40px_rgba(21,34,29,0.12)]">
               {searchResults.length === 0 ? (
-                <div className="px-4 py-3.5 text-xs text-slate-500">
+                <div className="px-4 py-3.5 text-xs text-[#5E6D67]">
                   No matches for &ldquo;{searchQuery}&rdquo;
                 </div>
               ) : (
-                <ul className="divide-y divide-[#F1F0F8]" role="listbox">
+                <ul className="divide-y divide-[#EFF3F0]" role="listbox">
                   {searchResults.map((res, idx) => (
                     <li key={`${res.route}-${res.id}`} role="option" aria-selected={idx === activeIndex}>
                       <button
@@ -173,11 +178,11 @@ export default function TopNav({ onOpenMobileMenu }) {
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => selectResult(res)}
                         className={`flex w-full flex-col items-start px-4 py-2.5 text-left transition-colors ${
-                          idx === activeIndex ? 'bg-[#F3F0FF]' : 'hover:bg-[#F8F7FC]'
+                          idx === activeIndex ? 'bg-[#EAF3EF]' : 'hover:bg-[#F5F8F6]'
                         }`}
                       >
-                        <span className="line-clamp-1 text-xs font-semibold text-[#1E1B4B]">{res.title}</span>
-                        <span className="text-[11px] text-slate-500">{res.meta}</span>
+                        <span className="line-clamp-1 text-xs font-semibold text-[#16231E]">{res.title}</span>
+                        <span className="text-[11px] text-[#5E6D67]">{res.meta}</span>
                       </button>
                     </li>
                   ))}
@@ -187,13 +192,25 @@ export default function TopNav({ onOpenMobileMenu }) {
           )}
         </div>
 
+        <span className="hidden items-center gap-1.5 rounded-full border border-[#DCE3DF] bg-[#F7FAF8] px-3 py-1.5 text-[11px] font-semibold text-[#175240] sm:inline-flex">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#175240]" aria-hidden="true" />
+          Live Agents
+        </span>
+
         <Link
           to="/approvals"
-          className="pp-pill-chip inline-flex items-center gap-2 rounded-xl border border-[#E4E6F1] bg-white px-3 py-2 text-xs font-semibold text-[#1E1B4B] shadow-2xs"
+          className="pp-pill-chip inline-flex items-center gap-1.5 rounded-xl border border-[#DCE3DF] bg-white px-3 py-1.5 text-xs font-semibold text-[#16231E] shadow-2xs"
         >
-          <ClipboardCheck className="h-4 w-4 text-[#5B21B6]" aria-hidden="true" />
+          <ClipboardCheck className="h-3.5 w-3.5 text-[#175240]" aria-hidden="true" />
           <span>Approvals</span>
         </Link>
+
+        <span
+          aria-hidden="true"
+          className="hidden h-8 w-8 items-center justify-center rounded-full bg-[#175240] text-[11px] font-bold text-white shadow-xs sm:inline-flex"
+        >
+          PP
+        </span>
       </div>
     </header>
   );

@@ -58,7 +58,7 @@ export default function MobileBottomNav() {
         }}
         className={({ isActive }) =>
           `group relative flex min-h-[44px] min-w-[44px] flex-1 flex-col items-center justify-center gap-0.5 px-1 pt-1.5 pb-1 transition-colors duration-150 ${
-            isActive ? 'text-neutral-900' : 'text-neutral-400 hover:text-neutral-600'
+            isActive ? 'text-[#175240]' : 'text-neutral-400 hover:text-neutral-600'
           }`
         }
       >
@@ -80,14 +80,14 @@ export default function MobileBottomNav() {
             </span>
             <span
               className={`text-[10px] leading-tight tracking-tight ${
-                isActive ? 'font-semibold text-neutral-900' : 'font-medium'
+                isActive ? 'font-semibold text-[#175240]' : 'font-medium'
               }`}
             >
               {tab.label}
             </span>
             <span
               className={`mt-0.5 h-1 w-1 rounded-full transition-all duration-150 ${
-                isActive ? 'scale-100 bg-neutral-900 opacity-100' : 'scale-0 bg-transparent opacity-0'
+                isActive ? 'scale-100 bg-[#175240] opacity-100' : 'scale-0 bg-transparent opacity-0'
               }`}
               aria-hidden="true"
             />
@@ -110,15 +110,15 @@ export default function MobileBottomNav() {
           <NavLink
             to="/requests/new"
             aria-label="New Request"
-            className={`flex h-12 w-12 -translate-y-3 items-center justify-center rounded-full bg-neutral-900 text-white shadow-[0_8px_20px_rgba(23,23,23,0.32)] ring-4 ring-white transition-transform duration-150 hover:scale-105 active:scale-95 motion-reduce:hover:scale-100 motion-reduce:active:scale-100 ${
-              isCreateActive ? 'ring-neutral-200' : ''
+            className={`flex h-12 w-12 -translate-y-3 items-center justify-center rounded-full bg-[#175240] text-white shadow-[0_8px_20px_rgba(23,82,64,0.32)] ring-4 ring-white transition-transform duration-150 hover:scale-105 active:scale-95 motion-reduce:hover:scale-100 motion-reduce:active:scale-100 ${
+              isCreateActive ? 'ring-[#CBE0D6]' : ''
             }`}
           >
             <Plus className="h-5 w-5 stroke-[2.4]" aria-hidden="true" />
           </NavLink>
           <span
             className={`-mt-2 h-1 w-1 rounded-full transition-all duration-150 ${
-              isCreateActive ? 'scale-100 bg-neutral-900 opacity-100' : 'scale-0 opacity-0'
+              isCreateActive ? 'scale-100 bg-[#175240] opacity-100' : 'scale-0 opacity-0'
             }`}
             aria-hidden="true"
           />

@@ -10,7 +10,7 @@ export default function MainLayout() {
   const location = useLocation();
 
   return (
-    <div className="flex min-h-screen bg-transparent text-[#0F172A]">
+    <div className="flex min-h-screen bg-transparent text-[#16231E]">
       <Sidebar
         pinned={pinned}
         setPinned={setPinned}
