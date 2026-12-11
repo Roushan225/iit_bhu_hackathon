@@ -93,13 +93,15 @@ class ProcurementPolicyTests(unittest.TestCase):
         }.issubset(self.codes(self.recommend)))
 
     def test_compliance_threshold_is_checked_against_quote_total(self):
+        reviewed = self.evaluate()
         self.request.purchase_amount = Decimal("1")
         self.request.compliance_requirements.approval_requirement = ApprovalRequirement(
             amount_threshold=20, required_role="fixture manager",
         )
         report = self.evaluate()
-        self.assertEqual(report.recommended_vendor, "Fixture A")
-        self.assertIn(Reason.COMPLIANCE_FAILED, self.codes(self.recommend, report=report))
+        self.assertIsNone(report.recommended_vendor)
+        self.assertEqual(report.workflow_status, "specialists_complete")
+        self.assertIn(Reason.COMPLIANCE_FAILED, self.codes(self.recommend, report=reviewed))
 
     def test_rejects_mismatched_vendor_and_request(self):
         report = self.evaluate()

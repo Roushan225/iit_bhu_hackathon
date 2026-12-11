@@ -33,7 +33,7 @@ class RagGenerationTests(unittest.IsolatedAsyncioTestCase):
             "filename": "policy.pdf",
             "chunk_index": 0,
             "page_number": 1,
-            "chunk_text": "Synthetic policy evidence.",
+            "chunk_text": "Supplier onboarding requires registration.",
             "similarity_score": 0.91,
         }
         retrieval = {
@@ -47,9 +47,9 @@ class RagGenerationTests(unittest.IsolatedAsyncioTestCase):
         with (
             patch("app.services.rag.generation.logfire.span", side_effect=capture_spans(records)),
             patch("app.services.rag.generation.retrieve_chunks", new=AsyncMock(return_value=retrieval)),
-            patch("app.services.rag.generation._generate_with_gateway", new=AsyncMock(return_value="Safe answer [S1].")),
+            patch("app.services.rag.generation._generate_with_gateway", new=AsyncMock(return_value="Supplier onboarding requires registration [S1].")),
         ):
-            await generate_answer("Synthetic question", top_k=2, settings=Settings())
+            await generate_answer("What does the policy say about supplier onboarding?", top_k=2, settings=Settings())
 
         self.assertEqual(records[0]["outcome"], "success")
         self.assertGreaterEqual(records[0]["total_pipeline_latency_ms"], 0)
@@ -64,7 +64,7 @@ class RagGenerationTests(unittest.IsolatedAsyncioTestCase):
             ),
         ):
             with self.assertRaisesRegex(RuntimeError, "synthetic retrieval failure"):
-                await generate_answer("Synthetic question", top_k=2, settings=Settings())
+                await generate_answer("What does the policy say about supplier onboarding?", top_k=2, settings=Settings())
 
         self.assertEqual(records[0]["outcome"], "failure")
         self.assertGreaterEqual(records[0]["total_pipeline_latency_ms"], 0)
@@ -77,7 +77,7 @@ class RagGenerationTests(unittest.IsolatedAsyncioTestCase):
                 "filename": "policy.pdf",
                 "chunk_index": 0,
                 "page_number": 1,
-                "chunk_text": "Synthetic policy evidence.",
+                "chunk_text": "Supplier onboarding requires registration.",
                 "similarity_score": 0.91,
             }],
             "timings": {
@@ -95,7 +95,7 @@ class RagGenerationTests(unittest.IsolatedAsyncioTestCase):
             ),
         ):
             with self.assertRaisesRegex(RuntimeError, "synthetic provider failure"):
-                await generate_answer("Synthetic question", top_k=2, settings=Settings())
+                await generate_answer("What does the policy say about supplier onboarding?", top_k=2, settings=Settings())
 
         self.assertEqual(records[0]["outcome"], "failure")
         self.assertGreaterEqual(records[0]["total_pipeline_latency_ms"], 0)
@@ -144,7 +144,7 @@ class RagRetrievalInstrumentationTests(unittest.IsolatedAsyncioTestCase):
             patch("app.services.rag.generation.retrieve_chunks", new=AsyncMock(return_value=retrieval)),
             patch("app.services.rag.generation.get_llm_gateway") as get_gateway,
         ):
-            result = await generate_answer("Question?", top_k=5, settings=Settings())
+            result = await generate_answer("What does the policy say about quotes?", top_k=5, settings=Settings())
 
         get_gateway.assert_not_called()
         self.assertEqual(result["answer"], ABSTENTION_ANSWER)
@@ -167,16 +167,16 @@ class RagRetrievalInstrumentationTests(unittest.IsolatedAsyncioTestCase):
                 "total_retrieval_ms": 2.0,
             },
         }
-        gateway = SimpleNamespace(complete_text=AsyncMock(return_value="Approval is required [S1]."))
+        gateway = SimpleNamespace(complete_text=AsyncMock(return_value="Quotes require approval [S1]."))
         with (
             patch("app.services.rag.generation.retrieve_chunks", new=AsyncMock(return_value=retrieval)),
             patch("app.services.rag.generation.get_llm_gateway", return_value=gateway),
         ):
-            result = await generate_answer("Question?", top_k=5, settings=Settings())
+            result = await generate_answer("What does the policy say about quotes?", top_k=5, settings=Settings())
 
         gateway.complete_text.assert_awaited_once()
         self.assertEqual(gateway.complete_text.await_args.kwargs["model"], "gpt-oss-120b")
-        self.assertEqual(result["answer"], "Approval is required [S1].")
+        self.assertEqual(result["answer"], "Quotes require approval [S1].")
         self.assertEqual(result["sources"][0]["source_label"], "S1")
         self.assertEqual(result["sources"][0]["filename"], "policy.pdf")
 

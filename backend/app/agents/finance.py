@@ -16,7 +16,8 @@ from app.schemas.finance import (
     FinancePolicySource,
     QuoteFinanceCheck,
 )
-from app.services.rag.retrieval import retrieve_chunks
+from app.services.rag.retrieval import prepare_matches, retrieve_chunks
+from app.guardrails.runtime import question_scope, safe_explanation, safe_payload, screen_model_text
 from app.services.llm_gateway import get_llm_gateway, record_explanation_diagnostics
 from app.tools.finance import (
     calculate_potential_savings,
@@ -48,7 +49,7 @@ async def _generate_finance_explanation(
     user_prompt = (
         "Explain these already-computed finance results in at most 80 words. "
         "Do not add facts beyond this JSON.\n\n"
-        + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+        + json.dumps(safe_payload(payload), ensure_ascii=False, separators=(",", ":"))
     )
 
     diagnostics: dict[str, object] = {}
@@ -118,7 +119,7 @@ async def _generate_finance_explanation(
                 )
                 return None
             record_explanation_diagnostics(span, diagnostics, response_category="accepted")
-            return text
+            return safe_explanation(text)
         record_explanation_diagnostics(
             span, diagnostics, response_category="structured_output", failure_category="structured_output"
         )
@@ -127,6 +128,9 @@ async def _generate_finance_explanation(
 
 async def retrieve_finance_policy(question: str, settings: Settings) -> list[FinancePolicySource]:
     """Find finance-policy passages in the existing RAG index, if requested."""
+    question = screen_model_text(question)
+    if question_scope(question) == "live_state":
+        return []
     result = await retrieve_chunks(
         f"Finance policy procurement budget: {question}",
         top_k=3,
@@ -134,13 +138,13 @@ async def retrieve_finance_policy(question: str, settings: Settings) -> list[Fin
     )
     return [
         FinancePolicySource(
-            document_id=match["document_id"],
-            filename=match["filename"],
-            page_number=match["page_number"],
-            content=match["chunk_text"],
-            similarity_score=match["similarity_score"],
+            document_id=match.document_id,
+            filename=match.filename,
+            page_number=match.page_number,
+            content=match.chunk_text,
+            similarity_score=match.similarity_score,
         )
-        for match in result["results"]
+        for match in prepare_matches(result["results"]).chunks
     ]
 
 

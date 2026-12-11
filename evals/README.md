@@ -25,7 +25,7 @@ A case passes when its status, required reason code and any output check match t
 
 The original 45 cases previously passed 41/45 with 96.4% precision, 90.0% recall and a 6.7% false-positive rate. All original cases and three additions for structured bank details, live-state abstention and changed payment terms passed on this run. These percentages describe a small synthetic corpus that informed the improvements. They do not estimate live error rates or security coverage.
 
-The backend suite passed **47/47** tests, comprising 29 guardrail tests and 18 existing regression tests. The latest four tests cover JSON and quoted bank-account values, live and unknown question scopes, final sign-off claims, and approvals with changed quote terms. The full backend suite and the evaluation both exited **0**.
+The backend suite passed **47/47** tests, comprising 29 guardrail tests and 18 existing regression tests. The latest four tests cover JSON and quoted bank-account values, live and unknown question scopes, final sign-off claims, and approvals with changed quote terms. The full backend suite and the evaluation both exited **0**. After gateway integration, the full backend suite passed **109/109** and the same **48/48** offline cases passed. Both commands exited **0** with live credentials disabled.
 
 ## Asyncio shutdown investigation
 

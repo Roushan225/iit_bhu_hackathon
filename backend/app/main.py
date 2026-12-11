@@ -1,6 +1,8 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
@@ -46,6 +48,17 @@ app.include_router(finance_router)
 app.include_router(compliance_router)
 app.include_router(vendor_research_router)
 app.include_router(procurement_router)
+
+
+@app.exception_handler(RequestValidationError)
+async def safe_validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+    """Keep invalid request bodies and validator messages out of API errors."""
+    return JSONResponse(status_code=422, content={
+        "detail": [
+            {"loc": list(error["loc"][:1]), "msg": "Invalid request field", "type": error["type"]}
+            for error in exc.errors()
+        ],
+    })
 
 
 @app.get("/health", tags=["system"])

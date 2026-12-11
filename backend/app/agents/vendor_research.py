@@ -18,6 +18,7 @@ from app.schemas.vendor_research import (
     VendorResearchRequest,
     VendorResearchResponse,
 )
+from app.guardrails.runtime import safe_explanation, safe_payload
 from app.services.llm_gateway import (
     LLMGatewayError,
     get_llm_gateway,
@@ -52,7 +53,7 @@ async def _synthesize_results(
     user_prompt = (
         "Describe these already-computed vendor research results in at most 120 words. "
         "Do not add facts beyond this JSON.\n\n"
-        + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+        + json.dumps(safe_payload(payload), ensure_ascii=False, separators=(",", ":"))
     )
     gateway = get_llm_gateway()
     diagnostics: dict[str, object] = {}
@@ -124,7 +125,7 @@ async def _synthesize_results(
                 )
                 return None
             record_explanation_diagnostics(span, diagnostics, response_category="accepted")
-            return text
+            return safe_explanation(text)
         record_explanation_diagnostics(
             span, diagnostics, response_category="structured_output", failure_category="structured_output"
         )
