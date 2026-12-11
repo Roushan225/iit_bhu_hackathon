@@ -532,7 +532,7 @@ export default function IntakeChatPanel({
                   : 'Describe what your team needs — e.g. 10 business laptops with 16GB RAM, budget ₹75k/unit, delivery next month…'
               }
               disabled={sending || submitting}
-              className="w-full resize-none bg-transparent text-sm leading-relaxed text-[#0F172A] placeholder:text-slate-400 focus:outline-none"
+              className="w-full resize-none bg-transparent text-sm leading-relaxed text-[#16231E] placeholder:text-slate-400 focus:outline-none"
             />
           </div>
 
@@ -544,7 +544,7 @@ export default function IntakeChatPanel({
                   onClick={onSwitchToForm}
                   title="Switch to Direct Form"
                   aria-label="Switch to Direct Form"
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E2E8F0] bg-white text-slate-600 transition-colors hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E2E8F0] bg-white text-slate-600 transition-colors hover:bg-[#F1F5F9] hover:text-[#16231E]"
                 >
                   <Plus className="h-4 w-4" />
                 </button>
@@ -563,8 +563,8 @@ export default function IntakeChatPanel({
                 title={voiceStatus === 'off' ? 'Talk to the assistant' : 'End voice conversation'}
                 className={`flex h-8 w-8 items-center justify-center rounded-full border transition-all duration-150 ${
                   voiceStatus !== 'off'
-                    ? 'border-transparent bg-gradient-to-br from-[#5B21B6] to-[#0D9488] text-white shadow-sm'
-                    : 'border-[#E2E8F0] bg-white text-slate-600 hover:bg-[#F1F5F9] hover:text-[#0F172A]'
+                    ? 'border-transparent bg-gradient-to-br from-[#175240] to-[#175240] text-white shadow-sm'
+                    : 'border-[#E2E8F0] bg-white text-slate-600 hover:bg-[#F1F5F9] hover:text-[#16231E]'
                 }`}
               >
                 {voiceStatus === 'connecting' ? (
@@ -578,7 +578,7 @@ export default function IntakeChatPanel({
                 type="submit"
                 disabled={sending || submitting || !input.trim()}
                 aria-label="Send message"
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#5B21B6] text-white shadow-[0_3px_10px_rgba(91,33,182,0.28)] transition-all duration-150 hover:bg-[#4338CA] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#175240] text-white shadow-[0_3px_10px_rgba(23,82,64,0.28)] transition-all duration-150 hover:bg-[#134234] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"
               >
                 {sending ? (
                   <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -601,7 +601,7 @@ export default function IntakeChatPanel({
       <section className="intake-shell" aria-label="New purchase request">
         <header className="intake-header">
           <div className="intake-brand">
-            <IntakeAssistantMark className="h-10 w-10 shrink-0 drop-shadow-[0_4px_12px_rgba(91,33,182,0.22)]" />
+            <IntakeAssistantMark className="h-10 w-10 shrink-0 drop-shadow-[0_4px_12px_rgba(23,82,64,0.22)]" />
             <div><span>PROCUREMENT INTAKE</span><h2>ProcurePilot Assistant</h2></div>
           </div>
 
@@ -668,7 +668,7 @@ export default function IntakeChatPanel({
                       <span key={i} />
                     ))}
                   </div>
-                  <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#1E1B4B] sm:text-4xl">
+                  <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#16231E] sm:text-4xl">
                     {getTimeGreeting()}, how can we help you procure?
                   </h1>
                   <p className="mt-2.5 max-w-lg text-sm text-slate-500">
@@ -691,17 +691,17 @@ export default function IntakeChatPanel({
                           onClick={() =>
                             card.message ? sendMessage(card.message) : composerRef.current?.focus()
                           }
-                          className="pp-card-interactive group flex flex-col overflow-hidden rounded-2xl border border-[#E6ECF5] bg-white p-2 text-left"
+                          className="pp-card-interactive group flex flex-col overflow-hidden rounded-2xl border border-[#E5EAE7] bg-white p-2 text-left"
                         >
                           <div className="h-24 w-full overflow-hidden rounded-xl">
                             <Illustration className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:group-hover:scale-100" />
                           </div>
                           <div className="flex items-center justify-between px-1.5 pt-2.5 pb-1">
                             <div className="min-w-0">
-                              <p className="truncate text-xs font-bold text-[#0F172A]">{card.title}</p>
+                              <p className="truncate text-xs font-bold text-[#16231E]">{card.title}</p>
                               <p className="truncate text-[11px] text-slate-500">{card.subtitle}</p>
                             </div>
-                            <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[#5B21B6]" />
+                            <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[#175240]" />
                           </div>
                         </button>
                       );
@@ -823,28 +823,28 @@ export default function IntakeChatPanel({
       >
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
-            <label className="sm:col-span-2 rounded-xl bg-[#F8FAFD] p-3 block">
+            <label className="sm:col-span-2 rounded-xl bg-[#F6F8F7] p-3 block">
               <span className="text-[11px] font-semibold text-slate-500">Item Name</span>
               <input
                 type="text"
                 value={draft.itemName || ''}
                 onChange={(e) => updateDraftField('itemName', e.target.value)}
-                className="mt-1 w-full rounded-lg border border-[#DCE5F5] bg-white px-3 py-2 font-semibold text-[#0F172A]"
+                className="mt-1 w-full rounded-lg border border-[#DCE3DF] bg-white px-3 py-2 font-semibold text-[#16231E]"
               />
             </label>
 
-            <label className="rounded-xl bg-[#F8FAFD] p-3 block">
+            <label className="rounded-xl bg-[#F6F8F7] p-3 block">
               <span className="text-[11px] font-semibold text-slate-500">Quantity</span>
               <input
                 type="number"
                 min="1"
                 value={draft.quantity ?? ''}
                 onChange={(e) => updateDraftField('quantity', e.target.value ? Number(e.target.value) : null)}
-                className="mt-1 w-full rounded-lg border border-[#DCE5F5] bg-white px-3 py-2 font-semibold text-[#0F172A]"
+                className="mt-1 w-full rounded-lg border border-[#DCE3DF] bg-white px-3 py-2 font-semibold text-[#16231E]"
               />
             </label>
 
-            <label className="rounded-xl bg-[#F8FAFD] p-3 block">
+            <label className="rounded-xl bg-[#F6F8F7] p-3 block">
               <span className="text-[11px] font-semibold text-slate-500">Unit Price ({draft.currency || 'INR'})</span>
               <input
                 type="number"
@@ -853,53 +853,53 @@ export default function IntakeChatPanel({
                 onChange={(e) =>
                   updateDraftField('estimatedUnitPrice', e.target.value ? Number(e.target.value) : null)
                 }
-                className="mt-1 w-full rounded-lg border border-[#DCE5F5] bg-white px-3 py-2 font-semibold text-[#0F172A]"
+                className="mt-1 w-full rounded-lg border border-[#DCE3DF] bg-white px-3 py-2 font-semibold text-[#16231E]"
               />
             </label>
 
-            <label className="rounded-xl bg-[#F8FAFD] p-3 block">
+            <label className="rounded-xl bg-[#F6F8F7] p-3 block">
               <span className="text-[11px] font-semibold text-slate-500">Required Delivery Date</span>
               <input
                 type="date"
                 value={draft.requiredDeliveryDate || ''}
                 onChange={(e) => updateDraftField('requiredDeliveryDate', e.target.value || null)}
-                className="mt-1 w-full rounded-lg border border-[#DCE5F5] bg-white px-3 py-2 font-semibold text-[#0F172A]"
+                className="mt-1 w-full rounded-lg border border-[#DCE3DF] bg-white px-3 py-2 font-semibold text-[#16231E]"
               />
             </label>
 
-            <label className="rounded-xl bg-[#F8FAFD] p-3 block">
+            <label className="rounded-xl bg-[#F6F8F7] p-3 block">
               <span className="text-[11px] font-semibold text-slate-500">Requested By</span>
               <input
                 type="text"
                 value={draft.requestedBy || ''}
                 onChange={(e) => updateDraftField('requestedBy', e.target.value)}
-                className="mt-1 w-full rounded-lg border border-[#DCE5F5] bg-white px-3 py-2 font-semibold text-[#0F172A]"
+                className="mt-1 w-full rounded-lg border border-[#DCE3DF] bg-white px-3 py-2 font-semibold text-[#16231E]"
               />
             </label>
 
             {estTotal > 0 && (
-              <div className="sm:col-span-2 flex items-center justify-between rounded-xl bg-[#F3F0FF] px-4 py-2.5">
+              <div className="sm:col-span-2 flex items-center justify-between rounded-xl bg-[#EAF3EF] px-4 py-2.5">
                 <span className="font-semibold text-slate-600">Estimated Total Budget</span>
-                <span className="text-sm font-bold text-[#5B21B6] tabular-nums">
+                <span className="text-sm font-bold text-[#175240] tabular-nums">
                   {formatCurrency(estTotal, false, draft.currency || 'INR')}
                 </span>
               </div>
             )}
 
             {draft.specifications?.length > 0 && (
-              <div className="sm:col-span-2 rounded-xl bg-[#F8FAFD] p-3">
+              <div className="sm:col-span-2 rounded-xl bg-[#F6F8F7] p-3">
                 <span className="text-[11px] font-semibold text-slate-500">Specifications</span>
-                <p className="mt-1 font-semibold text-[#0F172A]">{draft.specifications.join(', ')}</p>
+                <p className="mt-1 font-semibold text-[#16231E]">{draft.specifications.join(', ')}</p>
               </div>
             )}
           </div>
 
           {finalPrompt && (
-            <div className="rounded-2xl border border-[#BDECE4] bg-[#EFFBF8] p-4 space-y-1.5">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#0F766E]">
+            <div className="rounded-2xl border border-[#C5E2D4] bg-[#EFFBF8] p-4 space-y-1.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#134234]">
                 Final Generated Input Prompt
               </p>
-              <p className="text-xs leading-relaxed text-[#0F172A]">{finalPrompt}</p>
+              <p className="text-xs leading-relaxed text-[#16231E]">{finalPrompt}</p>
             </div>
           )}
         </div>

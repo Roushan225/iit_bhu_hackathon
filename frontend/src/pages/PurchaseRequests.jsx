@@ -38,7 +38,7 @@ export default function PurchaseRequests() {
       key: 'requestId',
       label: 'Request ID',
       sortable: true,
-      render: (row) => <span className="font-mono text-xs font-bold text-[#5B21B6]">{row.requestId}</span>,
+      render: (row) => <span className="font-mono text-xs font-bold text-[#175240]">{row.requestId}</span>,
     },
     {
       key: 'title',
@@ -46,7 +46,7 @@ export default function PurchaseRequests() {
       sortable: true,
       render: (row) => (
         <div>
-          <p className="font-semibold text-[#1E1B4B]">{row.title}</p>
+          <p className="font-semibold text-[#16231E]">{row.title}</p>
           <p className="text-xs text-slate-500">
             {row.itemName} · {row.category}
           </p>
@@ -59,7 +59,7 @@ export default function PurchaseRequests() {
       sortable: true,
       render: (row) => (
         <div className="text-xs">
-          <p className="font-medium text-[#1E1B4B]">{row.requestedBy}</p>
+          <p className="font-medium text-[#16231E]">{row.requestedBy}</p>
         </div>
       ),
     },
@@ -71,7 +71,7 @@ export default function PurchaseRequests() {
       sortValue: (row) => Number(row.estimatedTotalCost) || 0,
       render: (row) => (
         <div className="text-right tabular-nums">
-          <p className="font-bold text-[#1E1B4B]">{formatCurrency(row.estimatedTotalCost, false, row.currency)}</p>
+          <p className="font-bold text-[#16231E]">{formatCurrency(row.estimatedTotalCost, false, row.currency)}</p>
           <p className="text-[11px] text-slate-500">
             {row.quantity} × {formatCurrency(row.estimatedUnitPrice, false, row.currency)}
           </p>
@@ -120,7 +120,7 @@ export default function PurchaseRequests() {
               setSelectedRequestId(row._id);
             }}
           >
-            <Eye className="h-3.5 w-3.5 text-[#4F46E5]" />
+            <Eye className="h-3.5 w-3.5 text-[#1B5E4A]" />
             Manage
           </Button>
         </div>
@@ -137,7 +137,7 @@ export default function PurchaseRequests() {
         actions={
           <>
             <Button variant="secondary" onClick={() => loadPurchaseRequests()} loading={requestsLoading}>
-              <RefreshCw className={`h-3.5 w-3.5 text-[#4F46E5] ${requestsLoading ? 'hidden' : ''}`} />
+              <RefreshCw className={`h-3.5 w-3.5 text-[#1B5E4A] ${requestsLoading ? 'hidden' : ''}`} />
               Refresh
             </Button>
             <Button to="/requests/new" variant="primary">
@@ -171,8 +171,8 @@ export default function PurchaseRequests() {
                     onClick={() => setStatusFilter(tab)}
                     className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                       statusFilter === tab
-                        ? 'bg-[#1E1B4B] text-white'
-                        : 'bg-[#F8F7FC] text-slate-600 hover:bg-[#E4EFFB]'
+                        ? 'bg-[#16231E] text-white'
+                        : 'bg-[#F5F8F6] text-slate-600 hover:bg-[#E4EFFB]'
                     }`}
                   >
                     {tab}

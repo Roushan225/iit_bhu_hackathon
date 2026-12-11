@@ -79,13 +79,13 @@ export default function RequestDetailModal({ requestId, isOpen, onClose }) {
       ) : request ? (
         <div className="space-y-5">
           {/* Top summary */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E4E6F1] bg-[#F9F8FC] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DCE3DF] bg-[#F7FAF8] p-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#5B21B6] shadow-2xs">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#175240] shadow-2xs">
                 <Package className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-xs font-bold text-[#1E1B4B]">{request.itemName}</p>
+                <p className="text-xs font-bold text-[#16231E]">{request.itemName}</p>
                 <p className="text-[11px] text-slate-500">{request.category}</p>
               </div>
             </div>
@@ -95,27 +95,27 @@ export default function RequestDetailModal({ requestId, isOpen, onClose }) {
           </div>
 
           {/* Financials & dates */}
-          <div className="grid grid-cols-2 gap-4 rounded-2xl border border-[#EDF3FA] bg-[#FAFBFD] p-4 text-xs sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 rounded-2xl border border-[#E8EFEA] bg-[#F7FAF8] p-4 text-xs sm:grid-cols-4">
             <div>
               <span className="block text-slate-400">Quantity</span>
-              <span className="mt-0.5 font-bold text-[#1E1B4B] tabular-nums">{request.quantity} units</span>
+              <span className="mt-0.5 font-bold text-[#16231E] tabular-nums">{request.quantity} units</span>
             </div>
             <div>
               <span className="block text-slate-400">Est. Unit Price</span>
-              <span className="mt-0.5 font-bold text-[#1E1B4B] tabular-nums">
+              <span className="mt-0.5 font-bold text-[#16231E] tabular-nums">
                 {formatCurrency(request.estimatedUnitPrice, false, request.currency)}
               </span>
             </div>
             <div>
               <span className="block text-slate-400">Est. Total Cost</span>
-              <span className="mt-0.5 font-display text-sm font-extrabold text-[#5B21B6] tabular-nums">
+              <span className="mt-0.5 font-display text-sm font-extrabold text-[#175240] tabular-nums">
                 {formatCurrency(request.estimatedTotalCost, false, request.currency)}
               </span>
             </div>
             <div>
               <span className="block text-slate-400">Target Delivery</span>
-              <span className="mt-0.5 inline-flex items-center gap-1 font-mono font-semibold text-[#1E1B4B]">
-                <Calendar className="h-3 w-3 text-[#14B8A6]" />
+              <span className="mt-0.5 inline-flex items-center gap-1 font-mono font-semibold text-[#16231E]">
+                <Calendar className="h-3 w-3 text-[#217A5E]" />
                 {String(request.requiredDeliveryDate).slice(0, 10)}
               </span>
             </div>
@@ -123,11 +123,11 @@ export default function RequestDetailModal({ requestId, isOpen, onClose }) {
 
           {/* Description & Justification */}
           <div className="space-y-3 text-xs">
-            <div className="rounded-2xl border border-[#ECEEF6] bg-white p-4">
+            <div className="rounded-2xl border border-[#E7ECE9] bg-white p-4">
               <p className="font-bold uppercase tracking-wider text-slate-400 text-[10px]">Description</p>
               <p className="mt-1.5 leading-relaxed text-slate-700">{request.description}</p>
             </div>
-            <div className="rounded-2xl border border-[#ECEEF6] bg-white p-4">
+            <div className="rounded-2xl border border-[#E7ECE9] bg-white p-4">
               <p className="font-bold uppercase tracking-wider text-slate-400 text-[10px]">Business Justification</p>
               <p className="mt-1.5 leading-relaxed text-slate-700">{request.justification}</p>
             </div>
@@ -136,15 +136,15 @@ export default function RequestDetailModal({ requestId, isOpen, onClose }) {
           {/* Metadata */}
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
             <span className="inline-flex items-center gap-1">
-              <User className="h-3.5 w-3.5 text-[#4F46E5]" />
-              Requested by <strong className="text-[#1E1B4B]">{request.requestedBy}</strong>
+              <User className="h-3.5 w-3.5 text-[#1B5E4A]" />
+              Requested by <strong className="text-[#16231E]">{request.requestedBy}</strong>
             </span>
             <span className="font-mono">Created: {String(request.createdAt).slice(0, 10)}</span>
           </div>
 
           <Link className="inline-block text-sm font-semibold text-teal-700 underline" onClick={onClose} to={'/ai-workspace?request=' + encodeURIComponent(request.requestId)}>Review evaluation and order approval →</Link>
           {/* Status Update Form */}
-          <form onSubmit={handleStatusUpdate} className="space-y-3.5 border-t border-[#EDF3FA] pt-4">
+          <form onSubmit={handleStatusUpdate} className="space-y-3.5 border-t border-[#E8EFEA] pt-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FormField label="Update request record status" hint="Order approvals are recorded in the evaluation workspace.">
                 <SelectInput value={nextStatus} onChange={(e) => setNextStatus(e.target.value)}>
@@ -167,7 +167,7 @@ export default function RequestDetailModal({ requestId, isOpen, onClose }) {
 
             {saveError && <ErrorBanner title="Update failed" message={saveError} />}
             {saveMessage && (
-              <div className="flex items-center gap-2 rounded-xl border border-[#BDECE4] bg-[#E6F8F5] px-3.5 py-2 text-xs font-semibold text-[#0F766E]">
+              <div className="flex items-center gap-2 rounded-xl border border-[#C5E2D4] bg-[#EAF3EF] px-3.5 py-2 text-xs font-semibold text-[#134234]">
                 <CheckCircle2 className="h-4 w-4" />
                 {saveMessage}
               </div>
@@ -177,14 +177,14 @@ export default function RequestDetailModal({ requestId, isOpen, onClose }) {
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl border border-[#E4E6F1] px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-[#F8F7FC]"
+                className="rounded-xl border border-[#DCE3DF] px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-[#F5F8F6]"
               >
                 Close
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#5B21B6] px-4 py-2 text-xs font-semibold text-white transition hover:brightness-105 disabled:opacity-60"
+                className="rounded-xl bg-gradient-to-r from-[#1B5E4A] to-[#175240] px-4 py-2 text-xs font-semibold text-white transition hover:brightness-105 disabled:opacity-60"
               >
                 {saving ? 'Updating Status...' : 'Save Status'}
               </button>

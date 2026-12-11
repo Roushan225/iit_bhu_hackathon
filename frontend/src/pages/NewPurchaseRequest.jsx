@@ -182,10 +182,10 @@ export default function NewPurchaseRequest() {
             {/* Section 1: Item & Title */}
             <div className="space-y-4">
               <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#F3F0FF] text-[11px] font-bold text-[#5B21B6]">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#EAF3EF] text-[11px] font-bold text-[#175240]">
                   1
                 </span>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#1E1B4B]">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#16231E]">
                   Request Title &amp; Product Details
                 </h3>
               </div>
@@ -223,12 +223,12 @@ export default function NewPurchaseRequest() {
             </div>
 
             {/* Section 2: Description, Specs & Justification */}
-            <div className="space-y-4 border-t border-[#EDF3FA] pt-6">
+            <div className="space-y-4 border-t border-[#E8EFEA] pt-6">
               <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E6F8F5] text-[11px] font-bold text-[#0F766E]">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#EAF3EF] text-[11px] font-bold text-[#134234]">
                   2
                 </span>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#1E1B4B]">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#16231E]">
                   Specifications, Description &amp; Justification
                 </h3>
               </div>
@@ -269,18 +269,18 @@ export default function NewPurchaseRequest() {
             </div>
 
             {/* Section 3: Costing and timeline */}
-            <div className="space-y-4 border-t border-[#EDF3FA] pt-6">
+            <div className="space-y-4 border-t border-[#E8EFEA] pt-6">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#F3F0FF] text-[11px] font-bold text-[#5B21B6]">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#EAF3EF] text-[11px] font-bold text-[#175240]">
                     3
                   </span>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#1E1B4B]">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#16231E]">
                     Quantity, Cost &amp; Delivery
                   </h3>
                 </div>
-                <div className="rounded-full border border-[#DDD6FE] bg-[#F8F7FC] px-3 py-1 text-xs font-semibold text-[#1E1B4B] tabular-nums">
-                  Est. Total: <span className="text-[#5B21B6]">{formatCurrency(previewTotal, false, form.currency)}</span>
+                <div className="rounded-full border border-[#CEE2D8] bg-[#F5F8F6] px-3 py-1 text-xs font-semibold text-[#16231E] tabular-nums">
+                  Est. Total: <span className="text-[#175240]">{formatCurrency(previewTotal, false, form.currency)}</span>
                 </div>
               </div>
 
@@ -331,7 +331,7 @@ export default function NewPurchaseRequest() {
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 border-t border-[#EDF3FA] pt-5">
+            <div className="flex items-center justify-end gap-3 border-t border-[#E8EFEA] pt-5">
               <button
                 type="button"
                 onClick={() => {
