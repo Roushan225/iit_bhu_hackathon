@@ -24,18 +24,18 @@ export default function ApprovalDecisionLogSection({ approvals = [], onSelectApp
         action={<Badge variant="navy">{recentDecisions.length} Latest Events</Badge>}
       />
 
-      <div className="divide-y divide-[#EFF5FC]">
+      <div className="divide-y divide-[#F1F1F7]">
         {recentDecisions.map((entry) => (
           <div
             key={entry.id}
             onClick={() => onSelectApproval?.(entry.parentApproval)}
-            className="flex cursor-pointer flex-col justify-between gap-2 px-6 py-3.5 text-xs transition hover:bg-[#F7FAFF] sm:flex-row sm:items-center"
+            className="flex cursor-pointer flex-col justify-between gap-2 px-6 py-3.5 text-xs transition hover:bg-[#F9F8FC] sm:flex-row sm:items-center"
           >
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono font-bold text-[#2563EB]">{entry.approvalId}</span>
-                <span className="font-mono font-semibold text-[#13294B]">{entry.poNumber}</span>
-                <span className="font-semibold text-[#13294B]">{entry.action}</span>
+                <span className="font-mono font-bold text-[#5B21B6]">{entry.approvalId}</span>
+                <span className="font-mono font-semibold text-[#1E1B4B]">{entry.poNumber}</span>
+                <span className="font-semibold text-[#1E1B4B]">{entry.action}</span>
               </div>
               <p className="mt-0.5 truncate text-slate-600">
                 {entry.itemName} • {entry.comment}

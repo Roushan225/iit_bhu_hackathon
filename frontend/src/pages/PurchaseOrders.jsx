@@ -1,25 +1,132 @@
-import { RefreshCw } from 'lucide-react';
-import { useWorkflowHistory } from '../hooks/useWorkflowHistory';
 import { Link } from 'react-router-dom';
+import { ArrowUpRight, Bot, ClipboardCheck, ReceiptText, RefreshCw } from 'lucide-react';
+import Badge from '../components/common/Badge';
+import Button from '../components/common/Button';
+import { Card } from '../components/common/Card';
+import DataTable from '../components/common/DataTable';
+import PageHeader from '../components/common/PageHeader';
+import { useWorkflowHistory } from '../hooks/useWorkflowHistory';
+import { formatCurrency, getStatusVariant } from '../utils/formatters';
 
 export default function PurchaseOrders() {
   const { workflows, loading, error, load } = useWorkflowHistory();
-  const orders = workflows.map(({ response, workflowId }) => ({
-    order: response?.mock_purchase_order,
-    request: response?.purchase_request_id,
-    workflowId,
-  })).filter(({ order }) => order);
+
+  const orders = workflows
+    .map(({ response, workflowId }) => ({
+      order: response?.mock_purchase_order,
+      request: response?.purchase_request_id,
+      workflowId,
+    }))
+    .filter(({ order }) => order)
+    .map(({ order, request, workflowId }) => ({
+      id: order.order_id || workflowId,
+      orderId: order.order_id,
+      request,
+      vendorName: order.vendor_name,
+      amount: order.amount,
+      currency: order.currency,
+      status: order.status || 'PO Generated',
+    }));
+
+  const columns = [
+    {
+      key: 'orderId',
+      label: 'Order ID',
+      sortable: true,
+      render: (row) => (
+        <span className="font-mono text-xs font-bold text-[#1E1B4B]">{row.orderId}</span>
+      ),
+    },
+    {
+      key: 'request',
+      label: 'Request',
+      sortable: true,
+      render: (row) => (
+        <Link
+          className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[#5B21B6] transition-colors hover:text-[#4338CA] hover:underline"
+          to={'/ai-workspace?request=' + encodeURIComponent(row.request)}
+        >
+          {row.request}
+          <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+        </Link>
+      ),
+    },
+    {
+      key: 'vendorName',
+      label: 'Vendor',
+      sortable: true,
+      render: (row) => <span className="font-semibold text-[#1E1B4B]">{row.vendorName}</span>,
+    },
+    {
+      key: 'amount',
+      label: 'Order Amount',
+      align: 'right',
+      sortable: true,
+      sortValue: (row) => Number(row.amount) || 0,
+      render: (row) => (
+        <span className="font-bold tabular-nums text-[#1E1B4B]">
+          {formatCurrency(row.amount, false, row.currency)}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      sortable: true,
+      render: (row) => (
+        <Badge variant={getStatusVariant(row.status)} dot>
+          {row.status}
+        </Badge>
+      ),
+    },
+  ];
 
   return (
-    <section className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div><h1 className="text-2xl font-bold text-[#13294B]">Purchase orders</h1><p className="mt-1 text-sm text-slate-500">Mock purchase orders recorded after human approval.</p></div>
-        <button onClick={load} type="button" className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Refresh</button>
-      </header>
-      {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
-      {error ? null : loading ? <p className="text-sm text-slate-500">Loading saved orders…</p> : orders.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-10 text-center text-sm text-slate-500">No purchase orders have been created yet. Run a procurement evaluation and approve its recommendation to create one.</div>
-      ) : <div className="overflow-x-auto rounded-xl border bg-white"><table className="w-full min-w-[650px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Order</th><th className="p-3">Request</th><th className="p-3">Vendor</th><th className="p-3">Amount</th><th className="p-3">Status</th></tr></thead><tbody>{orders.map(({ order, request, workflowId }) => <tr key={order.order_id || workflowId} className="border-t"><td className="p-3 font-mono">{order.order_id}</td><td className="p-3"><Link className="text-teal-700 underline" to={'/ai-workspace?request=' + encodeURIComponent(request)}>{request}</Link></td><td className="p-3">{order.vendor_name}</td><td className="p-3">{order.amount} {order.currency}</td><td className="p-3">{order.status}</td></tr>)}</tbody></table></div>}
+    <section className="space-y-6">
+      <PageHeader
+        eyebrow="Fulfillment Ledger"
+        title="Purchase Orders"
+        badge={
+          !loading && !error ? (
+            <Badge variant="navy" dot>
+              {orders.length} issued
+            </Badge>
+          ) : null
+        }
+        subtitle="Mock purchase orders automatically recorded after human approval."
+        actions={
+          <Button variant="secondary" onClick={load} loading={loading}>
+            <RefreshCw className={`h-3.5 w-3.5 text-[#4F46E5] ${loading ? 'hidden' : ''}`} />
+            Refresh
+          </Button>
+        }
+      />
+
+      <Card className="overflow-hidden">
+        <DataTable
+          columns={columns}
+          data={orders}
+          keyField="id"
+          loading={loading}
+          error={error}
+          onRetry={load}
+          ariaLabel="Purchase orders table"
+          emptyTitle="No purchase orders created yet"
+          emptyDescription="Run an agent procurement evaluation and approve its recommendation to generate a purchase order."
+          emptyAction={
+            <div className="flex flex-wrap justify-center gap-2.5">
+              <Button to="/approvals" variant="secondary" size="sm">
+                <ClipboardCheck className="h-3.5 w-3.5 text-[#0D9488]" />
+                Review Approvals
+              </Button>
+              <Button to="/ai-workspace" variant="primary" size="sm">
+                <Bot className="h-3.5 w-3.5" />
+                Open AI Workspace
+              </Button>
+            </div>
+          }
+        />
+      </Card>
     </section>
   );
 }
