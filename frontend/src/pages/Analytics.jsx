@@ -1,27 +1,170 @@
 import { Link } from 'react-router-dom';
-import { formatCurrency } from '../utils/formatters';
-import { RefreshCw } from 'lucide-react';
+import { ArrowUpRight, BarChart3, Boxes, ClipboardList, Clock, RefreshCw, Wallet } from 'lucide-react';
+import Badge from '../components/common/Badge';
+import Button from '../components/common/Button';
+import { Card, CardHeader, StatCard } from '../components/common/Card';
+import DataTable from '../components/common/DataTable';
+import PageHeader from '../components/common/PageHeader';
+import { ErrorBanner } from '../components/common/StateFeedback';
 import { useProcurement } from '../context/ProcurementContext';
 import { useWorkflowHistory } from '../hooks/useWorkflowHistory';
+import { formatCurrency, getStatusVariant } from '../utils/formatters';
 
 export default function Analytics() {
-  const { purchaseRequests, vendors, inventory, quotations, requestsLoading, vendorsLoading, inventoryLoading, quotationsLoading, requestsError, vendorsError, inventoryError, quotationsError } = useProcurement();
+  const {
+    purchaseRequests,
+    vendors,
+    inventory,
+    quotations,
+    requestsLoading,
+    vendorsLoading,
+    inventoryLoading,
+    quotationsLoading,
+    requestsError,
+    vendorsError,
+    inventoryError,
+    quotationsError,
+  } = useProcurement();
   const { workflows, loading, error, load } = useWorkflowHistory();
+
   const recordsLoading = requestsLoading || vendorsLoading || inventoryLoading || quotationsLoading;
   const recordsError = requestsError || vendorsError || inventoryError || quotationsError;
   const pending = purchaseRequests.filter((r) => ['Pending', 'Under Review'].includes(r.status)).length;
+
   const estimates = {};
   for (const request of purchaseRequests) {
     const currency = request.currency || 'USD';
-    estimates[currency] = (estimates[currency] || 0) + Number(request.estimatedTotalCost);
+    estimates[currency] = (estimates[currency] || 0) + Number(request.estimatedTotalCost || 0);
   }
-  const estimatedValue = Object.entries(estimates)
-    .map(([currency, total]) => formatCurrency(total, false, currency)).join(' · ') || '—';
-  return <section className="space-y-5">
-    <header className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold text-[#13294B]">Procurement analytics</h1><p className="mt-1 text-sm text-slate-500">Summary calculated from saved database records and workflow history.</p></div><button onClick={load} type="button" className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"><RefreshCw className="h-4 w-4"/>Refresh</button></header>
-    {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
-    {recordsError && <p className="review-error" role="alert">{recordsError}</p>}
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[["Purchase requests", purchaseRequests.length], ["Estimated request value", estimatedValue], ["Pending requests", pending], ["Vendors / stock items / quotes", `${vendors.length} / ${inventory.length} / ${quotations.length}`]].map(([label, value]) => <article key={label} className="rounded-xl border bg-white p-5"><p className="text-xs text-slate-500">{label}</p><p className="mt-2 text-2xl font-bold text-[#13294B]">{recordsLoading ? '…' : recordsError ? '—' : value}</p></article>)}</div>
-    <article className="rounded-xl border bg-white p-5"><h2 className="font-semibold text-[#13294B]">Saved workflow evaluations</h2>{error ? null : loading ? <p className="mt-3 text-sm text-slate-500">Loading…</p> : workflows.length === 0 ? <p className="mt-3 text-sm text-slate-500">No workflow history has been saved yet.</p> : <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[600px] text-left text-sm"><thead className="text-xs text-slate-500"><tr><th className="py-2">Workflow</th><th className="py-2">Request</th><th className="py-2">Status</th><th className="py-2">Recommendation</th></tr></thead><tbody>{workflows.map((wf) => <tr key={wf.workflowId} className="border-t"><td className="py-2 font-mono">{wf.workflowId}</td><td className="py-2"><Link className="text-teal-700 underline" to={'/ai-workspace?request=' + encodeURIComponent(wf.requestId)}>{wf.requestId}</Link></td><td className="py-2">{wf.status?.replaceAll('_', ' ')}</td><td className="py-2">{wf.response?.recommended_vendor || 'No recommendation'}</td></tr>)}</tbody></table></div>}</article>
-  </section>;
+  const estimatedValue =
+    Object.entries(estimates)
+      .map(([currency, total]) => formatCurrency(total, false, currency))
+      .join(' · ') || '—';
+
+  const columns = [
+    {
+      key: 'workflowId',
+      label: 'Workflow ID',
+      sortable: true,
+      render: (row) => <span className="font-mono text-xs font-semibold text-[#0F172A]">{row.workflowId}</span>,
+    },
+    {
+      key: 'requestId',
+      label: 'Request',
+      sortable: true,
+      render: (row) => (
+        <Link
+          className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[#5B21B6] hover:underline"
+          to={'/ai-workspace?request=' + encodeURIComponent(row.requestId)}
+        >
+          {row.requestId}
+          <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+        </Link>
+      ),
+    },
+    {
+      key: 'status',
+      label: 'Workflow Status',
+      sortable: true,
+      render: (row) => {
+        const label = (row.status || 'unknown').replaceAll('_', ' ');
+        return (
+          <Badge variant={getStatusVariant(label)} dot>
+            {label}
+          </Badge>
+        );
+      },
+    },
+    {
+      key: 'recommendation',
+      label: 'Recommendation',
+      render: (row) => (
+        <span className="font-medium text-[#0F172A]">
+          {row.response?.recommended_vendor || 'No recommendation'}
+        </span>
+      ),
+    },
+  ];
+
+  return (
+    <section className="space-y-6">
+      <PageHeader
+        eyebrow="Operational Insights"
+        title="Procurement Analytics"
+        badge={
+          !loading && !error ? (
+            <Badge variant="navy" dot>
+              {workflows.length} runs
+            </Badge>
+          ) : null
+        }
+        subtitle="Live operational totals calculated from saved database records and agent workflow history."
+        actions={
+          <Button variant="secondary" onClick={load} loading={loading}>
+            <RefreshCw className={`h-3.5 w-3.5 text-[#5B21B6] ${loading ? 'hidden' : ''}`} />
+            Refresh
+          </Button>
+        }
+      />
+
+      {error && <ErrorBanner title="Could not load workflow history" message={error} onRetry={load} />}
+      {recordsError && <ErrorBanner title="Some database counts failed to load" message={recordsError} />}
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          title="Purchase Requests"
+          value={recordsLoading ? '…' : recordsError ? '—' : purchaseRequests.length}
+          subtitle="Total saved requisitions"
+          icon={ClipboardList}
+          accent="navy"
+        />
+        <StatCard
+          title="Estimated Request Value"
+          value={recordsLoading ? '…' : recordsError ? '—' : estimatedValue}
+          subtitle="Across active currencies"
+          icon={Wallet}
+          accent="sky"
+        />
+        <StatCard
+          title="Pending Requests"
+          value={recordsLoading ? '…' : recordsError ? '—' : pending}
+          subtitle="Pending or under review"
+          icon={Clock}
+          accent="amber"
+        />
+        <StatCard
+          title="Vendors / Stock / Quotes"
+          value={
+            recordsLoading
+              ? '…'
+              : recordsError
+              ? '—'
+              : `${vendors.length} / ${inventory.length} / ${quotations.length}`
+          }
+          subtitle="Directory & catalogue records"
+          icon={Boxes}
+          accent="teal"
+        />
+      </div>
+
+      <Card className="overflow-hidden">
+        <CardHeader
+          title="Saved Workflow Evaluations"
+          subtitle="Historical multi-agent evaluation runs and vendor recommendations"
+          action={<BarChart3 className="h-4 w-4 text-slate-400" aria-hidden="true" />}
+        />
+        <DataTable
+          columns={columns}
+          data={workflows}
+          keyField="workflowId"
+          loading={loading}
+          error={error}
+          onRetry={load}
+          emptyTitle="No workflow history saved yet"
+          emptyDescription="Run an AI evaluation on a purchase request to populate analytics here."
+          ariaLabel="Saved workflow evaluations"
+        />
+      </Card>
+    </section>
+  );
 }

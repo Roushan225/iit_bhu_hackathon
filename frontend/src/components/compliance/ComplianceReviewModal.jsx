@@ -39,7 +39,7 @@ export default function ComplianceReviewModal({ review, isOpen, onClose, onToggl
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-[#DCE7F5] px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-[#F4F8FE]"
+            className="rounded-xl border border-[#E4E6F1] px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-[#F8F7FC]"
           >
             Close
           </button>
@@ -58,8 +58,8 @@ export default function ComplianceReviewModal({ review, isOpen, onClose, onToggl
       }
     >
       <div className="space-y-5 text-xs">
-        <div className="flex items-start gap-2.5 rounded-2xl border border-[#CFE2FA] bg-[#EBF4FF]/70 px-4 py-3 text-[#13294B]">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
+        <div className="flex items-start gap-2.5 rounded-2xl border border-[#DDD6FE] bg-[#F3F0FF]/70 px-4 py-3 text-[#1E1B4B]">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#5B21B6]" />
           <span>
             <strong>Simulated Compliance Action:</strong> Updating checklist items or completing this review modifies
             local React demonstration state only and does not represent real backend verification.
@@ -67,10 +67,10 @@ export default function ComplianceReviewModal({ review, isOpen, onClose, onToggl
         </div>
 
         {/* Summary Strip */}
-        <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E2ECF7] bg-[#F7FAFF] p-4 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E6E8F2] bg-[#F9F8FC] p-4 sm:grid-cols-4">
           <div>
             <span className="block text-slate-400">Quotation Amount</span>
-            <span className="mt-0.5 font-display text-sm font-bold text-[#13294B] tabular-nums">
+            <span className="mt-0.5 font-display text-sm font-bold text-[#1E1B4B] tabular-nums">
               {formatINR(review.quotationAmount)}
             </span>
           </div>
@@ -112,7 +112,7 @@ export default function ComplianceReviewModal({ review, isOpen, onClose, onToggl
                   className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left transition ${
                     checked
                       ? 'border-[#BDECE4] bg-[#E6F8F5]/60 text-[#0F766E]'
-                      : 'border-[#E8F0FA] bg-[#FAFBFD] text-slate-600 hover:bg-[#F2F7FD]'
+                      : 'border-[#ECEEF6] bg-[#FAFBFD] text-slate-600 hover:bg-[#F8F7FC]'
                   }`}
                 >
                   {checked ? (
@@ -128,8 +128,8 @@ export default function ComplianceReviewModal({ review, isOpen, onClose, onToggl
         </div>
 
         {/* Findings */}
-        <div className="rounded-2xl border border-[#E8F0FA] bg-[#F8FBFF] p-4 space-y-1.5">
-          <p className="font-bold text-[#13294B]">Verification Findings</p>
+        <div className="rounded-2xl border border-[#ECEEF6] bg-[#FAF9FD] p-4 space-y-1.5">
+          <p className="font-bold text-[#1E1B4B]">Verification Findings</p>
           <ul className="space-y-1 text-slate-600">
             {review.findings.map((f, idx) => (
               <li key={idx}>• {f}</li>

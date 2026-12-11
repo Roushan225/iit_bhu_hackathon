@@ -671,11 +671,11 @@ export const ANALYTICS_DATA = {
     { month: 'Dec', actual: 116822, budget: 145000, savings: 18900 },
   ],
   categorySpend: [
-    { category: 'IT Infrastructure', amount: 312400, percentage: 38, color: '#3B82F6' },
+    { category: 'IT Infrastructure', amount: 312400, percentage: 38, color: '#4F46E5' },
     { category: 'Cloud & Networking', amount: 205500, percentage: 25, color: '#14B8A6' },
-    { category: 'R&D Equipment', amount: 147900, percentage: 18, color: '#60A5FA' },
+    { category: 'R&D Equipment', amount: 147900, percentage: 18, color: '#8B5CF6' },
     { category: 'Workplace & Facilities', amount: 90400, percentage: 11, color: '#5EEAD4' },
-    { category: 'Cybersecurity', amount: 65800, percentage: 8, color: '#93C5FD' },
+    { category: 'Cybersecurity', amount: 65800, percentage: 8, color: '#C4B5FD' },
   ],
   cycleTimeTrend: [
     { label: 'W1', manualHours: 48, aiHours: 6.2 },

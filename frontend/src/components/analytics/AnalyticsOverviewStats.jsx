@@ -24,9 +24,9 @@ export function AnalyticsFilterBar({
     <Card className="p-5 space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="font-display text-sm font-bold text-[#13294B]">Global Analytics Filters</h2>
+          <h2 className="font-display text-sm font-bold text-[#1E1B4B]">Global Analytics Filters</h2>
           <p className="text-xs text-slate-500">
-            Filtering <strong className="text-[#13294B]">{filteredCount}</strong> of {totalCount} demonstration PO
+            Filtering <strong className="text-[#1E1B4B]">{filteredCount}</strong> of {totalCount} demonstration PO
             records (Currency: ₹, Time: days, Qty: counts)
           </p>
         </div>
@@ -36,7 +36,7 @@ export function AnalyticsFilterBar({
             <button
               type="button"
               onClick={onReset}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE7F5] bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-[#EBF4FF] hover:text-[#2563EB]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E4E6F1] bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-[#F3F0FF] hover:text-[#5B21B6]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Reset Filters
@@ -45,7 +45,7 @@ export function AnalyticsFilterBar({
           <button
             type="button"
             onClick={onExportSummary}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#13294B] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#1e3c6d]"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E1B4B] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#1e3c6d]"
           >
             <Download className="h-3.5 w-3.5" />
             Export Analytics CSV (Demo)

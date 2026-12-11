@@ -36,14 +36,14 @@ export default function PendingReviewsTable({ reviews, departments, onSelectRevi
     {
       key: 'requestId',
       label: 'Request ID',
-      render: (row) => <span className="font-mono text-xs font-bold text-[#2563EB]">{row.requestId}</span>,
+      render: (row) => <span className="font-mono text-xs font-bold text-[#5B21B6]">{row.requestId}</span>,
     },
     {
       key: 'itemName',
       label: 'Purchase Item',
       render: (row) => (
         <div>
-          <p className="font-semibold text-[#13294B]">{row.itemName}</p>
+          <p className="font-semibold text-[#1E1B4B]">{row.itemName}</p>
           <p className="text-[11px] text-slate-500">{row.vendorName}</p>
         </div>
       ),
@@ -51,14 +51,14 @@ export default function PendingReviewsTable({ reviews, departments, onSelectRevi
     {
       key: 'department',
       label: 'Department',
-      render: (row) => <span className="text-xs font-medium text-[#13294B]">{row.department}</span>,
+      render: (row) => <span className="text-xs font-medium text-[#1E1B4B]">{row.department}</span>,
     },
     {
       key: 'requestedAmount',
       label: 'Requested Amount',
       align: 'right',
       render: (row) => (
-        <span className="font-bold text-[#13294B] tabular-nums">{formatINR(row.requestedAmount)}</span>
+        <span className="font-bold text-[#1E1B4B] tabular-nums">{formatINR(row.requestedAmount)}</span>
       ),
     },
     {
@@ -97,7 +97,7 @@ export default function PendingReviewsTable({ reviews, departments, onSelectRevi
             e.stopPropagation();
             onSelectReview(row);
           }}
-          className="inline-flex items-center gap-1 rounded-xl border border-[#DCE7F5] bg-white px-3 py-1.5 text-xs font-semibold text-[#2563EB] hover:bg-[#EBF4FF]"
+          className="inline-flex items-center gap-1 rounded-xl border border-[#E4E6F1] bg-white px-3 py-1.5 text-xs font-semibold text-[#5B21B6] hover:bg-[#F3F0FF]"
         >
           <Eye className="h-3.5 w-3.5" />
           Review
@@ -125,7 +125,7 @@ export default function PendingReviewsTable({ reviews, departments, onSelectRevi
         }
       />
 
-      <div className="flex flex-wrap items-center gap-3 border-b border-[#EDF3FA] bg-[#F8FBFF] px-6 py-3.5">
+      <div className="flex flex-wrap items-center gap-3 border-b border-[#EDF3FA] bg-[#FAF9FD] px-6 py-3.5">
         <div className="relative w-full sm:w-64">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
           <TextInput

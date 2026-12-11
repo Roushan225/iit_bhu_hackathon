@@ -33,42 +33,42 @@ export default function PurchaseCostBreakdown({ reviews }) {
       />
 
       <div className="grid grid-cols-1 gap-6 p-6 lg:grid-cols-3">
-        <div className="lg:col-span-2 space-y-2.5 rounded-2xl border border-[#E5EFFA] bg-[#F8FBFF] p-5 text-xs">
-          <div className="flex items-center justify-between py-2 border-b border-[#E8F0FA]">
+        <div className="lg:col-span-2 space-y-2.5 rounded-2xl border border-[#E5EFFA] bg-[#FAF9FD] p-5 text-xs">
+          <div className="flex items-center justify-between py-2 border-b border-[#ECEEF6]">
             <span className="font-medium text-slate-600">Item Subtotal ({selected.itemName})</span>
-            <span className="font-bold text-[#13294B] tabular-nums">{formatINR(costBreakdown.itemSubtotal)}</span>
+            <span className="font-bold text-[#1E1B4B] tabular-nums">{formatINR(costBreakdown.itemSubtotal)}</span>
           </div>
-          <div className="flex items-center justify-between py-2 border-b border-[#E8F0FA]">
+          <div className="flex items-center justify-between py-2 border-b border-[#ECEEF6]">
             <span className="font-medium text-slate-600">Taxes (GST @ {costBreakdown.gstRate})</span>
-            <span className="font-bold text-[#13294B] tabular-nums">+ {formatINR(costBreakdown.gstAmount)}</span>
+            <span className="font-bold text-[#1E1B4B] tabular-nums">+ {formatINR(costBreakdown.gstAmount)}</span>
           </div>
-          <div className="flex items-center justify-between py-2 border-b border-[#E8F0FA]">
+          <div className="flex items-center justify-between py-2 border-b border-[#ECEEF6]">
             <span className="font-medium text-slate-600">Shipping &amp; Delivery Charges</span>
-            <span className="font-bold text-[#13294B] tabular-nums">+ {formatINR(costBreakdown.shippingCharges)}</span>
+            <span className="font-bold text-[#1E1B4B] tabular-nums">+ {formatINR(costBreakdown.shippingCharges)}</span>
           </div>
-          <div className="flex items-center justify-between py-2 border-b border-[#E8F0FA]">
+          <div className="flex items-center justify-between py-2 border-b border-[#ECEEF6]">
             <span className="font-medium text-[#0F766E]">Negotiated Discounts</span>
             <span className="font-bold text-[#0F766E] tabular-nums">- {formatINR(costBreakdown.discounts)}</span>
           </div>
           <div className="flex items-center justify-between pt-2 text-sm">
-            <span className="font-display font-extrabold text-[#13294B]">Total Landed Cost</span>
-            <span className="font-display text-lg font-extrabold text-[#2563EB] tabular-nums">
+            <span className="font-display font-extrabold text-[#1E1B4B]">Total Landed Cost</span>
+            <span className="font-display text-lg font-extrabold text-[#5B21B6] tabular-nums">
               {formatINR(costBreakdown.totalLandedCost)}
             </span>
           </div>
         </div>
 
-        <div className="flex flex-col justify-between rounded-2xl border border-[#CFE2FA] bg-gradient-to-br from-[#EAF3FF] to-[#E6F8F5] p-5 text-xs">
+        <div className="flex flex-col justify-between rounded-2xl border border-[#DDD6FE] bg-gradient-to-br from-[#F3F0FF] to-[#E6F8F5] p-5 text-xs">
           <div className="space-y-2.5">
-            <div className="flex items-center gap-2 font-bold text-[#13294B]">
-              <Receipt className="h-4 w-4 text-[#2563EB]" />
+            <div className="flex items-center gap-2 font-bold text-[#1E1B4B]">
+              <Receipt className="h-4 w-4 text-[#5B21B6]" />
               Requisition Context
             </div>
             <p className="text-slate-600">
-              Supplier: <strong className="text-[#13294B]">{selected.vendorName}</strong>
+              Supplier: <strong className="text-[#1E1B4B]">{selected.vendorName}</strong>
             </p>
             <p className="text-slate-600">
-              Department: <strong className="text-[#13294B]">{selected.department}</strong>
+              Department: <strong className="text-[#1E1B4B]">{selected.department}</strong>
             </p>
             <p className="text-slate-600">
               Available Dept Budget: <strong className="text-[#0F766E]">{formatINR(selected.availableBudget)}</strong>

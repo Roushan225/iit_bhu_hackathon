@@ -28,10 +28,10 @@ export default function InventoryAnalyticsSection({ inventory }) {
 
       <div className="p-6 space-y-6">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          <div className="rounded-xl border border-[#DCE8F8] bg-[#F8FBFF] p-3.5">
+          <div className="rounded-xl border border-[#DCE8F8] bg-[#FAF9FD] p-3.5">
             <span className="text-[11px] font-semibold text-slate-500">Total Inventory Value</span>
-            <p className="mt-1 flex items-center gap-1 font-display text-lg font-extrabold text-[#13294B] tabular-nums">
-              <IndianRupee className="h-4 w-4 text-[#2563EB]" />
+            <p className="mt-1 flex items-center gap-1 font-display text-lg font-extrabold text-[#1E1B4B] tabular-nums">
+              <IndianRupee className="h-4 w-4 text-[#5B21B6]" />
               {formatINR(totalInventoryValueInr, true)}
             </p>
           </div>
@@ -42,9 +42,9 @@ export default function InventoryAnalyticsSection({ inventory }) {
               {totalAvailable} units
             </p>
           </div>
-          <div className="rounded-xl border border-[#CFE2FA] bg-[#EBF4FF]/60 p-3.5">
-            <span className="text-[11px] font-semibold text-[#2563EB]">Reserved Stock</span>
-            <p className="mt-1 flex items-center gap-1.5 font-display text-lg font-extrabold text-[#2563EB] tabular-nums">
+          <div className="rounded-xl border border-[#DDD6FE] bg-[#F3F0FF]/60 p-3.5">
+            <span className="text-[11px] font-semibold text-[#5B21B6]">Reserved Stock</span>
+            <p className="mt-1 flex items-center gap-1.5 font-display text-lg font-extrabold text-[#5B21B6] tabular-nums">
               <Lock className="h-4 w-4" />
               {totalReserved} units
             </p>
@@ -67,15 +67,15 @@ export default function InventoryAnalyticsSection({ inventory }) {
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* Stock Levels by Category */}
-          <div className="rounded-xl border border-[#E2ECF7] bg-[#FAFBFD] p-4 space-y-3.5">
+          <div className="rounded-xl border border-[#E6E8F2] bg-[#FAFBFD] p-4 space-y-3.5">
             <div className="flex items-center justify-between text-xs">
-              <h4 className="font-bold text-[#13294B]">Stock Levels by Category (Units)</h4>
+              <h4 className="font-bold text-[#1E1B4B]">Stock Levels by Category (Units)</h4>
               <div className="flex items-center gap-3 text-[11px]">
                 <span className="inline-flex items-center gap-1 text-slate-600">
                   <span className="h-2 w-2 rounded-full bg-[#14B8A6]" /> Available
                 </span>
                 <span className="inline-flex items-center gap-1 text-slate-600">
-                  <span className="h-2 w-2 rounded-full bg-[#3B82F6]" /> Reserved
+                  <span className="h-2 w-2 rounded-full bg-[#4F46E5]" /> Reserved
                 </span>
               </div>
             </div>
@@ -86,14 +86,14 @@ export default function InventoryAnalyticsSection({ inventory }) {
               return (
                 <div key={cat.category} className="space-y-1 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-[#13294B]">{cat.category}</span>
+                    <span className="font-semibold text-[#1E1B4B]">{cat.category}</span>
                     <span className="text-slate-600 tabular-nums">
                       {cat.availableUnits} avail • {cat.reservedUnits} reserved
                     </span>
                   </div>
-                  <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-[#E8F0FA]">
+                  <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-[#ECEEF6]">
                     <div className="h-full bg-[#14B8A6]" style={{ width: `${availW}%` }} />
-                    <div className="h-full bg-[#3B82F6]" style={{ width: `${resW}%` }} />
+                    <div className="h-full bg-[#4F46E5]" style={{ width: `${resW}%` }} />
                   </div>
                 </div>
               );
@@ -101,9 +101,9 @@ export default function InventoryAnalyticsSection({ inventory }) {
           </div>
 
           {/* Inventory Valuation by Category + Stock Health */}
-          <div className="rounded-xl border border-[#E2ECF7] bg-[#FAFBFD] p-4 space-y-3.5">
+          <div className="rounded-xl border border-[#E6E8F2] bg-[#FAFBFD] p-4 space-y-3.5">
             <div className="flex items-center justify-between text-xs">
-              <h4 className="font-bold text-[#13294B]">Inventory Distribution &amp; Value by Category (₹)</h4>
+              <h4 className="font-bold text-[#1E1B4B]">Inventory Distribution &amp; Value by Category (₹)</h4>
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0F766E]">
                 <PackageCheck className="h-3.5 w-3.5" />
                 {healthyStockCount} Healthy SKUs
@@ -113,14 +113,14 @@ export default function InventoryAnalyticsSection({ inventory }) {
             {byCategory.map((cat) => (
               <div key={cat.category} className="space-y-1 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[#13294B]">
+                  <span className="font-semibold text-[#1E1B4B]">
                     {cat.category} ({cat.skuCount} SKUs)
                   </span>
-                  <span className="font-bold text-[#2563EB] tabular-nums">{formatINR(cat.valueInr)}</span>
+                  <span className="font-bold text-[#5B21B6] tabular-nums">{formatINR(cat.valueInr)}</span>
                 </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#E8F0FA]">
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#ECEEF6]">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#2563EB] to-[#60A5FA]"
+                    className="h-full rounded-full bg-gradient-to-r from-[#5B21B6] to-[#8B5CF6]"
                     style={{ width: `${Math.round((cat.valueInr / maxCatVal) * 100)}%` }}
                   />
                 </div>

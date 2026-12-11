@@ -22,8 +22,8 @@ const STATUS_META = {
   },
   'Pending Validation': {
     icon: Clock,
-    iconClass: 'text-[#2563EB] bg-[#EBF4FF]',
-    borderClass: 'border-[#CFE2FA]',
+    iconClass: 'text-[#5B21B6] bg-[#F3F0FF]',
+    borderClass: 'border-[#DDD6FE]',
   },
 };
 
@@ -49,8 +49,8 @@ export default function FinancialValidationGrid({ reviews, onSelectReview }) {
                 onClick={() => setStatusFilter(st)}
                 className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
                   statusFilter === st
-                    ? 'bg-[#13294B] text-white'
-                    : 'border border-[#DCE7F5] bg-white text-slate-600 hover:bg-[#EBF4FF]'
+                    ? 'bg-[#1E1B4B] text-white'
+                    : 'border border-[#E4E6F1] bg-white text-slate-600 hover:bg-[#F3F0FF]'
                 }`}
               >
                 {st}
@@ -78,8 +78,8 @@ export default function FinancialValidationGrid({ reviews, onSelectReview }) {
                     <Icon className="h-4.5 w-4.5" />
                   </div>
                   <div className="min-w-0">
-                    <span className="font-mono text-xs font-bold text-[#2563EB]">{rev.requestId}</span>
-                    <h4 className="truncate text-sm font-bold text-[#13294B]">{rev.itemName}</h4>
+                    <span className="font-mono text-xs font-bold text-[#5B21B6]">{rev.requestId}</span>
+                    <h4 className="truncate text-sm font-bold text-[#1E1B4B]">{rev.itemName}</h4>
                     <p className="text-[11px] text-slate-500">{rev.department}</p>
                   </div>
                 </div>
@@ -91,7 +91,7 @@ export default function FinancialValidationGrid({ reviews, onSelectReview }) {
               <div className="grid grid-cols-2 gap-3 rounded-xl bg-white p-3 text-xs w-full border border-[#EDF3FA] tabular-nums">
                 <div>
                   <span className="block text-[10px] text-slate-400">Est. Purchase Amount</span>
-                  <span className="font-bold text-[#13294B]">{formatINR(rev.requestedAmount)}</span>
+                  <span className="font-bold text-[#1E1B4B]">{formatINR(rev.requestedAmount)}</span>
                 </div>
                 <div>
                   <span className="block text-[10px] text-slate-400">Available Dept Budget</span>

@@ -22,10 +22,10 @@ export default function FinanceComplianceInsights({ summary }) {
         />
 
         <div className="p-6 space-y-5 text-xs">
-          <div className="grid grid-cols-3 gap-3 rounded-xl border border-[#DCE8F8] bg-[#F8FBFF] p-3.5">
+          <div className="grid grid-cols-3 gap-3 rounded-xl border border-[#DCE8F8] bg-[#FAF9FD] p-3.5">
             <div>
               <span className="text-slate-500">Budget Utilization</span>
-              <p className="mt-1 font-display text-base font-extrabold text-[#13294B] tabular-nums">
+              <p className="mt-1 font-display text-base font-extrabold text-[#1E1B4B] tabular-nums">
                 {finance.utilizationPct}%
               </p>
               <p className="text-[11px] text-slate-500">
@@ -34,7 +34,7 @@ export default function FinanceComplianceInsights({ summary }) {
             </div>
             <div>
               <span className="text-slate-500">Pending Fin. Reviews</span>
-              <p className="mt-1 font-display text-base font-extrabold text-[#2563EB] tabular-nums">
+              <p className="mt-1 font-display text-base font-extrabold text-[#5B21B6] tabular-nums">
                 {finance.pendingFinanceReviews}
               </p>
             </div>
@@ -47,11 +47,11 @@ export default function FinanceComplianceInsights({ summary }) {
           </div>
 
           <div className="space-y-3">
-            <h4 className="font-bold text-[#13294B]">Department-Wise Budget Usage</h4>
+            <h4 className="font-bold text-[#1E1B4B]">Department-Wise Budget Usage</h4>
             {finance.departments.map((d) => (
               <div key={d.id} className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="font-medium text-[#13294B]">{d.department}</span>
+                  <span className="font-medium text-[#1E1B4B]">{d.department}</span>
                   <span className="text-slate-600 tabular-nums">
                     {formatINR(d.committedSpend, true)} / {formatINR(d.allocatedBudget, true)} ({d.utilizationPct}%)
                   </span>
@@ -59,7 +59,7 @@ export default function FinanceComplianceInsights({ summary }) {
                 <div className="h-2 w-full overflow-hidden rounded-full bg-[#EDF3FA]">
                   <div
                     className={`h-full rounded-full ${
-                      d.utilizationPct >= 85 ? 'bg-[#F59E0B]' : 'bg-[#3B82F6]'
+                      d.utilizationPct >= 85 ? 'bg-[#F59E0B]' : 'bg-[#4F46E5]'
                     }`}
                     style={{ width: `${Math.min(100, d.utilizationPct)}%` }}
                   />
@@ -77,8 +77,8 @@ export default function FinanceComplianceInsights({ summary }) {
                   className="flex items-center justify-between gap-2 rounded-xl border border-[#FECDD3] bg-[#FFF8F9] px-3 py-2"
                 >
                   <div>
-                    <span className="font-mono font-bold text-[#2563EB]">{req.requestId}</span>
-                    <span className="ml-2 font-semibold text-[#13294B]">{req.itemName}</span>
+                    <span className="font-mono font-bold text-[#5B21B6]">{req.requestId}</span>
+                    <span className="ml-2 font-semibold text-[#1E1B4B]">{req.itemName}</span>
                   </div>
                   <Badge variant={getStatusVariant(req.budgetStatus)}>{req.budgetStatus}</Badge>
                 </div>
@@ -130,7 +130,7 @@ export default function FinanceComplianceInsights({ summary }) {
           </div>
 
           <div className="space-y-2.5">
-            <h4 className="flex items-center gap-1.5 font-bold text-[#13294B]">
+            <h4 className="flex items-center gap-1.5 font-bold text-[#1E1B4B]">
               <ShieldAlert className="h-4 w-4 text-[#BE123C]" />
               Active High-Risk &amp; Flagged Issues
             </h4>
@@ -141,8 +141,8 @@ export default function FinanceComplianceInsights({ summary }) {
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <span className="font-mono font-bold text-[#2563EB]">{issue.requestId}</span>
-                    <span className="ml-2 font-bold text-[#13294B]">{issue.purchaseItem}</span>
+                    <span className="font-mono font-bold text-[#5B21B6]">{issue.requestId}</span>
+                    <span className="ml-2 font-bold text-[#1E1B4B]">{issue.purchaseItem}</span>
                   </div>
                   <Badge variant={getStatusVariant(issue.severity)} dot>
                     {issue.severity} Risk
