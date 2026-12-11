@@ -333,8 +333,8 @@ export default function PurchaseOrderFormModal({
         )}
 
         {/* Section 1: Basic Information */}
-        <div className="rounded-2xl border border-[#E2ECF7] bg-[#F8FBFF] p-4 space-y-4">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-[#13294B]">1. Basic Information</h4>
+        <div className="rounded-2xl border border-[#E6E8F2] bg-[#FAF9FD] p-4 space-y-4">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-[#1E1B4B]">1. Basic Information</h4>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <FormField label="PO Number" required error={errors.poNumber}>
               <TextInput
@@ -420,8 +420,8 @@ export default function PurchaseOrderFormModal({
         </div>
 
         {/* Section 2: Item Details & Live Totals */}
-        <div className="rounded-2xl border border-[#E2ECF7] bg-white p-4 space-y-4">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-[#13294B]">
+        <div className="rounded-2xl border border-[#E6E8F2] bg-white p-4 space-y-4">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-[#1E1B4B]">
             2. Item Details &amp; Pricing Calculation (₹)
           </h4>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
@@ -508,11 +508,11 @@ export default function PurchaseOrderFormModal({
             </FormField>
 
             {/* Computed Summary Strip */}
-            <div className="sm:col-span-3 rounded-xl border border-[#DCE7F5] bg-[#F2F7FD] p-3.5">
+            <div className="sm:col-span-3 rounded-xl border border-[#E4E6F1] bg-[#F8F7FC] p-3.5">
               <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-5">
                 <div>
                   <span className="text-slate-500">Subtotal</span>
-                  <p className="mt-0.5 font-semibold text-[#13294B] tabular-nums">{formatINR(totals.subtotal)}</p>
+                  <p className="mt-0.5 font-semibold text-[#1E1B4B] tabular-nums">{formatINR(totals.subtotal)}</p>
                 </div>
                 <div>
                   <span className="text-slate-500">Discount ({form.discountPercent || 0}%)</span>
@@ -520,15 +520,15 @@ export default function PurchaseOrderFormModal({
                 </div>
                 <div>
                   <span className="text-slate-500">GST ({form.gstPercent || 0}%)</span>
-                  <p className="mt-0.5 font-semibold text-[#13294B] tabular-nums">+{formatINR(totals.gstAmount)}</p>
+                  <p className="mt-0.5 font-semibold text-[#1E1B4B] tabular-nums">+{formatINR(totals.gstAmount)}</p>
                 </div>
                 <div>
                   <span className="text-slate-500">Shipping</span>
-                  <p className="mt-0.5 font-semibold text-[#13294B] tabular-nums">+{formatINR(totals.shippingCharges)}</p>
+                  <p className="mt-0.5 font-semibold text-[#1E1B4B] tabular-nums">+{formatINR(totals.shippingCharges)}</p>
                 </div>
-                <div className="border-l border-[#CFE2FA] pl-3">
-                  <span className="font-semibold text-[#2563EB]">Line Total</span>
-                  <p className="mt-0.5 font-display text-sm font-extrabold text-[#13294B] tabular-nums">
+                <div className="border-l border-[#DDD6FE] pl-3">
+                  <span className="font-semibold text-[#5B21B6]">Line Total</span>
+                  <p className="mt-0.5 font-display text-sm font-extrabold text-[#1E1B4B] tabular-nums">
                     {formatINR(totals.finalTotal)}
                   </p>
                 </div>
@@ -538,8 +538,8 @@ export default function PurchaseOrderFormModal({
         </div>
 
         {/* Section 3: Delivery & Payment */}
-        <div className="rounded-2xl border border-[#E2ECF7] bg-[#F8FBFF] p-4 space-y-4">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-[#13294B]">3. Delivery &amp; Payment Terms</h4>
+        <div className="rounded-2xl border border-[#E6E8F2] bg-[#FAF9FD] p-4 space-y-4">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-[#1E1B4B]">3. Delivery &amp; Payment Terms</h4>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <FormField label="Expected Delivery Date" required error={errors.expectedDeliveryDate}>
               <TextInput
@@ -607,13 +607,13 @@ export default function PurchaseOrderFormModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-[#DCE7F5] bg-white px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+            className="rounded-xl border border-[#E4E6F1] bg-white px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="rounded-xl bg-gradient-to-r from-[#2563EB] to-[#0D9488] px-5 py-2 text-xs font-semibold text-white shadow-sm hover:brightness-105"
+            className="rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#0D9488] px-5 py-2 text-xs font-semibold text-white shadow-sm hover:brightness-105"
           >
             {mode === 'edit' ? 'Save Draft Changes' : 'Save as Draft PO'}
           </button>

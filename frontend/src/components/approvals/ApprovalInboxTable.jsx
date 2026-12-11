@@ -87,12 +87,12 @@ export default function ApprovalInboxTable({ approvals = [], onSelectApproval })
     <button
       type="button"
       onClick={() => handleSort(field)}
-      className={`inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 hover:text-[#13294B] ${
+      className={`inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 hover:text-[#1E1B4B] ${
         alignRight ? 'ml-auto' : ''
       }`}
     >
       <span>{label}</span>
-      <ArrowDownUp className={`h-3 w-3 ${sortBy === field ? 'text-[#2563EB]' : 'text-slate-400'}`} />
+      <ArrowDownUp className={`h-3 w-3 ${sortBy === field ? 'text-[#5B21B6]' : 'text-slate-400'}`} />
     </button>
   );
 
@@ -100,14 +100,14 @@ export default function ApprovalInboxTable({ approvals = [], onSelectApproval })
     {
       key: 'id',
       label: 'Approval ID',
-      render: (row) => <span className="font-mono text-xs font-bold text-[#2563EB]">{row.id}</span>,
+      render: (row) => <span className="font-mono text-xs font-bold text-[#5B21B6]">{row.id}</span>,
     },
     {
       key: 'poNumber',
       label: 'PO Number',
       render: (row) => (
         <div>
-          <span className="font-mono text-xs font-semibold text-[#13294B]">{row.poNumber}</span>
+          <span className="font-mono text-xs font-semibold text-[#1E1B4B]">{row.poNumber}</span>
           <p className="text-[10px] text-slate-400">{row.poStatus}</p>
         </div>
       ),
@@ -122,7 +122,7 @@ export default function ApprovalInboxTable({ approvals = [], onSelectApproval })
       label: 'Purchase Item',
       render: (row) => (
         <div className="max-w-[200px]">
-          <p className="truncate text-xs font-semibold text-[#13294B]" title={row.itemName}>
+          <p className="truncate text-xs font-semibold text-[#1E1B4B]" title={row.itemName}>
             {row.itemName}
           </p>
           <p className="text-[11px] text-slate-500">Qty: {row.quantity}</p>
@@ -132,7 +132,7 @@ export default function ApprovalInboxTable({ approvals = [], onSelectApproval })
     {
       key: 'vendorName',
       label: 'Vendor Name',
-      render: (row) => <span className="text-xs font-medium text-[#13294B]">{row.vendorName}</span>,
+      render: (row) => <span className="text-xs font-medium text-[#1E1B4B]">{row.vendorName}</span>,
     },
     {
       key: 'department',
@@ -144,7 +144,7 @@ export default function ApprovalInboxTable({ approvals = [], onSelectApproval })
       label: renderSortHeader('Requested Amount', 'requestedAmount', true),
       align: 'right',
       render: (row) => (
-        <span className="text-xs font-bold text-[#13294B] tabular-nums">{formatINR(row.requestedAmount)}</span>
+        <span className="text-xs font-bold text-[#1E1B4B] tabular-nums">{formatINR(row.requestedAmount)}</span>
       ),
     },
     {
@@ -186,7 +186,7 @@ export default function ApprovalInboxTable({ approvals = [], onSelectApproval })
             e.stopPropagation();
             onSelectApproval?.(row);
           }}
-          className="inline-flex items-center gap-1 rounded-lg border border-[#DCE7F5] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#2563EB] transition hover:bg-[#EBF4FF]"
+          className="inline-flex items-center gap-1 rounded-lg border border-[#E4E6F1] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#5B21B6] transition hover:bg-[#F3F0FF]"
         >
           <Eye className="h-3.5 w-3.5" />
           Review
@@ -291,7 +291,7 @@ export default function ApprovalInboxTable({ approvals = [], onSelectApproval })
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-[#DCE7F5] bg-white px-2.5 text-slate-500 hover:bg-[#EBF4FF] hover:text-[#2563EB]"
+                className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-[#E4E6F1] bg-white px-2.5 text-slate-500 hover:bg-[#F3F0FF] hover:text-[#5B21B6]"
                 title="Reset Filters"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
@@ -313,8 +313,8 @@ export default function ApprovalInboxTable({ approvals = [], onSelectApproval })
       {filteredAndSorted.length > 0 && (
         <div className="flex flex-col items-center justify-between gap-3 border-t border-[#EDF3FA] px-6 py-3.5 text-xs text-slate-500 sm:flex-row">
           <span>
-            Page <strong className="text-[#13294B]">{safePage}</strong> of{' '}
-            <strong className="text-[#13294B]">{totalPages}</strong> ({filteredAndSorted.length} requests)
+            Page <strong className="text-[#1E1B4B]">{safePage}</strong> of{' '}
+            <strong className="text-[#1E1B4B]">{totalPages}</strong> ({filteredAndSorted.length} requests)
           </span>
 
           <div className="flex items-center gap-1.5">
@@ -322,7 +322,7 @@ export default function ApprovalInboxTable({ approvals = [], onSelectApproval })
               type="button"
               disabled={safePage <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#DCE7F5] bg-white px-2.5 py-1.5 font-semibold text-[#13294B] transition hover:bg-[#F2F7FD] disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#E4E6F1] bg-white px-2.5 py-1.5 font-semibold text-[#1E1B4B] transition hover:bg-[#F8F7FC] disabled:cursor-not-allowed disabled:opacity-45"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
               Prev
@@ -334,8 +334,8 @@ export default function ApprovalInboxTable({ approvals = [], onSelectApproval })
                 onClick={() => setPage(num)}
                 className={`h-7 min-w-7 rounded-lg px-2 font-semibold transition ${
                   num === safePage
-                    ? 'bg-[#13294B] text-white'
-                    : 'border border-[#DCE7F5] bg-white text-slate-600 hover:bg-[#F2F7FD]'
+                    ? 'bg-[#1E1B4B] text-white'
+                    : 'border border-[#E4E6F1] bg-white text-slate-600 hover:bg-[#F8F7FC]'
                 }`}
               >
                 {num}
@@ -345,7 +345,7 @@ export default function ApprovalInboxTable({ approvals = [], onSelectApproval })
               type="button"
               disabled={safePage >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#DCE7F5] bg-white px-2.5 py-1.5 font-semibold text-[#13294B] transition hover:bg-[#F2F7FD] disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#E4E6F1] bg-white px-2.5 py-1.5 font-semibold text-[#1E1B4B] transition hover:bg-[#F8F7FC] disabled:cursor-not-allowed disabled:opacity-45"
             >
               Next
               <ChevronRight className="h-3.5 w-3.5" />

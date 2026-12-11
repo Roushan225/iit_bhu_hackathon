@@ -30,18 +30,18 @@ function downloadPrintableHtml(po, totals) {
 <meta charset="utf-8" />
 <title>${po.poNumber} - Purchase Order</title>
 <style>
-  body { font-family: Arial, sans-serif; color: #13294B; margin: 32px; line-height: 1.5; }
-  .header { display: flex; justify-content: space-between; border-bottom: 2px solid #13294B; padding-bottom: 16px; margin-bottom: 20px; }
-  .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #EBF4FF; color: #2563EB; font-size: 12px; font-weight: bold; }
+  body { font-family: Arial, sans-serif; color: #1E1B4B; margin: 32px; line-height: 1.5; }
+  .header { display: flex; justify-content: space-between; border-bottom: 2px solid #1E1B4B; padding-bottom: 16px; margin-bottom: 20px; }
+  .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #F3F0FF; color: #5B21B6; font-size: 12px; font-weight: bold; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
-  .box { border: 1px solid #DCE7F5; border-radius: 8px; padding: 12px; background: #F8FBFF; font-size: 13px; }
+  .box { border: 1px solid #E4E6F1; border-radius: 8px; padding: 12px; background: #FAF9FD; font-size: 13px; }
   table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
-  th, td { border: 1px solid #DCE7F5; padding: 10px; text-align: left; }
-  th { background: #F2F7FD; }
+  th, td { border: 1px solid #E4E6F1; padding: 10px; text-align: left; }
+  th { background: #F8F7FC; }
   .right { text-align: right; }
   .summary { width: 320px; margin-left: auto; margin-top: 16px; font-size: 13px; }
   .summary-row { display: flex; justify-content: space-between; padding: 4px 0; }
-  .total { font-size: 16px; font-weight: bold; border-top: 2px solid #13294B; padding-top: 8px; margin-top: 6px; }
+  .total { font-size: 16px; font-weight: bold; border-top: 2px solid #1E1B4B; padding-top: 8px; margin-top: 6px; }
 </style>
 </head>
 <body>
@@ -178,9 +178,9 @@ export default function PurchaseOrderDetailModal({
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE7F5] bg-white px-3.5 py-2 text-xs font-semibold text-[#13294B] transition hover:bg-[#F2F7FD]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E4E6F1] bg-white px-3.5 py-2 text-xs font-semibold text-[#1E1B4B] transition hover:bg-[#F8F7FC]"
             >
-              <Printer className="h-3.5 w-3.5 text-[#2563EB]" />
+              <Printer className="h-3.5 w-3.5 text-[#5B21B6]" />
               Print PO
             </button>
 
@@ -190,7 +190,7 @@ export default function PurchaseOrderDetailModal({
                 downloadPrintableHtml(po, totals);
                 onDownloadNotice?.(po.poNumber);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE7F5] bg-white px-3.5 py-2 text-xs font-semibold text-[#13294B] transition hover:bg-[#F2F7FD]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E4E6F1] bg-white px-3.5 py-2 text-xs font-semibold text-[#1E1B4B] transition hover:bg-[#F8F7FC]"
             >
               <Download className="h-3.5 w-3.5 text-[#0D9488]" />
               Download Printable PO
@@ -199,7 +199,7 @@ export default function PurchaseOrderDetailModal({
             <button
               type="button"
               onClick={() => onDuplicatePO?.(po)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE7F5] bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-[#F2F7FD]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E4E6F1] bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-[#F8F7FC]"
             >
               <Copy className="h-3.5 w-3.5" />
               Duplicate as Draft
@@ -212,7 +212,7 @@ export default function PurchaseOrderDetailModal({
               setSubmissionError('');
               onClose();
             }}
-            className="rounded-xl bg-[#13294B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1e3c6d]"
+            className="rounded-xl bg-[#1E1B4B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1e3c6d]"
           >
             Close
           </button>
@@ -221,15 +221,15 @@ export default function PurchaseOrderDetailModal({
     >
       <div className="space-y-5">
         {/* Workflow Stepper & Status Action Controls */}
-        <div className="rounded-2xl border border-[#DCE7F5] bg-[#F8FBFF] p-4 space-y-4">
+        <div className="rounded-2xl border border-[#E4E6F1] bg-[#FAF9FD] p-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#13294B]">PO Workflow Status:</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-[#1E1B4B]">PO Workflow Status:</span>
               <Badge variant={getStatusVariant(po.status)} dot>
                 {po.status}
               </Badge>
               {isSubmitted && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#DCE7F5] bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-500">
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#E4E6F1] bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-500">
                   <Lock className="h-3 w-3" />
                   Locked (Submitted PO cannot be edited)
                 </span>
@@ -255,7 +255,7 @@ export default function PurchaseOrderDetailModal({
                     setSubmissionError('');
                     onSendForApproval?.(po.id);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#5B21B6] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#4338CA]"
                 >
                   <Clock className="h-3.5 w-3.5" />
                   Send for Approval (Demo)
@@ -295,7 +295,7 @@ export default function PurchaseOrderDetailModal({
                   onClick={handleSubmitAttempt}
                   className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                     isApproved
-                      ? 'bg-gradient-to-r from-[#2563EB] to-[#0D9488] text-white hover:brightness-105'
+                      ? 'bg-gradient-to-r from-[#5B21B6] to-[#0D9488] text-white hover:brightness-105'
                       : 'border border-[#FDE2B8] bg-[#FFF7E8] text-[#B45309] hover:bg-[#FFEFD1]'
                   }`}
                 >
@@ -331,10 +331,10 @@ export default function PurchaseOrderDetailModal({
                   key={step}
                   className={`rounded-xl border px-3 py-2 text-xs ${
                     isCurrent
-                      ? 'border-[#3B82F6] bg-[#EBF4FF] font-bold text-[#13294B]'
+                      ? 'border-[#4F46E5] bg-[#F3F0FF] font-bold text-[#1E1B4B]'
                       : reached
                       ? 'border-[#BDECE4] bg-[#E6F8F5] font-semibold text-[#0F766E]'
-                      : 'border-[#E2ECF7] bg-white text-slate-400'
+                      : 'border-[#E6E8F2] bg-white text-slate-400'
                   }`}
                 >
                   <span className="mr-1.5 font-mono text-[10px]">0{idx + 1}.</span>
@@ -345,12 +345,12 @@ export default function PurchaseOrderDetailModal({
           </div>
 
           {/* Governance Rule Banner */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#CFE2FA] bg-white px-3.5 py-2.5 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DDD6FE] bg-white px-3.5 py-2.5 text-xs text-slate-600">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-[#2563EB]" />
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[#5B21B6]" />
               <span>
                 <strong>Approval Rule:</strong> Purchase orders cannot be submitted until approved through the{' '}
-                <Link to="/approvals" className="inline-flex items-center gap-0.5 font-semibold text-[#2563EB] hover:underline">
+                <Link to="/approvals" className="inline-flex items-center gap-0.5 font-semibold text-[#5B21B6] hover:underline">
                   Approval Center
                   <ExternalLink className="h-3 w-3" />
                 </Link>
@@ -379,8 +379,8 @@ export default function PurchaseOrderDetailModal({
             onClick={() => setActiveView('preview')}
             className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
               activeView === 'preview'
-                ? 'bg-[#13294B] text-white'
-                : 'bg-[#F2F7FD] text-slate-600 hover:text-[#13294B]'
+                ? 'bg-[#1E1B4B] text-white'
+                : 'bg-[#F8F7FC] text-slate-600 hover:text-[#1E1B4B]'
             }`}
           >
             Formal Purchase Order Preview
@@ -390,8 +390,8 @@ export default function PurchaseOrderDetailModal({
             onClick={() => setActiveView('history')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
               activeView === 'history'
-                ? 'bg-[#13294B] text-white'
-                : 'bg-[#F2F7FD] text-slate-600 hover:text-[#13294B]'
+                ? 'bg-[#1E1B4B] text-white'
+                : 'bg-[#F8F7FC] text-slate-600 hover:text-[#1E1B4B]'
             }`}
           >
             <History className="h-3.5 w-3.5" />
@@ -403,12 +403,12 @@ export default function PurchaseOrderDetailModal({
           /* Formal Printable Purchase Order Sheet */
           <div
             id="po-print-sheet"
-            className="rounded-2xl border border-[#D8E7FA] bg-white p-6 shadow-xs space-y-6 text-xs text-[#13294B]"
+            className="rounded-2xl border border-[#D8E7FA] bg-white p-6 shadow-xs space-y-6 text-xs text-[#1E1B4B]"
           >
             {/* Document Letterhead */}
-            <div className="flex flex-col justify-between gap-4 border-b-2 border-[#13294B] pb-4 sm:flex-row sm:items-start">
+            <div className="flex flex-col justify-between gap-4 border-b-2 border-[#1E1B4B] pb-4 sm:flex-row sm:items-start">
               <div>
-                <p className="font-display text-lg font-extrabold tracking-tight text-[#13294B]">
+                <p className="font-display text-lg font-extrabold tracking-tight text-[#1E1B4B]">
                   {DEMO_COMPANY_INFO.name}
                 </p>
                 <p className="mt-0.5 text-[11px] text-slate-500">{DEMO_COMPANY_INFO.billingAddress}</p>
@@ -417,8 +417,8 @@ export default function PurchaseOrderDetailModal({
                 </p>
               </div>
               <div className="sm:text-right">
-                <p className="font-display text-xl font-black tracking-wide text-[#2563EB]">PURCHASE ORDER</p>
-                <p className="mt-0.5 font-mono text-sm font-bold text-[#13294B]">{po.poNumber}</p>
+                <p className="font-display text-xl font-black tracking-wide text-[#5B21B6]">PURCHASE ORDER</p>
+                <p className="mt-0.5 font-mono text-sm font-bold text-[#1E1B4B]">{po.poNumber}</p>
                 <div className="mt-1.5 flex sm:justify-end">
                   <Badge variant={getStatusVariant(po.status)} dot>
                     {po.status}
@@ -429,55 +429,55 @@ export default function PurchaseOrderDetailModal({
 
             {/* Metadata & Party Grid */}
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="rounded-xl border border-[#E2ECF7] bg-[#F8FBFF] p-3.5 space-y-1">
+              <div className="rounded-xl border border-[#E6E8F2] bg-[#FAF9FD] p-3.5 space-y-1">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Vendor / Supplier</p>
-                <p className="text-sm font-bold text-[#13294B]">{po.vendorName}</p>
+                <p className="text-sm font-bold text-[#1E1B4B]">{po.vendorName}</p>
                 <p className="text-slate-600">{po.vendorAddress || 'Registered Supplier Address'}</p>
                 <p className="font-mono text-[11px] text-slate-500">
                   GSTIN: {po.vendorGstin || 'N/A'} {po.vendorEmail ? `• ${po.vendorEmail}` : ''}
                 </p>
               </div>
 
-              <div className="rounded-xl border border-[#E2ECF7] bg-[#F8FBFF] p-3.5 grid grid-cols-2 gap-2">
+              <div className="rounded-xl border border-[#E6E8F2] bg-[#FAF9FD] p-3.5 grid grid-cols-2 gap-2">
                 <div>
                   <span className="text-[10px] font-bold uppercase text-slate-400">PO Date</span>
-                  <p className="font-mono font-semibold text-[#13294B]">{po.poDate}</p>
+                  <p className="font-mono font-semibold text-[#1E1B4B]">{po.poDate}</p>
                 </div>
                 <div>
                   <span className="text-[10px] font-bold uppercase text-slate-400">Expected Delivery</span>
-                  <p className="font-mono font-semibold text-[#13294B]">{po.expectedDeliveryDate}</p>
+                  <p className="font-mono font-semibold text-[#1E1B4B]">{po.expectedDeliveryDate}</p>
                 </div>
                 <div>
                   <span className="text-[10px] font-bold uppercase text-slate-400">Purchase Request</span>
-                  <p className="font-mono font-semibold text-[#2563EB]">{po.requestId}</p>
+                  <p className="font-mono font-semibold text-[#5B21B6]">{po.requestId}</p>
                 </div>
                 <div>
                   <span className="text-[10px] font-bold uppercase text-slate-400">Quotation Ref</span>
-                  <p className="font-mono font-semibold text-[#13294B]">{po.quotationId || 'Direct PO'}</p>
+                  <p className="font-mono font-semibold text-[#1E1B4B]">{po.quotationId || 'Direct PO'}</p>
                 </div>
                 <div className="col-span-2">
                   <span className="text-[10px] font-bold uppercase text-slate-400">Department &amp; Requester</span>
-                  <p className="font-semibold text-[#13294B]">
+                  <p className="font-semibold text-[#1E1B4B]">
                     {po.department} — Requested by {po.requestedBy}
                   </p>
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[#E2ECF7] bg-white p-3.5">
+              <div className="rounded-xl border border-[#E6E8F2] bg-white p-3.5">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Billing Address</p>
                 <p className="mt-1 text-slate-700">{po.billingAddress}</p>
               </div>
 
-              <div className="rounded-xl border border-[#E2ECF7] bg-white p-3.5">
+              <div className="rounded-xl border border-[#E6E8F2] bg-white p-3.5">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Shipping / Delivery Address</p>
                 <p className="mt-1 text-slate-700">{po.deliveryAddress}</p>
               </div>
             </div>
 
             {/* Line Item Table */}
-            <div className="overflow-hidden rounded-xl border border-[#DCE7F5]">
+            <div className="overflow-hidden rounded-xl border border-[#E4E6F1]">
               <table className="w-full border-collapse text-left">
-                <thead className="bg-[#F2F7FD] text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <thead className="bg-[#F8F7FC] text-[10px] font-bold uppercase tracking-wider text-slate-500">
                   <tr>
                     <th className="px-4 py-3">SKU</th>
                     <th className="px-4 py-3">Item &amp; Specifications</th>
@@ -486,11 +486,11 @@ export default function PurchaseOrderDetailModal({
                     <th className="px-4 py-3 text-right">Line Base</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#EFF5FC]">
+                <tbody className="divide-y divide-[#F1F1F7]">
                   <tr>
                     <td className="px-4 py-3 font-mono text-slate-500">{po.sku || '—'}</td>
                     <td className="px-4 py-3">
-                      <p className="font-bold text-[#13294B]">{po.itemName}</p>
+                      <p className="font-bold text-[#1E1B4B]">{po.itemName}</p>
                       {po.description && <p className="mt-0.5 text-[11px] text-slate-500">{po.description}</p>}
                     </td>
                     <td className="px-4 py-3 text-right font-semibold tabular-nums">{po.quantity}</td>
@@ -503,15 +503,15 @@ export default function PurchaseOrderDetailModal({
 
             {/* Totals & Commercial Terms */}
             <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
-              <div className="md:col-span-7 rounded-xl border border-[#E2ECF7] bg-[#F8FBFF] p-4 space-y-2">
+              <div className="md:col-span-7 rounded-xl border border-[#E6E8F2] bg-[#FAF9FD] p-4 space-y-2">
                 <div className="flex flex-wrap gap-x-6 gap-y-1">
                   <p>
                     <span className="font-semibold text-slate-500">Payment Terms:</span>{' '}
-                    <strong className="text-[#13294B]">{po.paymentTerms}</strong>
+                    <strong className="text-[#1E1B4B]">{po.paymentTerms}</strong>
                   </p>
                   <p>
                     <span className="font-semibold text-slate-500">Delivery Terms:</span>{' '}
-                    <strong className="text-[#13294B]">{po.deliveryTerms}</strong>
+                    <strong className="text-[#1E1B4B]">{po.deliveryTerms}</strong>
                   </p>
                 </div>
                 <div>
@@ -520,7 +520,7 @@ export default function PurchaseOrderDetailModal({
                 </div>
               </div>
 
-              <div className="md:col-span-5 rounded-xl border border-[#DCE7F5] bg-white p-4 space-y-2">
+              <div className="md:col-span-5 rounded-xl border border-[#E4E6F1] bg-white p-4 space-y-2">
                 <div className="flex justify-between text-slate-600">
                   <span>Subtotal</span>
                   <span className="font-medium tabular-nums">{formatINR(totals.subtotal)}</span>
@@ -537,9 +537,9 @@ export default function PurchaseOrderDetailModal({
                   <span>Shipping / Freight</span>
                   <span className="font-medium tabular-nums">+{formatINR(totals.shippingCharges)}</span>
                 </div>
-                <div className="flex items-center justify-between border-t-2 border-[#13294B] pt-2.5">
-                  <span className="font-display text-sm font-bold text-[#13294B]">Final Payable Amount</span>
-                  <span className="font-display text-lg font-extrabold text-[#2563EB] tabular-nums">
+                <div className="flex items-center justify-between border-t-2 border-[#1E1B4B] pt-2.5">
+                  <span className="font-display text-sm font-bold text-[#1E1B4B]">Final Payable Amount</span>
+                  <span className="font-display text-lg font-extrabold text-[#5B21B6] tabular-nums">
                     {formatINR(totals.finalTotal)}
                   </span>
                 </div>
@@ -555,26 +555,26 @@ export default function PurchaseOrderDetailModal({
           </div>
         ) : (
           /* Activity History Timeline */
-          <div className="rounded-2xl border border-[#E2ECF7] bg-white p-5">
-            <h4 className="mb-4 text-xs font-bold uppercase tracking-wider text-[#13294B]">
+          <div className="rounded-2xl border border-[#E6E8F2] bg-white p-5">
+            <h4 className="mb-4 text-xs font-bold uppercase tracking-wider text-[#1E1B4B]">
               Purchase Order Lifecycle Timeline
             </h4>
             <div className="space-y-4">
               {(po.activityHistory || []).map((entry, idx) => (
                 <div key={entry.id || idx} className="relative flex gap-3.5 pl-2">
                   <div className="flex flex-col items-center">
-                    <span className="mt-1 h-2.5 w-2.5 rounded-full bg-[#2563EB] ring-4 ring-[#EBF4FF]" />
+                    <span className="mt-1 h-2.5 w-2.5 rounded-full bg-[#5B21B6] ring-4 ring-[#F3F0FF]" />
                     {idx < (po.activityHistory?.length || 0) - 1 && (
-                      <span className="mt-1 h-full w-0.5 bg-[#DCE7F5]" />
+                      <span className="mt-1 h-full w-0.5 bg-[#E4E6F1]" />
                     )}
                   </div>
-                  <div className="flex-1 rounded-xl border border-[#EDF3FA] bg-[#F8FBFF] p-3.5">
+                  <div className="flex-1 rounded-xl border border-[#EDF3FA] bg-[#FAF9FD] p-3.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[#13294B]">{entry.title}</span>
+                      <span className="text-xs font-bold text-[#1E1B4B]">{entry.title}</span>
                       <span className="font-mono text-[11px] text-slate-500">{entry.timestamp}</span>
                     </div>
                     <p className="mt-1 text-xs text-slate-600">{entry.description}</p>
-                    <p className="mt-1.5 text-[11px] font-medium text-[#2563EB]">Actor: {entry.actor}</p>
+                    <p className="mt-1.5 text-[11px] font-medium text-[#5B21B6]">Actor: {entry.actor}</p>
                   </div>
                 </div>
               ))}

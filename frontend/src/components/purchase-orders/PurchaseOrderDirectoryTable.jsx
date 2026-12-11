@@ -102,12 +102,12 @@ export default function PurchaseOrderDirectoryTable({
     <button
       type="button"
       onClick={() => handleSort(field)}
-      className={`inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 hover:text-[#13294B] ${
+      className={`inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 hover:text-[#1E1B4B] ${
         alignRight ? 'ml-auto' : ''
       }`}
     >
       <span>{label}</span>
-      <ArrowDownUp className={`h-3 w-3 ${sortBy === field ? 'text-[#2563EB]' : 'text-slate-400'}`} />
+      <ArrowDownUp className={`h-3 w-3 ${sortBy === field ? 'text-[#5B21B6]' : 'text-slate-400'}`} />
     </button>
   );
 
@@ -117,7 +117,7 @@ export default function PurchaseOrderDirectoryTable({
       label: renderSortHeader('PO Number', 'poNumber'),
       render: (row) => (
         <div>
-          <span className="font-mono text-xs font-bold text-[#2563EB]">{row.poNumber}</span>
+          <span className="font-mono text-xs font-bold text-[#5B21B6]">{row.poNumber}</span>
           {row.isRecommendedQuote && (
             <span className="mt-0.5 block text-[10px] font-semibold text-[#0F766E]">Recommended Quote</span>
           )}
@@ -127,14 +127,14 @@ export default function PurchaseOrderDirectoryTable({
     {
       key: 'requestId',
       label: 'Request ID',
-      render: (row) => <span className="font-mono text-xs font-medium text-[#13294B]">{row.requestId}</span>,
+      render: (row) => <span className="font-mono text-xs font-medium text-[#1E1B4B]">{row.requestId}</span>,
     },
     {
       key: 'vendorName',
       label: renderSortHeader('Vendor Name', 'vendorName'),
       render: (row) => (
         <div>
-          <p className="text-xs font-semibold text-[#13294B]">{row.vendorName}</p>
+          <p className="text-xs font-semibold text-[#1E1B4B]">{row.vendorName}</p>
           <p className="text-[11px] text-slate-500">{row.department}</p>
         </div>
       ),
@@ -144,7 +144,7 @@ export default function PurchaseOrderDirectoryTable({
       label: 'Purchase Item',
       render: (row) => (
         <div className="max-w-[210px]">
-          <p className="truncate text-xs font-semibold text-[#13294B]" title={row.itemName}>
+          <p className="truncate text-xs font-semibold text-[#1E1B4B]" title={row.itemName}>
             {row.itemName}
           </p>
           {row.sku && <p className="font-mono text-[10px] text-slate-400">{row.sku}</p>}
@@ -155,14 +155,14 @@ export default function PurchaseOrderDirectoryTable({
       key: 'quantity',
       label: renderSortHeader('Qty', 'quantity', true),
       align: 'right',
-      render: (row) => <span className="text-xs font-semibold text-[#13294B] tabular-nums">{row.quantity}</span>,
+      render: (row) => <span className="text-xs font-semibold text-[#1E1B4B] tabular-nums">{row.quantity}</span>,
     },
     {
       key: 'totalAmount',
       label: renderSortHeader('Total Amount', 'totalAmount', true),
       align: 'right',
       render: (row) => (
-        <span className="text-xs font-bold text-[#13294B] tabular-nums">{formatINR(row.totalAmount)}</span>
+        <span className="text-xs font-bold text-[#1E1B4B] tabular-nums">{formatINR(row.totalAmount)}</span>
       ),
     },
     {
@@ -198,7 +198,7 @@ export default function PurchaseOrderDirectoryTable({
               e.stopPropagation();
               onViewDetails?.(row);
             }}
-            className="inline-flex items-center gap-1 rounded-lg border border-[#DCE7F5] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#2563EB] transition hover:bg-[#EBF4FF]"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#E4E6F1] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#5B21B6] transition hover:bg-[#F3F0FF]"
             title="View PO Details & Preview"
           >
             <Eye className="h-3.5 w-3.5" />
@@ -226,7 +226,7 @@ export default function PurchaseOrderDirectoryTable({
               e.stopPropagation();
               onDuplicatePO?.(row);
             }}
-            className="inline-flex items-center gap-1 rounded-lg border border-[#E2ECF7] bg-[#F8FBFF] px-2 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-[#EDF4FC] hover:text-[#13294B]"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#E6E8F2] bg-[#FAF9FD] px-2 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-[#EDF4FC] hover:text-[#1E1B4B]"
             title="Duplicate as Draft PO"
           >
             <Copy className="h-3.5 w-3.5" />
@@ -326,7 +326,7 @@ export default function PurchaseOrderDirectoryTable({
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-[#DCE7F5] bg-white px-2.5 text-slate-500 hover:bg-[#EBF4FF] hover:text-[#2563EB]"
+                className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-[#E4E6F1] bg-white px-2.5 text-slate-500 hover:bg-[#F3F0FF] hover:text-[#5B21B6]"
                 title="Reset Filters"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
@@ -350,8 +350,8 @@ export default function PurchaseOrderDirectoryTable({
       {filteredAndSorted.length > 0 && (
         <div className="flex flex-col items-center justify-between gap-3 border-t border-[#EDF3FA] px-6 py-3.5 text-xs text-slate-500 sm:flex-row">
           <span>
-            Page <strong className="text-[#13294B]">{safePage}</strong> of{' '}
-            <strong className="text-[#13294B]">{totalPages}</strong> ({filteredAndSorted.length} records)
+            Page <strong className="text-[#1E1B4B]">{safePage}</strong> of{' '}
+            <strong className="text-[#1E1B4B]">{totalPages}</strong> ({filteredAndSorted.length} records)
           </span>
 
           <div className="flex items-center gap-1.5">
@@ -359,7 +359,7 @@ export default function PurchaseOrderDirectoryTable({
               type="button"
               disabled={safePage <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#DCE7F5] bg-white px-2.5 py-1.5 font-semibold text-[#13294B] transition hover:bg-[#F2F7FD] disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#E4E6F1] bg-white px-2.5 py-1.5 font-semibold text-[#1E1B4B] transition hover:bg-[#F8F7FC] disabled:cursor-not-allowed disabled:opacity-45"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
               Prev
@@ -371,8 +371,8 @@ export default function PurchaseOrderDirectoryTable({
                 onClick={() => setPage(pageNum)}
                 className={`h-7 min-w-7 rounded-lg px-2 font-semibold transition ${
                   pageNum === safePage
-                    ? 'bg-[#13294B] text-white'
-                    : 'border border-[#DCE7F5] bg-white text-slate-600 hover:bg-[#F2F7FD]'
+                    ? 'bg-[#1E1B4B] text-white'
+                    : 'border border-[#E4E6F1] bg-white text-slate-600 hover:bg-[#F8F7FC]'
                 }`}
               >
                 {pageNum}
@@ -382,7 +382,7 @@ export default function PurchaseOrderDirectoryTable({
               type="button"
               disabled={safePage >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#DCE7F5] bg-white px-2.5 py-1.5 font-semibold text-[#13294B] transition hover:bg-[#F2F7FD] disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#E4E6F1] bg-white px-2.5 py-1.5 font-semibold text-[#1E1B4B] transition hover:bg-[#F8F7FC] disabled:cursor-not-allowed disabled:opacity-45"
             >
               Next
               <ChevronRight className="h-3.5 w-3.5" />
