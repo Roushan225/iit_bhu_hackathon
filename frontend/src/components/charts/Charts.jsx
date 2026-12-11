@@ -24,7 +24,7 @@ export function SpendingComparisonChart({ data }) {
         </div>
 
         {hoveredIdx !== null && data[hoveredIdx] ? (
-          <div className="rounded-full border border-[#CFE2FA] bg-[#F2F7FD] px-3 py-1 text-[11px] font-semibold text-[#13294B] tabular-nums">
+          <div className="rounded-full border border-[#DDD6FE] bg-[#F8F7FC] px-3 py-1 text-[11px] font-semibold text-[#1E1B4B] tabular-nums">
             {data[hoveredIdx].month}: {formatCurrency(data[hoveredIdx].actual)} spent •{' '}
             <span className="text-[#0D9488]">+{formatCurrency(data[hoveredIdx].savings)} saved</span>
           </div>
@@ -33,7 +33,7 @@ export function SpendingComparisonChart({ data }) {
         )}
       </div>
 
-      <div className="grid h-56 grid-cols-6 items-end gap-3 border-b border-[#E8F0FA] pb-3 pt-4">
+      <div className="grid h-56 grid-cols-6 items-end gap-3 border-b border-[#ECEEF6] pb-3 pt-4">
         {data.map((item, idx) => {
           const budgetPct = Math.round((item.budget / maxValue) * 100);
           const actualPct = Math.round((item.actual / maxValue) * 100);
@@ -46,7 +46,7 @@ export function SpendingComparisonChart({ data }) {
               onMouseEnter={() => setHoveredIdx(idx)}
               onMouseLeave={() => setHoveredIdx(null)}
               className={`group flex h-full flex-col items-center justify-end gap-2.5 rounded-2xl px-1.5 pt-2 transition-colors ${
-                isHovered ? 'bg-[#F4F8FE]' : ''
+                isHovered ? 'bg-[#F8F7FC]' : ''
               }`}
             >
               <div className="flex h-full w-full items-end justify-center gap-1.5">
@@ -56,7 +56,7 @@ export function SpendingComparisonChart({ data }) {
                   title={`Budget: ${formatCurrency(item.budget)}`}
                 />
                 <div
-                  className="w-3 sm:w-4 rounded-t-md bg-gradient-to-t from-[#3B82F6] to-[#60A5FA] transition-all duration-300 group-hover:from-[#2563EB] group-hover:to-[#3B82F6]"
+                  className="w-3 sm:w-4 rounded-t-md bg-gradient-to-t from-[#4F46E5] to-[#8B5CF6] transition-all duration-300 group-hover:from-[#5B21B6] group-hover:to-[#4F46E5]"
                   style={{ height: `${actualPct}%` }}
                   title={`Actual: ${formatCurrency(item.actual)}`}
                 />
@@ -66,7 +66,7 @@ export function SpendingComparisonChart({ data }) {
                   title={`Savings: ${formatCurrency(item.savings)}`}
                 />
               </div>
-              <span className="text-xs font-semibold text-slate-500 group-hover:text-[#13294B]">{item.month}</span>
+              <span className="text-xs font-semibold text-slate-500 group-hover:text-[#1E1B4B]">{item.month}</span>
             </div>
           );
         })}
@@ -109,7 +109,7 @@ export function CategoryDonutChart({ data }) {
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
           <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Total YTD</span>
-          <span className="font-display text-lg font-bold text-[#13294B] tabular-nums">
+          <span className="font-display text-lg font-bold text-[#1E1B4B] tabular-nums">
             {formatCurrency(total, true)}
           </span>
         </div>
@@ -123,8 +123,8 @@ export function CategoryDonutChart({ data }) {
               <span className="truncate font-medium text-slate-700">{item.category}</span>
             </div>
             <div className="flex items-center gap-2.5 shrink-0 tabular-nums">
-              <span className="font-semibold text-[#13294B]">{formatCurrency(item.amount, true)}</span>
-              <span className="w-9 rounded-full bg-[#F2F7FD] py-0.5 text-center text-[11px] font-semibold text-slate-500">
+              <span className="font-semibold text-[#1E1B4B]">{formatCurrency(item.amount, true)}</span>
+              <span className="w-9 rounded-full bg-[#F8F7FC] py-0.5 text-center text-[11px] font-semibold text-slate-500">
                 {item.percentage}%
               </span>
             </div>
@@ -174,7 +174,7 @@ export function CycleTimeTrendChart({ data }) {
           const y = getY(tick);
           return (
             <g key={tick}>
-              <line x1={padX} y1={y} x2={width - padX} y2={y} stroke="#E8F0FA" strokeDasharray="3 3" />
+              <line x1={padX} y1={y} x2={width - padX} y2={y} stroke="#ECEEF6" strokeDasharray="3 3" />
               <text x={0} y={y + 4} fontSize="10" fill="#94A3B8">
                 {tick}h
               </text>
