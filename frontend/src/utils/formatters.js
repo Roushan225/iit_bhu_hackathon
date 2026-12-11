@@ -40,7 +40,9 @@ export function getStatusVariant(status) {
       'completed',
       'delivered',
       'po generated',
+      'mock purchase order created',
       'fulfilled from inventory',
+      'internal inventory available',
       'in stock',
       'fully available',
       'within budget',
@@ -69,6 +71,9 @@ export function getStatusVariant(status) {
       'pending',
       'pending approval',
       'awaiting approval',
+      'awaiting human approval',
+      'awaiting supplier quotes',
+      'clarification required',
       'under review',
       'needs attention',
       'pending renewal',
@@ -123,6 +128,8 @@ export function getStatusVariant(status) {
       'out of stock',
       'stock removed',
       'failed',
+      'specialist failure',
+      'approval rejected',
     ].includes(normalized)
   ) {
     return 'rose';
