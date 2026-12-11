@@ -1,18 +1,20 @@
 const VARIANT_CLASSES = {
-  sky: 'bg-[#F3F0FF] text-[#5B21B6] border-[#DDD6FE]',
-  teal: 'bg-[#E6F8F5] text-[#0F766E] border-[#BDECE4]',
-  navy: 'bg-[#EEF2FF] text-[#1E1B4B] border-[#C7D2FE]',
-  amber: 'bg-[#FFF7E8] text-[#B45309] border-[#FDE2B8]',
+  sky: 'bg-[#EAF3EF] text-[#175240] border-[#CEE2D8]',
+  teal: 'bg-[#E6F4EE] text-[#175240] border-[#C5E2D4]',
+  navy: 'bg-[#F0F4F2] text-[#16231E] border-[#D8E1DC]',
+  violet: 'bg-[#EAF3EF] text-[#175240] border-[#C5E2D4]',
+  amber: 'bg-[#FEF7E8] text-[#B45309] border-[#FDE2B8]',
   rose: 'bg-[#FFF1F2] text-[#BE123C] border-[#FECDD3]',
-  slate: 'bg-[#F6F7FB] text-[#475569] border-[#E4E6F1]',
+  slate: 'bg-[#F5F7F6] text-[#4E5E58] border-[#E2E7E4]',
 };
 
 const DOT_CLASSES = {
-  sky: 'bg-[#6D28D9]',
-  teal: 'bg-[#14B8A6]',
-  navy: 'bg-[#1E1B4B]',
-  amber: 'bg-[#F59E0B]',
-  rose: 'bg-[#F43F5E]',
+  sky: 'bg-[#175240]',
+  teal: 'bg-[#1B6B50]',
+  navy: 'bg-[#16231E]',
+  violet: 'bg-[#175240]',
+  amber: 'bg-[#D97706]',
+  rose: 'bg-[#E11D48]',
   slate: 'bg-[#64748B]',
 };
 

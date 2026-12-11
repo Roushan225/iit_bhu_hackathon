@@ -49,11 +49,11 @@ export const DEMO_FINANCE_MONTHLY_SPEND = [
 ];
 
 export const DEMO_FINANCE_CATEGORY_SPEND = [
-  { category: 'IT Infrastructure', amount: 5420000, percentage: 38, color: '#4F46E5' },
-  { category: 'Cloud & Networking', amount: 3560000, percentage: 25, color: '#14B8A6' },
-  { category: 'R&D Equipment', amount: 2420000, percentage: 17, color: '#8B5CF6' },
+  { category: 'IT Infrastructure', amount: 5420000, percentage: 38, color: '#1B5E4A' },
+  { category: 'Cloud & Networking', amount: 3560000, percentage: 25, color: '#217A5E' },
+  { category: 'R&D Equipment', amount: 2420000, percentage: 17, color: '#2E8B6E' },
   { category: 'Cybersecurity & Access', amount: 1710000, percentage: 12, color: '#5EEAD4' },
-  { category: 'Workplace & Facilities', amount: 1130000, percentage: 8, color: '#C4B5FD' },
+  { category: 'Workplace & Facilities', amount: 1130000, percentage: 8, color: '#B4D6C8' },
 ];
 
 export const DEMO_FINANCE_REVIEWS = [

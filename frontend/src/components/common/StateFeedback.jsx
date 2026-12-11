@@ -21,12 +21,12 @@ export function LoadingSkeleton({ rows = 4 }) {
 export function PageSkeleton() {
   return (
     <div className="space-y-6" role="status" aria-busy="true" aria-label="Loading page">
-      <div className="rounded-[20px] border border-[#E6E8F2] bg-white p-6 shadow-[0_4px_20px_rgba(30,27,75,0.04)]">
+      <div className="rounded-[20px] border border-[#E5EAE7] bg-white p-6 shadow-[0_4px_20px_rgba(21,34,29,0.04)]">
         <div className="pp-skeleton-bar h-3 w-24 rounded-full" />
         <div className="pp-skeleton-bar mt-3 h-7 w-64 rounded-lg" />
         <div className="pp-skeleton-bar mt-2.5 h-3.5 w-96 max-w-full rounded-full opacity-75" />
       </div>
-      <div className="rounded-[18px] border border-[#E6E8F2] bg-white shadow-[0_4px_20px_rgba(30,27,75,0.04)]">
+      <div className="rounded-[18px] border border-[#E5EAE7] bg-white shadow-[0_4px_20px_rgba(21,34,29,0.04)]">
         <LoadingSkeleton rows={4} />
       </div>
     </div>
@@ -37,13 +37,13 @@ export function EmptyState({ icon: Icon, title = 'No records found', description
   return (
     <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
       {Icon ? (
-        <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#DDD6FE] bg-gradient-to-br from-[#F3F0FF] to-[#EEF2FF] text-[#5B21B6] shadow-[0_6px_18px_rgba(91,33,182,0.08)]">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#CEE2D8] bg-gradient-to-br from-[#EAF3EF] to-[#EBF4F0] text-[#175240] shadow-[0_6px_18px_rgba(23,82,64,0.08)]">
           <Icon className="h-6 w-6" aria-hidden="true" />
         </div>
       ) : (
         <EmptyQueueIllustration className="h-16 w-16" />
       )}
-      <h3 className="font-display mt-4 text-sm font-bold text-[#1E1B4B]">{title}</h3>
+      <h3 className="font-display mt-4 text-sm font-bold text-[#16231E]">{title}</h3>
       {description && <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-slate-500">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>

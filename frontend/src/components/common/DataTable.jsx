@@ -69,14 +69,14 @@ export default function DataTable({
     >
       <table className="w-full border-separate border-spacing-0 text-left">
         <thead className="sticky top-0 z-10">
-          <tr className="bg-[#F8F7FC]">
+          <tr className="bg-[#F6F8F7]">
             {columns.map((col) => {
               const isSorted = sortConfig.key === col.key;
               return (
                 <th
                   key={col.key}
                   scope="col"
-                  className={`border-b border-[#ECEEF6] px-5 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 ${
+                  className={`border-b border-[#E5EAE7] px-5 py-3 text-[11px] font-bold uppercase tracking-[0.07em] text-[#5E6D67] ${
                     col.align === 'right' ? 'text-right' : ''
                   } ${col.headerClassName || ''}`}
                 >
@@ -84,16 +84,16 @@ export default function DataTable({
                     <button
                       type="button"
                       onClick={() => toggleSort(col.key)}
-                      className={`inline-flex items-center gap-1 rounded-md py-0.5 text-left uppercase transition-colors hover:text-[#1E1B4B] ${
+                      className={`inline-flex items-center gap-1 rounded-md py-0.5 text-left uppercase transition-colors hover:text-[#16231E] ${
                         col.align === 'right' ? 'flex-row-reverse' : ''
                       }`}
                     >
                       <span>{col.label}</span>
                       {isSorted ? (
                         sortConfig.direction === 'asc' ? (
-                          <ArrowUp className="h-3 w-3 text-[#5B21B6]" aria-hidden="true" />
+                          <ArrowUp className="h-3 w-3 text-[#175240]" aria-hidden="true" />
                         ) : (
-                          <ArrowDown className="h-3 w-3 text-[#5B21B6]" aria-hidden="true" />
+                          <ArrowDown className="h-3 w-3 text-[#175240]" aria-hidden="true" />
                         )
                       ) : (
                         <ArrowUpDown className="h-3 w-3 opacity-45" aria-hidden="true" />
@@ -114,14 +114,14 @@ export default function DataTable({
               onClick={onRowClick ? () => onRowClick(row) : undefined}
               className={`group transition-colors duration-150 ${
                 onRowClick
-                  ? 'cursor-pointer hover:bg-[#F5F3FF]/70'
-                  : 'hover:bg-[#FAF9FD]'
+                  ? 'cursor-pointer hover:bg-[#EAF3EF]/60'
+                  : 'hover:bg-[#F5F8F6]'
               }`}
             >
               {columns.map((col) => (
                 <td
                   key={col.key}
-                  className={`border-b border-[#F1F1F7] px-5 py-4 align-middle text-slate-700 group-last:border-b-0 ${
+                  className={`border-b border-[#EEF2EF] px-5 py-4 align-middle text-[#2A3934] group-last:border-b-0 ${
                     col.align === 'right' ? 'text-right' : ''
                   } ${col.cellClassName || ''}`}
                 >

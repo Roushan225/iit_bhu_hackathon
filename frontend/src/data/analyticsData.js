@@ -22,11 +22,11 @@ export const ANALYTICS_CATEGORIES = [
 ];
 
 const CATEGORY_COLOR_MAP = {
-  'IT Infrastructure': '#4F46E5',
-  'Cloud & Networking': '#14B8A6',
-  'R&D Equipment': '#8B5CF6',
+  'IT Infrastructure': '#1B5E4A',
+  'Cloud & Networking': '#217A5E',
+  'R&D Equipment': '#2E8B6E',
   'Cybersecurity & Access': '#F59E0B',
-  'Workplace & Facilities': '#0D9488',
+  'Workplace & Facilities': '#175240',
 };
 
 const REQUEST_CATEGORY_MAP = {
@@ -167,7 +167,7 @@ export function computeSpendingMetrics(filteredRecords) {
       category,
       amount,
       percentage: totalSpend > 0 ? Math.round((amount / totalSpend) * 100) : 0,
-      color: CATEGORY_COLOR_MAP[category] || '#4F46E5',
+      color: CATEGORY_COLOR_MAP[category] || '#1B5E4A',
     }))
     .sort((a, b) => b.amount - a.amount);
 

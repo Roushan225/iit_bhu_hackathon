@@ -27,7 +27,7 @@ export default function App() {
         position="top-right"
         closeButton
         toastOptions={{
-          className: 'font-sans rounded-2xl border border-[#E4E6F1] shadow-[0_14px_36px_rgba(30,27,75,0.12)]',
+          className: 'font-sans rounded-2xl border border-[#DCE3DF] shadow-[0_14px_36px_rgba(21,34,29,0.12)]',
         }}
       />
       <BrowserRouter>
