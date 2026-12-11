@@ -21,7 +21,11 @@ from app.schemas.compliance import (
 from app.services.rag.retrieval import prepare_matches, retrieve_chunks
 from app.guardrails.runtime import question_scope, safe_explanation, safe_payload, screen_model_text
 from app.services.llm_gateway import get_llm_gateway, record_explanation_diagnostics
-from app.tools.compliance import evaluate_compliance, find_contract_clause_candidates
+from app.tools.compliance import (
+    build_vendor_compliance_decisions,
+    evaluate_compliance,
+    find_contract_clause_candidates,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -142,6 +146,15 @@ async def _generate_compliance_explanation_impl(
         "assessment_date": response.assessment_date.isoformat(),
         "policy_reference": response.policy_reference,
         "deterministic_overall_status": response.overall_status,
+        "vendor_decisions": [
+            {
+                "vendor_name": vd.vendor_name,
+                "decision": vd.decision,
+                "summary_reason": vd.summary_reason,
+                "evidence_references": vd.evidence_references,
+            }
+            for vd in response.vendor_decisions
+        ],
         "deterministic_findings": findings,
         "warnings": response.warnings,
         "retrieved_evidence": references,
@@ -376,6 +389,15 @@ async def run_compliance_agent(
         for source in contract_sources:
             candidates = find_contract_clause_candidates(source.excerpt)
             if candidates:
+                matched_vendor = next(
+                    (
+                        v.vendor_name
+                        for v in request.vendors
+                        if v.vendor_name.casefold() in source.filename.casefold()
+                        or v.vendor_name.casefold() in source.excerpt.casefold()
+                    ),
+                    None,
+                )
                 findings.append(
                     ComplianceFinding(
                         code="contract_clause_candidate",
@@ -385,6 +407,8 @@ async def run_compliance_agent(
                             + ", ".join(candidates)
                             + ". A keyword match is not a legal conclusion."
                         ),
+                        vendor_name=matched_vendor,
+                        evidence_reference=f"{source.filename}" + (f", page {source.page_number}" if source.page_number is not None else ""),
                         evidence=[source],
                     )
                 )
@@ -403,12 +427,15 @@ async def run_compliance_agent(
     else:
         overall_status = "compliant"
 
+    vendor_decisions = build_vendor_compliance_decisions(request.vendors, findings)
+
     response = ComplianceEvaluationResponse(
         purchase_request_id=request.purchase_request_id,
         assessment_date=request.assessment_date,
         policy_reference=request.requirements.policy_reference if request.requirements else None,
         overall_status=overall_status,
         findings=findings,
+        vendor_decisions=vendor_decisions,
         policy_sources=policy_sources,
         contract_sources=contract_sources,
         warnings=warnings,

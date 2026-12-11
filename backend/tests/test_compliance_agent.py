@@ -381,6 +381,59 @@ class ComplianceAgentTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(legacy_payload.explanation)
         self.assertEqual(legacy_payload.overall_status, "non_compliant")
 
+    async def test_vendor_decisions_provide_exact_evidence_backed_reasons(self) -> None:
+        today = date.today()
+        req = ComplianceEvaluationRequest(
+            purchase_request_id="PR-EVIDENCE-01",
+            assessment_date=today,
+            purchase_amount=1000,
+            currency="INR",
+            vendors=[
+                ComplianceVendor(
+                    vendor_name="Vendor A",
+                    status="active",
+                    status_evidence_reference="vendor-record:VND-A",
+                    quote_valid_until=today + timedelta(days=30),
+                    quote_evidence_reference="quote-A.pdf",
+                    warranty_months=24,
+                    warranty_evidence_reference="quote-A.pdf",
+                ),
+                ComplianceVendor(
+                    vendor_name="Vendor B",
+                    status="suspended",
+                    status_evidence_reference="vendor-record:VND-B",
+                    quote_valid_until=today - timedelta(days=2),
+                    quote_evidence_reference="quote-B.pdf",
+                    warranty_months=6,
+                    warranty_evidence_reference="quote-B.pdf",
+                ),
+            ],
+            requirements=ComplianceRequirements(
+                policy_reference="POL-2026-02",
+                minimum_bid_count=2,
+                minimum_warranty_months=12,
+            ),
+        )
+        gateway = self.gateway("Vendor B failed status, validity, and warranty checks.")
+        with patch("app.agents.compliance.get_llm_gateway", return_value=gateway):
+            result = await run_compliance_agent(req, self.settings)
+
+        self.assertEqual(len(result.vendor_decisions), 2)
+        by_name = {vd.vendor_name: vd for vd in result.vendor_decisions}
+
+        self.assertEqual(by_name["Vendor A"].decision, "approved")
+        self.assertEqual(len(by_name["Vendor A"].failed_checks), 0)
+        self.assertIn("Approved", by_name["Vendor A"].summary_reason)
+
+        vendor_b = by_name["Vendor B"]
+        self.assertEqual(vendor_b.decision, "rejected")
+        self.assertEqual(len(vendor_b.failed_checks), 3)
+        self.assertIn("suspended", vendor_b.summary_reason)
+        self.assertIn("expired", vendor_b.summary_reason)
+        self.assertIn("6 months", vendor_b.summary_reason)
+        self.assertIn("vendor-record:VND-B", vendor_b.evidence_references)
+        self.assertIn("quote-B.pdf", vendor_b.evidence_references)
+
 
 if __name__ == "__main__":
     unittest.main()

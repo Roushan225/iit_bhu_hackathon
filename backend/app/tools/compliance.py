@@ -11,6 +11,7 @@ from app.schemas.compliance import (
     ComplianceEvaluationRequest,
     ComplianceFinding,
     ComplianceVendor,
+    VendorComplianceDecision,
 )
 
 
@@ -285,6 +286,84 @@ _RISKY_CLAUSE_PATTERNS = (
     re.compile(r"\btermination fee\b", re.IGNORECASE),
     re.compile(r"\bindemnif(?:y|ication)\b", re.IGNORECASE),
 )
+
+
+def build_vendor_compliance_decisions(
+    vendors: list[ComplianceVendor],
+    findings: list[ComplianceFinding],
+) -> list[VendorComplianceDecision]:
+    """Summarize per-vendor compliance verdicts with exact rule reasons and evidence refs."""
+    by_vendor: dict[str, list[ComplianceFinding]] = {}
+    ordered_names: list[str] = []
+    seen_keys: set[str] = set()
+
+    for vendor in vendors:
+        key = vendor.vendor_name.casefold()
+        if key not in seen_keys:
+            seen_keys.add(key)
+            ordered_names.append(vendor.vendor_name)
+
+    for finding in findings:
+        if not finding.vendor_name:
+            continue
+        key = finding.vendor_name.casefold()
+        by_vendor.setdefault(key, []).append(finding)
+        if key not in seen_keys:
+            seen_keys.add(key)
+            ordered_names.append(finding.vendor_name)
+
+    def _format_check(item: ComplianceFinding) -> str:
+        refs = [item.evidence_reference] if item.evidence_reference else []
+        for ev in item.evidence:
+            page_part = f", p.{ev.page_number}" if ev.page_number is not None else ""
+            refs.append(f"{ev.filename}{page_part}")
+        if refs:
+            return f"{item.message} [Ref: {', '.join(dict.fromkeys(refs))}]"
+        return item.message
+
+    decisions: list[VendorComplianceDecision] = []
+    for name in ordered_names:
+        v_findings = by_vendor.get(name.casefold(), [])
+        passed = [f for f in v_findings if f.status == "pass"]
+        failed = [f for f in v_findings if f.status == "fail"]
+        review = [f for f in v_findings if f.status == "needs_review"]
+
+        refs: list[str] = []
+        for f in v_findings:
+            if f.evidence_reference and f.evidence_reference not in refs:
+                refs.append(f.evidence_reference)
+            for ev in f.evidence:
+                label = f"{ev.filename} (p.{ev.page_number})" if ev.page_number is not None else ev.filename
+                if label not in refs:
+                    refs.append(label)
+
+        if failed:
+            decision = "rejected"
+            summary = "Rejected: " + "; ".join(_format_check(item) for item in failed)
+        elif review:
+            decision = "review_required"
+            summary = "Needs review: " + "; ".join(_format_check(item) for item in review)
+        elif passed:
+            decision = "approved"
+            summary = f"Approved ({len(passed)}/{len(passed)} checks passed): " + "; ".join(
+                item.message for item in passed
+            )
+        else:
+            decision = "review_required"
+            summary = "Needs review: No vendor compliance checks were evaluated."
+
+        decisions.append(
+            VendorComplianceDecision(
+                vendor_name=name,
+                decision=decision,
+                summary_reason=summary,
+                passed_checks=passed,
+                failed_checks=failed,
+                review_checks=review,
+                evidence_references=refs,
+            )
+        )
+    return decisions
 
 
 def find_contract_clause_candidates(excerpt: str) -> list[str]:

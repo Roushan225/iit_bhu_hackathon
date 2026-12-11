@@ -146,12 +146,23 @@ class ComplianceFinding(BaseModel):
     evidence: list[ComplianceEvidence] = Field(default_factory=list)
 
 
+class VendorComplianceDecision(BaseModel):
+    vendor_name: str
+    decision: Literal["approved", "rejected", "review_required"]
+    summary_reason: str
+    passed_checks: list[ComplianceFinding] = Field(default_factory=list)
+    failed_checks: list[ComplianceFinding] = Field(default_factory=list)
+    review_checks: list[ComplianceFinding] = Field(default_factory=list)
+    evidence_references: list[str] = Field(default_factory=list)
+
+
 class ComplianceEvaluationResponse(BaseModel):
     purchase_request_id: str | None
     assessment_date: date
     policy_reference: str | None
     overall_status: Literal["compliant", "non_compliant", "review_required"]
     findings: list[ComplianceFinding]
+    vendor_decisions: list[VendorComplianceDecision] = Field(default_factory=list)
     policy_sources: list[ComplianceEvidence]
     contract_sources: list[ComplianceEvidence]
     warnings: list[str]
