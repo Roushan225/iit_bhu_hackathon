@@ -86,11 +86,9 @@ def inspect_candidate(candidate, request, quantity, today):
 
     location = request.get("deliveryLocation", "").strip().casefold()
     offer_location = (terms.location or "").strip().casefold()
-    if offer_location not in NATIONWIDE_LOCATIONS:
-        # A geographically limited offer cannot be used on a request with unknown destination.
-        if (location or offer_location) and offer_location != location:
-            missing.append("location")
-            reasons.append("Delivery scope needs confirmation")
+    if location and offer_location not in NATIONWIDE_LOCATIONS and offer_location != location:
+        missing.append("location")
+        reasons.append("Delivery scope needs confirmation")
 
     description = (candidate.item + " " + (terms.specifications or "")).casefold()
     specs = request.get("specifications", [])

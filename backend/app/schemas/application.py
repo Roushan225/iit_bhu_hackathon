@@ -31,7 +31,7 @@ class PurchaseRequestInput(BaseModel):
     description: str = Field(min_length=5, max_length=3000)
     quantity: int = Field(gt=0, le=100000)
     estimatedUnitPrice: Decimal = Field(gt=0, max_digits=14, decimal_places=2)
-    department: str = Field(min_length=2, max_length=160)
+    department: str = Field(default="General", min_length=2, max_length=160)
     requestedBy: str = Field(min_length=2, max_length=200)
     justification: str = Field(min_length=5, max_length=3000)
     requiredDeliveryDate: date
@@ -119,6 +119,7 @@ class IntakeDraft(BaseModel):
 
 class IntakeDbContext(BaseModel):
     inventory_match: dict | None = None
+    inventory_checked_location: str | None = None
     matching_offers_count: int = 0
     active_vendors_count: int = 0
     min_unit_price: float | None = None

@@ -68,6 +68,25 @@ Check the backend with:
 
 To stop either development server, press `Ctrl+C` in its terminal. To leave the Python environment, run `deactivate`.
 
+## Voice input in New Purchase Request
+
+The microphone button in **New Purchase Request → Chat with Agent** starts a LiveKit voice session. Spoken words go through the same procurement intake conversation as typed messages; the assistant's reply appears in chat and is spoken back. The final review and approval flow is unchanged.
+
+1. Create a LiveKit Cloud project and copy its **WebSocket URL**, **API key**, and **API secret** into `backend/.env` as `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET`. The URL starts with `wss://`. Keep the secret out of the frontend and Git.
+2. Install backend dependencies with `uv pip install -r requirements.txt` inside `backend/.venv` (or run the backend setup above).
+3. In a **third terminal**, start the voice worker. If your terminal prompt already ends in `backend`, run only these commands (do not `cd backend` again):
+
+   ```bash
+   source .venv/bin/activate
+   python -m app.voice.agent start
+   ```
+
+   For auto-reload, install the LiveKit CLI (`brew install livekit-cli` on macOS), then run `lk agent dev --deployment production app/voice/agent.py` from `backend/`. The `--deployment production` option is needed because the app's token dispatch targets the default production agent; the CLI's plain `dev` command uses an isolated development deployment. The older `python -m app.voice.agent dev` command still works but prints a deprecation warning.
+
+4. Keep the FastAPI server and frontend running, open the New Purchase Request page, click the microphone, allow browser microphone access, and speak. Click the microphone again or **End voice conversation** to disconnect. Typing still works in the same chat.
+
+The worker uses LiveKit Inference for speech recognition and speech synthesis, so separate STT/TTS provider keys are not needed. LiveKit usage may incur project charges. Voice requires the backend, worker, and browser to reach the same LiveKit project. The `/api/voice/session` token route follows the app's existing demo-only, unauthenticated API model; add user authentication and rate limiting before a public production deployment. The browser should use `localhost` or HTTPS for microphone permission.
+
 ## Finance Agent
 
 The Finance Agent uses plain Python tools for arithmetic and returns a structured report. It calculates quote totals, checks stated totals and line-item math, compares quotes and payment terms, calculates the gap to the next-lowest quote, and checks a supplied budget snapshot. It does not approve purchases or invent missing budget data.

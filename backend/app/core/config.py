@@ -11,6 +11,9 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr | None = Field(default=None, repr=False)
     rag_api_token: SecretStr | None = Field(default=None, repr=False)
     logfire_token: SecretStr | None = Field(default=None, repr=False)
+    livekit_url: str | None = None
+    livekit_api_key: SecretStr | None = Field(default=None, repr=False)
+    livekit_api_secret: SecretStr | None = Field(default=None, repr=False)
     logfire_service_name: str = Field(default="procurepilot-api")
     logfire_environment: str = Field(default="development")
     langsmith_tracing: bool = Field(

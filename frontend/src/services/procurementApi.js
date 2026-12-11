@@ -114,6 +114,10 @@ export function streamIntakeChat(messages, draft = {}, onEvent) {
   );
 }
 
+export function createVoiceSession() {
+  return apiRequest('/voice/session', { method: 'POST' });
+}
+
 export function fetchWorkflowHistory(requestId) {
   const query = requestId ? `?request_id=${encodeURIComponent(requestId)}` : '';
   return apiRequest(`/agents/procurement/workflows${query}`);

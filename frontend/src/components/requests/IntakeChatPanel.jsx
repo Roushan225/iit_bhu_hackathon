@@ -7,47 +7,41 @@ import {
   Edit3,
   FileCheck2,
   LoaderCircle,
+  Mic,
+  MicOff,
+  PhoneOff,
   RotateCcw,
   Sparkles,
   Store,
   User,
+  Volume2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import Modal from '../common/Modal';
-import { streamIntakeChat } from '../../services/procurementApi';
+import { createVoiceSession, streamIntakeChat } from '../../services/procurementApi';
 import { formatCurrency } from '../../utils/formatters';
 import './intake-chat.css';
 
 const SAMPLE_DATE = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 const STARTER_PROMPTS = [
-  { title: 'Business laptops', detail: 'Plan an equipment refresh', message: `Need 10 Business Laptops with 16GB RAM, 512GB SSD for Product Engineering in Bengaluru, budget ₹75,000/unit, delivery ${SAMPLE_DATE}, requested by Aarav Sharma.` },
-  { title: 'Office monitors', detail: 'Set up a new workspace', message: 'Need 6 Office Monitor 27-inch QHD for Mumbai office.' },
-  { title: 'Lab hardware', detail: 'Source accessories for a team', message: 'Need 8 USB-C 65W Docks with HDMI for Lab team.' },
+  { title: 'Business laptops', detail: 'Plan an equipment refresh', message: `Need 10 Business Laptops with 16GB RAM, 512GB SSD, budget ₹75,000/unit, delivery ${SAMPLE_DATE}, requested by Aarav Sharma.` },
+  { title: 'Office monitors', detail: 'Set up a new workspace', message: 'Need 6 Office Monitor 27-inch QHD.' },
+  { title: 'Lab hardware', detail: 'Source accessories for a team', message: 'Need 8 USB-C 65W Docks with HDMI.' },
   { title: 'My own request', detail: 'Start with an empty prompt', message: null },
 ];
 
 const FIELD_LABELS = {
   itemName: 'Item', quantity: 'Quantity', estimatedUnitPrice: 'Unit budget',
-  department: 'Department', requestedBy: 'Requester', requiredDeliveryDate: 'Delivery date',
+  requestedBy: 'Requester', requiredDeliveryDate: 'Delivery date',
   title: 'Request title', description: 'Description', justification: 'Justification',
 };
 
 const LETTER_DELAY_MS = 9;
 
-const DEPARTMENTS = [
-  'AI Research & ML',
-  'Core Infrastructure',
-  'Product Engineering',
-  'Hardware Engineering',
-  'InfoSec',
-  'Workplace Operations',
-];
-
 const CORE_FIELDS = [
   'itemName',
   'quantity',
   'estimatedUnitPrice',
-  'department',
   'requestedBy',
   'requiredDeliveryDate',
 ];
@@ -57,7 +51,6 @@ function computeMissing(d) {
   if (!d.itemName || d.itemName.trim().length < 2) missing.push('itemName');
   if (!d.quantity || !Number.isInteger(Number(d.quantity)) || Number(d.quantity) < 1) missing.push('quantity');
   if (!d.estimatedUnitPrice || Number(d.estimatedUnitPrice) <= 0) missing.push('estimatedUnitPrice');
-  if (!d.department || !d.department.trim()) missing.push('department');
   if (!d.requestedBy || d.requestedBy.trim().length < 2) missing.push('requestedBy');
   if (!d.requiredDeliveryDate) missing.push('requiredDeliveryDate');
   return missing;
@@ -71,20 +64,19 @@ function buildLocalPrompt(d, dbContext) {
     Array.isArray(d.specifications) && d.specifications.length > 0
       ? d.specifications.join(', ')
       : 'Standard enterprise spec';
-  const city = d.deliveryLocation || 'Pan-India';
   const inv = dbContext?.inventory_match;
   const stockNote = inv
-    ? `Warehouse stockroom (${inv.sku}): ${inv.freeQuantity} free units available.`
-    : 'Warehouse stockroom: no existing stock record found.';
+    ? `Inventory record (${inv.sku}): ${inv.freeQuantity} free units.`
+    : 'Inventory availability is unverified.';
   const catNote =
     dbContext?.matching_offers_count > 0
-      ? `Catalogue match: ${dbContext.active_vendors_count} active Indian suppliers (${dbContext.matching_offers_count} verified offers).`
+      ? `Catalogue match: ${dbContext.active_vendors_count} active suppliers (${dbContext.matching_offers_count} item-level verified offers; specifications and delivery still need validation).`
       : 'Catalogue match checked.';
   const evidence = dbContext ? ` [Database context — ${stockNote} ${catNote}]` : '';
-  return `Procure ${qty} units of ${d.itemName} (${d.category || 'IT Infrastructure'}) requiring [${specs}] for ${d.department} (Requested by ${d.requestedBy}) deliverable to ${city} by ${d.requiredDeliveryDate}. Budget ceiling: ${formatCurrency(up, false, d.currency || 'INR')}/unit (Total ${formatCurrency(total, false, d.currency || 'INR')}).${evidence}`;
+  return `Procure ${qty} units of ${d.itemName} (${d.category || 'IT Infrastructure'}) requiring [${specs}] (Requested by ${d.requestedBy}) needed by ${d.requiredDeliveryDate}. Budget ceiling: ${formatCurrency(up, false, d.currency || 'INR')}/unit (Total ${formatCurrency(total, false, d.currency || 'INR')}).${evidence}`;
 }
 
-export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm, modeSwitcher }) {
+export default function IntakeChatPanel({ mode = 'chat', directForm, onConfirmAndLaunch, onLoadIntoForm, modeSwitcher }) {
   const inputId = useId();
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState({ currency: 'INR', category: 'IT Infrastructure', specifications: [] });
@@ -104,6 +96,13 @@ export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm, mo
   const pendingLettersRef = useRef('');
   const typingTimerRef = useRef(null);
   const typingDoneRef = useRef(null);
+  const voiceRoomRef = useRef(null);
+  const voiceAttemptRef = useRef(0);
+  const voiceReplyRef = useRef(null);
+  const voiceAudioRef = useRef(new Set());
+  const [voiceStatus, setVoiceStatus] = useState('off');
+  const [voiceMuted, setVoiceMuted] = useState(false);
+  const [voiceAudioBlocked, setVoiceAudioBlocked] = useState(false);
 
   function stopTyping() {
     if (typingTimerRef.current !== null) window.clearInterval(typingTimerRef.current);
@@ -143,6 +142,29 @@ export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm, mo
 
   useEffect(() => () => stopTyping(), []);
 
+  useEffect(() => () => {
+    voiceAttemptRef.current += 1;
+    const room = voiceRoomRef.current;
+    voiceRoomRef.current = null;
+    room?.disconnect();
+    voiceAudioRef.current.forEach((audio) => audio.remove());
+    voiceAudioRef.current.clear();
+  }, []);
+
+  useEffect(() => {
+    if (mode !== 'chat') {
+      voiceAttemptRef.current += 1;
+      const room = voiceRoomRef.current;
+      voiceRoomRef.current = null;
+      room?.disconnect();
+      voiceAudioRef.current.forEach((audio) => audio.remove());
+      voiceAudioRef.current.clear();
+      setVoiceStatus('off');
+      setVoiceMuted(false);
+      setVoiceAudioBlocked(false);
+    }
+  }, [mode]);
+
   useEffect(() => {
     const conversation = conversationRef.current;
     if (!conversation || !followConversationRef.current) return;
@@ -154,8 +176,8 @@ export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm, mo
   }, [messages, streamingText, streamingStatus]);
 
   function updateDraftField(field, value) {
-    const itemChanged = field === 'itemName' && value !== draft.itemName;
-    if (itemChanged) setDbContext(null);
+    const lookupChanged = field === 'itemName' && value !== draft.itemName;
+    if (lookupChanged) setDbContext(null);
     setDraft((prev) => {
       const next = { ...prev, [field]: value };
       if (next.itemName && next.quantity) {
@@ -166,14 +188,14 @@ export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm, mo
           next.description = `Procure ${next.quantity} units of ${next.itemName}.`;
         }
         if (!next.justification || next.justification.trim().length < 5) {
-          next.justification = `Required by ${next.department || 'Operations'} team for active project delivery.`;
+          next.justification = 'Required for planned work and project delivery.';
         }
       }
       const nextMissing = computeMissing(next);
       setMissingFields(nextMissing);
       if (nextMissing.length === 0) {
         setStage('confirming');
-        setFinalPrompt(buildLocalPrompt(next, itemChanged ? null : dbContext));
+        setFinalPrompt(buildLocalPrompt(next, lookupChanged ? null : dbContext));
       } else {
         setStage('gathering');
         setFinalPrompt('');
@@ -187,13 +209,12 @@ export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm, mo
     setSubmitting(true);
     try {
       const qty = Number(confirmedDraft.quantity);
-      const city = confirmedDraft.deliveryLocation ? ` (${confirmedDraft.deliveryLocation})` : '';
       const hydrated = {
         ...confirmedDraft,
         title:
           confirmedDraft.title && confirmedDraft.title.trim().length >= 3
             ? confirmedDraft.title
-            : `${qty}x ${confirmedDraft.itemName}${city}`,
+            : `${qty}x ${confirmedDraft.itemName}`,
         description:
           promptText ||
           confirmedDraft.description ||
@@ -201,7 +222,7 @@ export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm, mo
         justification:
           confirmedDraft.justification && confirmedDraft.justification.trim().length >= 5
             ? confirmedDraft.justification
-            : `Required by ${confirmedDraft.department} team${city}.`,
+            : 'Required for planned work and project delivery.',
       };
       await onConfirmAndLaunch(hydrated);
     } catch (err) {
@@ -212,7 +233,7 @@ export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm, mo
 
   async function sendMessage(textToSend) {
     const trimmed = (textToSend ?? input).trim();
-    if (!trimmed || sending || submitting) return;
+    if (!trimmed || sending || submitting) return '';
 
     const nextMessages = [...messages, { role: 'user', content: trimmed }];
     setMessages(nextMessages);
@@ -253,6 +274,7 @@ export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm, mo
         toast.success('Details confirmed! Submitting & starting agents…');
         await submitConfirmed(res.draft, res.final_prompt);
       }
+      return res.reply || '';
     } catch (err) {
       stopTyping();
       setStreamingStatus('');
@@ -262,12 +284,119 @@ export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm, mo
         ...prev,
         { role: 'assistant', error: true, content: err.message || 'Could not reach intake assistant.' },
       ]);
+      return 'I could not process that. Please try again.';
     } finally {
       setSending(false);
     }
   }
 
+  voiceReplyRef.current = sendMessage;
+
+  function stopVoice() {
+    voiceAttemptRef.current += 1;
+    const room = voiceRoomRef.current;
+    voiceRoomRef.current = null;
+    room?.disconnect();
+    voiceAudioRef.current.forEach((audio) => audio.remove());
+    voiceAudioRef.current.clear();
+    setVoiceStatus('off');
+    setVoiceMuted(false);
+    setVoiceAudioBlocked(false);
+  }
+
+  async function startVoice() {
+    if (voiceStatus !== 'off' || sending || submitting) return;
+    const attempt = ++voiceAttemptRef.current;
+    setVoiceStatus('connecting');
+    let room;
+    try {
+      const { Room, RoomEvent, Track } = await import('livekit-client');
+      const { url, token } = await createVoiceSession();
+      if (voiceAttemptRef.current !== attempt) return;
+      room = new Room({ adaptiveStream: true });
+      voiceRoomRef.current = room;
+      room.registerRpcMethod('procurepilot.intake', async ({ payload }) => {
+        if (voiceRoomRef.current !== room) return '';
+        setVoiceStatus('thinking');
+        const reply = await voiceReplyRef.current(payload.slice(0, 4000));
+        if (voiceRoomRef.current === room) setVoiceStatus('listening');
+        return reply || 'Please wait for the current reply to finish, then try again.';
+      });
+      room.on(RoomEvent.TrackSubscribed, (track) => {
+        if (voiceRoomRef.current !== room || track.kind !== Track.Kind.Audio) return;
+        const audio = track.attach();
+        audio.autoplay = true;
+        audio.style.display = 'none';
+        document.body.appendChild(audio);
+        voiceAudioRef.current.add(audio);
+      });
+      room.on(RoomEvent.TrackUnsubscribed, (track) => {
+        if (track.kind !== Track.Kind.Audio) return;
+        track.detach().forEach((audio) => {
+          audio.remove();
+          voiceAudioRef.current.delete(audio);
+        });
+      });
+      room.on(RoomEvent.ParticipantConnected, () => {
+        if (voiceRoomRef.current === room) setVoiceStatus('listening');
+      });
+      room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
+        if (voiceRoomRef.current !== room) return;
+        if (speakers.some((participant) => !participant.isLocal)) setVoiceStatus('speaking');
+        else setVoiceStatus((previous) => previous === 'speaking' ? 'listening' : previous);
+      });
+      room.on(RoomEvent.Disconnected, () => {
+        if (voiceRoomRef.current === room) stopVoice();
+      });
+      await room.connect(url, token);
+      if (voiceAttemptRef.current !== attempt) {
+        room.disconnect();
+        return;
+      }
+      try {
+        await room.startAudio();
+        setVoiceAudioBlocked(false);
+      } catch {
+        setVoiceAudioBlocked(true);
+      }
+      await room.localParticipant.setMicrophoneEnabled(true);
+      if (voiceAttemptRef.current !== attempt) {
+        room.disconnect();
+        return;
+      }
+      setVoiceStatus(room.remoteParticipants.size ? 'listening' : 'waiting');
+    } catch (error) {
+      room?.disconnect();
+      if (voiceRoomRef.current === room) voiceRoomRef.current = null;
+      setVoiceStatus('off');
+      setVoiceMuted(false);
+      setVoiceAudioBlocked(false);
+      toast.error(error.message || 'Could not start voice. Check the LiveKit configuration and microphone permission.');
+    }
+  }
+
+  async function toggleVoiceMic() {
+    const room = voiceRoomRef.current;
+    if (!room) return;
+    try {
+      await room.localParticipant.setMicrophoneEnabled(voiceMuted);
+      setVoiceMuted(!voiceMuted);
+    } catch (error) {
+      toast.error(error.message || 'Could not change microphone state.');
+    }
+  }
+
+  async function enableVoiceAudio() {
+    try {
+      await voiceRoomRef.current?.startAudio();
+      setVoiceAudioBlocked(false);
+    } catch {
+      toast.error('Browser audio is blocked. Check site sound permission and try again.');
+    }
+  }
+
   function resetChat() {
+    stopVoice();
     stopTyping();
     setMessages([]);
     setDraft({ currency: 'INR', category: 'IT Infrastructure', specifications: [] });
@@ -302,19 +431,19 @@ export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm, mo
       </div>
       <section
         className="intake-shell"
-        aria-label="Procurement intake assistant"
+        aria-label="New purchase request"
       >
         <header className="intake-header">
           <div className="intake-brand">
             <div className="intake-brand-mark"><Bot className="h-5 w-5" aria-hidden="true" /></div>
-            <div><span>PROCUREPILOT</span><h2>AI assistant</h2></div>
+            <div><span>NEW PURCHASE REQUEST</span><h2>ProcurePilot</h2></div>
           </div>
 
           <div className="intake-header-actions">
-            <span className={`intake-state-pill ${sending ? 'is-working' : ''}`} role="status">
-              <span className="intake-state-dot" />{stageLabel}
+            <span className={`intake-state-pill ${mode === 'chat' && sending ? 'is-working' : ''}`} role="status">
+              <span className="intake-state-dot" />{mode === 'form' ? 'Direct form' : stageLabel}
             </span>
-            {stage === 'confirming' && finalPrompt && (
+            {mode === 'chat' && stage === 'confirming' && finalPrompt && (
               <button
                 type="button"
                 onClick={() => setShowConfirmModal(true)}
@@ -324,7 +453,7 @@ export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm, mo
                 Review request
               </button>
             )}
-            <details className="intake-brief">
+            {mode === 'chat' && <details className="intake-brief">
               <summary>Brief <span>{collectedCount}/{CORE_FIELDS.length}</span></summary>
               <div className="intake-brief-panel">
                 <strong>Request details</strong>
@@ -340,13 +469,13 @@ export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm, mo
                 </dl>
                 {estTotal > 0 && <div className="intake-budget"><span>Estimated total</span><strong>{formatCurrency(estTotal, false, draft.currency || 'INR')}</strong></div>}
                 {dbContext && <div className="intake-brief-sources">
-                  <p><Boxes className="h-4 w-4" />{dbContext.inventory_match ? `${dbContext.inventory_match.freeQuantity} units in stock` : 'No matching stock record'}</p>
-                  <p><Store className="h-4 w-4" />{dbContext.matching_offers_count} verified offers</p>
+                  <p><Boxes className="h-4 w-4" />{dbContext.inventory_match ? `${dbContext.inventory_match.freeQuantity} units in inventory` : 'Inventory not verified'}</p>
+                  <p><Store className="h-4 w-4" />{dbContext.matching_offers_count} item-level offers</p>
                 </div>}
               </div>
-            </details>
+            </details>}
             {modeSwitcher}
-            {messages.length > 0 && (
+            {mode === 'chat' && messages.length > 0 && (
               <button
                 type="button"
                 onClick={resetChat}
@@ -360,7 +489,7 @@ export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm, mo
           </div>
         </header>
 
-        <div className="intake-conversation">
+        {mode === 'form' ? directForm : <div className="intake-conversation" role="tabpanel" aria-label="Chat with procurement assistant">
         <div
           ref={conversationRef}
           className="intake-scroll"
@@ -436,8 +565,24 @@ export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm, mo
         </div>
 
           <div className="intake-composer-wrap">
+            {voiceStatus !== 'off' && (
+              <div className="intake-voice-bar" role="status" aria-live="polite">
+                <span className={`intake-voice-orb is-${voiceStatus}`} aria-hidden="true"><span /><span /><span /><span /></span>
+                <span className="intake-voice-label">
+                  <strong>Voice assistant</strong>
+                  <small>{voiceAudioBlocked ? 'Tap sound to hear replies' : voiceMuted ? 'Microphone paused' : voiceStatus === 'waiting' ? 'Waiting for voice worker…' : voiceStatus === 'thinking' ? 'Preparing a reply…' : voiceStatus === 'speaking' ? 'Speaking…' : voiceStatus === 'connecting' ? 'Connecting…' : 'Listening to you…'}</small>
+                </span>
+                {voiceAudioBlocked && <button type="button" className="intake-voice-action" onClick={enableVoiceAudio} aria-label="Enable voice audio"><Volume2 className="h-4 w-4" /></button>}
+                <button type="button" className="intake-voice-action" onClick={toggleVoiceMic} disabled={voiceStatus === 'connecting'} aria-label={voiceMuted ? 'Unmute microphone' : 'Mute microphone'}>
+                  {voiceMuted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                </button>
+                <button type="button" className="intake-voice-action is-end" onClick={stopVoice} aria-label="End voice conversation"><PhoneOff className="h-4 w-4" /></button>
+              </div>
+            )}
             <form onSubmit={(event) => { event.preventDefault(); sendMessage(); }} className="intake-composer">
-              <span className="intake-composer-icon"><Sparkles className="h-5 w-5" aria-hidden="true" /></span>
+              <button type="button" className={`intake-voice-trigger ${voiceStatus !== 'off' ? 'is-active' : ''}`} onClick={voiceStatus === 'off' ? startVoice : stopVoice} disabled={sending || submitting} aria-label={voiceStatus === 'off' ? 'Start voice conversation' : 'End voice conversation'} title={voiceStatus === 'off' ? 'Talk to the assistant' : 'End voice conversation'}>
+                {voiceStatus === 'connecting' ? <LoaderCircle className="intake-loading-icon h-5 w-5" /> : voiceStatus === 'off' ? <Mic className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
+              </button>
               <label htmlFor={inputId} className="sr-only">Describe your purchase request or reply to the assistant</label>
               <textarea
                 ref={composerRef}
@@ -469,12 +614,12 @@ export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm, mo
               <span>{dbContext ? 'Stock and supplier catalogue checked' : `${input.length} / 4000`}</span>
             </div>
           </div>
-        </div>
+        </div>}
       </section>
 
       {/* Final Confirmation Pop-Up Modal (appears when all details are ready) */}
       <Modal
-        isOpen={showConfirmModal}
+        isOpen={mode === 'chat' && showConfirmModal}
         onClose={() => !submitting && setShowConfirmModal(false)}
         title="Confirm Final Purchase Request"
         subtitle="Verify the extracted details and generated input prompt before launching the procurement agents."
@@ -488,7 +633,7 @@ export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm, mo
                 setShowConfirmModal(false);
                 onLoadIntoForm(draft);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE7F5] bg-white px-3.5 py-2 text-xs font-semibold text-[#13294B] transition hover:bg-[#F4F8FE]"
+              className="intake-glass-button"
             >
               <Edit3 className="h-3.5 w-3.5" />
               Edit in Direct Form
@@ -498,7 +643,7 @@ export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm, mo
                 type="button"
                 disabled={submitting}
                 onClick={() => setShowConfirmModal(false)}
-                className="rounded-xl border border-[#DCE7F5] bg-white px-4 py-2 text-xs font-semibold text-slate-600 transition hover:bg-[#F4F8FE]"
+                className="intake-glass-button"
               >
                 Back to Chat
               </button>
@@ -506,7 +651,7 @@ export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm, mo
                 type="button"
                 disabled={submitting || missingFields.length > 0}
                 onClick={() => submitConfirmed(draft, finalPrompt)}
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#0D9488] to-[#14B8A6] px-5 py-2 text-xs font-semibold text-white shadow-sm transition hover:brightness-105 disabled:opacity-50"
+                className="intake-glass-primary"
               >
                 <CheckCircle2 className="h-4 w-4" />
                 {submitting ? 'Submitting & launching agents…' : 'Confirm & Launch Agents'}
@@ -552,22 +697,6 @@ export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm, mo
             </label>
 
             <label className="rounded-xl bg-[#F8FBFF] p-3 block">
-              <span className="text-[11px] font-semibold text-slate-500">Department</span>
-              <select
-                value={draft.department || ''}
-                onChange={(e) => updateDraftField('department', e.target.value)}
-                className="mt-1 w-full rounded-lg border border-[#DCE7F5] bg-white px-3 py-2 font-semibold text-[#13294B]"
-              >
-                <option value="">Choose…</option>
-                {DEPARTMENTS.map((dept) => (
-                  <option key={dept} value={dept}>
-                    {dept}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="rounded-xl bg-[#F8FBFF] p-3 block">
               <span className="text-[11px] font-semibold text-slate-500">Required Delivery Date</span>
               <input
                 type="date"
@@ -583,17 +712,6 @@ export default function IntakeChatPanel({ onConfirmAndLaunch, onLoadIntoForm, mo
                 type="text"
                 value={draft.requestedBy || ''}
                 onChange={(e) => updateDraftField('requestedBy', e.target.value)}
-                className="mt-1 w-full rounded-lg border border-[#DCE7F5] bg-white px-3 py-2 font-semibold text-[#13294B]"
-              />
-            </label>
-
-            <label className="rounded-xl bg-[#F8FBFF] p-3 block">
-              <span className="text-[11px] font-semibold text-slate-500">Delivery City</span>
-              <input
-                type="text"
-                value={draft.deliveryLocation || ''}
-                onChange={(e) => updateDraftField('deliveryLocation', e.target.value)}
-                placeholder="Pan-India"
                 className="mt-1 w-full rounded-lg border border-[#DCE7F5] bg-white px-3 py-2 font-semibold text-[#13294B]"
               />
             </label>

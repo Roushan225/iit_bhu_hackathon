@@ -82,20 +82,32 @@ CONFIRM_WORDS = {
 }
 
 REQUIRED_LABELS = {
-    "itemName": "Item name",
-    "quantity": "Quantity",
-    "estimatedUnitPrice": "Estimated unit price",
-    "department": "Department",
-    "requestedBy": "Requester name",
-    "requiredDeliveryDate": "Required delivery date",
-    "title": "Request title",
-    "description": "Description",
-    "justification": "Business justification",
+    "itemName": "item",
+    "quantity": "quantity",
+    "estimatedUnitPrice": "unit budget",
+    "requestedBy": "your name",
+    "requiredDeliveryDate": "delivery date",
+    "title": "request title",
+    "description": "description",
+    "justification": "business reason",
 }
 
 
 def _tokens(value: str) -> list[str]:
     return [tok for tok in re.findall(r"[a-z0-9]+", value.casefold()) if len(tok) >= 3]
+
+
+def _city_in_text(value: str) -> str | None:
+    """Find the last named delivery city, including common alternate names."""
+    matches = (
+        (match.start(), city)
+        for city in INDIAN_CITIES
+        for match in re.finditer(rf"\b{re.escape(city)}\b", value, re.I)
+    )
+    found = max(matches, default=None)
+    if found is None:
+        return None
+    return {"Bangalore": "Bengaluru", "Gurgaon": "Gurugram"}.get(found[1], found[1])
 
 
 def _is_confirmation(text_value: str) -> bool:
@@ -221,16 +233,25 @@ def lookup_db_context(
 
     inv_match: dict | None = None
     inv_lookup_name = matched_item_key or search_item
-    if inv_lookup_name:
+    checked_city = _city_in_text(latest_text) or _city_in_text(draft.deliveryLocation) or draft.deliveryLocation.strip() or None
+    if inv_lookup_name and checked_city:
+        alternate_city = {"Bengaluru": "Bangalore", "Gurugram": "Gurgaon"}.get(checked_city)
         inv_row = connection.execute(
             text(
                 """SELECT sku, product_name, available_quantity, reserved_quantity, storage_location
                 FROM public.inventory_items
-                WHERE lower(product_name) = lower(:name)
-                   OR lower(product_name) ILIKE :like_name
+                WHERE (lower(product_name) = lower(:name)
+                   OR lower(product_name) ILIKE :like_name)
+                  AND (lower(storage_location) LIKE :city_like
+                    OR lower(storage_location) LIKE :alternate_city_like)
                 ORDER BY updated_at DESC LIMIT 1"""
             ),
-            {"name": inv_lookup_name, "like_name": f"%{inv_lookup_name}%"},
+            {
+                "name": inv_lookup_name,
+                "like_name": f"%{inv_lookup_name}%",
+                "city_like": f"%{checked_city.casefold()}%",
+                "alternate_city_like": f"%{(alternate_city or checked_city).casefold()}%",
+            },
         ).mappings().first()
         if inv_row:
             free_qty = max(0, int(inv_row["available_quantity"]) - int(inv_row["reserved_quantity"]))
@@ -285,6 +306,7 @@ def lookup_db_context(
     return (
         IntakeDbContext(
             inventory_match=inv_match,
+            inventory_checked_location=checked_city if inv_lookup_name else None,
             matching_offers_count=offers_count,
             active_vendors_count=active_vendors_count,
             min_unit_price=min_price,
@@ -338,30 +360,14 @@ def _fallback_extract(text_value: str, draft: IntakeDraft, matched_item: str | N
     elif "inr" in text_value.casefold() or "₹" in text_value or "rs" in text_value.casefold():
         data["currency"] = "INR"
 
-    for city in INDIAN_CITIES:
-        if city.casefold() in text_value.casefold():
-            data["deliveryLocation"] = "Bengaluru" if city == "Bangalore" else "Gurugram" if city == "Gurgaon" else city
-            break
+    city = _city_in_text(text_value)
+    if city:
+        data["deliveryLocation"] = city
 
     for dept in ALLOWED_DEPARTMENTS:
         if dept.casefold() in text_value.casefold():
             data["department"] = dept
             break
-    if not data["department"]:
-        lower_t = text_value.casefold()
-        if "eng" in lower_t or "tech" in lower_t or "dev" in lower_t:
-            data["department"] = "Product Engineering"
-        elif "ml" in lower_t or "ai" in lower_t:
-            data["department"] = "AI Research & ML"
-        elif "infra" in lower_t or "network" in lower_t or "it" in lower_t:
-            data["department"] = "Core Infrastructure"
-        elif "sec" in lower_t:
-            data["department"] = "InfoSec"
-        elif "hardware" in lower_t or "lab" in lower_t or "r&d" in lower_t:
-            data["department"] = "Hardware Engineering"
-        elif "workplace" in lower_t or "facility" in lower_t or "admin" in lower_t or "ops" in lower_t:
-            data["department"] = "Workplace Operations"
-
     date_match = re.search(r"\b(20\d{2}-\d{2}-\d{2}|\d{2}[-/]\d{2}[-/]20\d{2})\b", text_value)
     if date_match:
         parsed_d = _parse_flexible_date(date_match.group(1))
@@ -400,11 +406,16 @@ def _call_gemini_intake(
         return None
 
     system_prompt = (
-        "You are ProcurePilot's DB-aware Indian procurement intake assistant. "
-        "Help the user draft a purchase request using the live Postgres database context provided. "
-        "Never invent stock counts or vendor prices; cite only the supplied db_context. "
+        "You are ProcurePilot's friendly Indian procurement intake assistant. "
+        "Help the user draft a purchase request using the supplied database context. "
+        "Extract only details the user actually provided; do not guess a budget, requester, or date from catalogue data. "
+        "Department and delivery location are optional context. Never ask the user for either; if volunteered, retain them without making them part of the conversation. "
+        "Inventory is location-specific: mention a stock count only when inventory_match is present and its storageLocation is in the requested city. "
+        "If inventory_match is absent, do not claim stock is zero; omit inventory claims from the conversational reply. "
+        "The supplier offer count is only an item-level catalogue match, not a promise that offers meet the user's specifications, quantity, or delivery date. "
+        "Never invent stock counts, compatible quotations, vendor prices, or verified availability. "
         f"Preferred exact catalogue item name when matching: {matched_item.title() if matched_item else 'N/A'}. "
-        f"Allowed categories: {ALLOWED_CATEGORIES}. Allowed departments: {ALLOWED_DEPARTMENTS}. "
+        f"Allowed categories: {ALLOWED_CATEGORIES}. "
         f"Today's date is {date.today().isoformat()}. Default currency is INR. "
         "CRITICAL: Keep all already-populated fields from current_draft unless the user explicitly changes them. "
         "Omit unknown fields or keep current_draft values; NEVER return placeholder strings for dates. "
@@ -412,7 +423,7 @@ def _call_gemini_intake(
         "'draft' (object with: title, itemName, category, description, justification, "
         "quantity (integer or null), estimatedUnitPrice (number or null), currency (3-letter code), "
         "department, requestedBy, requiredDeliveryDate (YYYY-MM-DD or null), deliveryLocation, specifications (list of strings)) and "
-        "'reply' (concise helpful message in clean English/Hinglish mentioning relevant DB stock/vendor facts and asking only for missing fields)."
+        "'reply' (warm, concise, plain English/Hinglish; acknowledge the item and quantity, state only verified database facts, and ask for missing required details together)."
     )
     user_payload = {
         "current_draft": draft.model_dump(mode="json"),
@@ -455,15 +466,13 @@ def _auto_fill_prose(draft: IntakeDraft) -> IntakeDraft:
     """Fill clean default title/description/justification once core item + qty are present."""
     data = draft.model_dump()
     if data["itemName"] and data["quantity"]:
-        city_part = f" ({data['deliveryLocation']})" if data["deliveryLocation"] else ""
         spec_part = f" with {', '.join(data['specifications'])}" if data["specifications"] else ""
         if len((data["title"] or "").strip()) < 3:
-            data["title"] = f"{data['quantity']}x {data['itemName']}{city_part}"[:240]
+            data["title"] = f"{data['quantity']}x {data['itemName']}"[:240]
         if len((data["description"] or "").strip()) < 5:
             data["description"] = f"Procure {data['quantity']} units of {data['itemName']}{spec_part}."
         if len((data["justification"] or "").strip()) < 5:
-            dept = data["department"] or "Operations"
-            data["justification"] = f"Required by {dept} team{city_part} for active project delivery."
+            data["justification"] = "Required for planned work and project delivery."
     return IntakeDraft.model_validate(data)
 
 
@@ -475,8 +484,6 @@ def _missing_fields(draft: IntakeDraft) -> list[str]:
         missing.append("quantity")
     if draft.estimatedUnitPrice is None or draft.estimatedUnitPrice <= 0:
         missing.append("estimatedUnitPrice")
-    if not draft.department.strip():
-        missing.append("department")
     if len(draft.requestedBy.strip()) < 2:
         missing.append("requestedBy")
     if draft.requiredDeliveryDate is None:
@@ -490,6 +497,23 @@ def _missing_fields(draft: IntakeDraft) -> list[str]:
     return missing
 
 
+def _clear_unstated_core_fields(base: IntakeDraft, updated: IntakeDraft, latest_text: str) -> IntakeDraft:
+    """Keep catalogue prices and office names from becoming user-supplied details."""
+    patch: dict[str, Any] = {}
+    if base.estimatedUnitPrice is None and not re.search(
+        r"₹|\b(?:budget|price|cost|inr|rs|per unit|each|under|maximum|ceiling)\b",
+        latest_text,
+        re.I,
+    ):
+        patch["estimatedUnitPrice"] = None
+    if not base.department and not (
+        re.search(r"\b(?:department|team)\b", latest_text, re.I)
+        or any(dept.casefold() in latest_text.casefold() for dept in ALLOWED_DEPARTMENTS)
+    ):
+        patch["department"] = ""
+    return updated.model_copy(update=patch) if patch else updated
+
+
 def build_final_prompt(draft: IntakeDraft, db_context: IntakeDbContext) -> str:
     """Generate the final structured procurement prompt after collecting user data."""
     total = (
@@ -498,12 +522,11 @@ def build_final_prompt(draft: IntakeDraft, db_context: IntakeDbContext) -> str:
         else Decimal("0.00")
     )
     specs_text = ", ".join(draft.specifications) if draft.specifications else "Standard enterprise spec"
-    city_text = draft.deliveryLocation or "Pan-India"
     inv = db_context.inventory_match
     stock_note = (
-        f"Warehouse stockroom ({inv['sku']}): {inv['freeQuantity']} free units available."
+        f"Inventory record ({inv['sku']}): {inv['freeQuantity']} free units."
         if inv
-        else "Warehouse stockroom: no existing stock record found."
+        else "Inventory availability is unverified."
     )
     catalogue_note = (
         f"Catalogue match: {db_context.active_vendors_count} active Indian suppliers "
@@ -513,12 +536,12 @@ def build_final_prompt(draft: IntakeDraft, db_context: IntakeDbContext) -> str:
             if db_context.min_unit_price is not None and db_context.max_unit_price is not None
             else ""
         )
-        + ")."
+        + "; item-level matches only, specifications and delivery still need validation)."
     )
     return (
         f"Procure {draft.quantity} units of {draft.itemName} ({draft.category}) "
-        f"requiring [{specs_text}] for {draft.department} (Requested by {draft.requestedBy}) "
-        f"deliverable to {city_text} by {draft.requiredDeliveryDate}. "
+        f"requiring [{specs_text}] (Requested by {draft.requestedBy}) "
+        f"needed by {draft.requiredDeliveryDate}. "
         f"Budget ceiling: {draft.currency} {draft.estimatedUnitPrice:,.2f}/unit "
         f"(Total {draft.currency} {total:,.2f}). "
         f"Justification: {draft.justification} "
@@ -530,29 +553,24 @@ def _build_db_summary_reply(
     draft: IntakeDraft, db_context: IntakeDbContext, missing: list[str]
 ) -> str:
     parts: list[str] = []
+    if draft.itemName and draft.quantity:
+        parts.append(f"Got it — {draft.quantity} {draft.itemName}.")
     if db_context.inventory_match:
         inv = db_context.inventory_match
         parts.append(
-            f"Warehouse DB check ({inv['sku']}): {inv['freeQuantity']} free units available at {inv['storageLocation']}."
+            f"I found {inv['freeQuantity']} available units in inventory."
         )
     if db_context.matching_offers_count > 0:
-        price_span = (
-            f" (INR {db_context.min_unit_price:,.0f}–{db_context.max_unit_price:,.0f}/unit)"
-            if db_context.min_unit_price is not None and db_context.max_unit_price is not None
-            else ""
-        )
         parts.append(
-            f"Catalogue DB check: {db_context.active_vendors_count} active Indian suppliers offer this item{price_span}."
+            f"I found {db_context.matching_offers_count} catalogue offers to verify."
         )
-        if db_context.available_specs and not draft.specifications:
-            parts.append("Available spec variants: " + "; ".join(db_context.available_specs[:3]) + ".")
     elif db_context.suggested_items:
         parts.append("Matching items in our Indian catalogue: " + ", ".join(db_context.suggested_items) + ".")
 
     if missing:
         labels = [REQUIRED_LABELS.get(field, field) for field in missing]
-        parts.append("Please share: " + ", ".join(labels) + ".")
-    return " ".join(parts) or "Tell me which item, quantity, budget, department, requester name, and delivery date you need."
+        parts.append("To continue, please share " + ", ".join(labels) + ".")
+    return " ".join(parts) or "Tell me which item, quantity, unit budget, requester name, and delivery date you need."
 
 
 def run_intake_chat(
@@ -583,15 +601,19 @@ def run_intake_chat(
             settings,
         )
         if gemini_out is not None:
-            updated_draft, ai_reply = gemini_out
+            updated_draft, _ = gemini_out
+            updated_draft = _clear_unstated_core_fields(payload.draft, updated_draft, latest_user)
             # Run fallback extract on top only for any field still empty after Gemini.
             updated_draft = _fallback_extract(latest_user, updated_draft, matched_item)
         else:
             updated_draft = _fallback_extract(latest_user, payload.draft, matched_item)
-            ai_reply = ""
 
-        # Re-query DB if item changed during this turn so DB context matches the extracted item.
-        if updated_draft.itemName.strip().casefold() != payload.draft.itemName.strip().casefold():
+        # Re-query when the extracted item or city differs from the initial lookup.
+        if (
+            updated_draft.itemName.strip().casefold() != payload.draft.itemName.strip().casefold()
+            or updated_draft.deliveryLocation.strip().casefold()
+            != (db_context.inventory_checked_location or "").casefold()
+        ):
             db_context, matched_item = lookup_db_context(connection, updated_draft, latest_user)
             emit({"type": "db_context", "db_context": db_context.model_dump(mode="json")})
 
@@ -605,7 +627,7 @@ def run_intake_chat(
         missing = _missing_fields(updated_draft)
 
         if missing:
-            reply = ai_reply or _build_db_summary_reply(updated_draft, db_context, missing)
+            reply = _build_db_summary_reply(updated_draft, db_context, missing)
             span.set_attribute("stage", "gathering")
             return IntakeChatResponse(
                 reply=reply,
@@ -633,8 +655,8 @@ def run_intake_chat(
             )
 
         confirm_reply = (
-            (ai_reply + "\n\n" if ai_reply else "")
-            + "All required details are ready. Please review the Final Procurement Prompt in the confirmation pop-up to launch the agents."
+            _build_db_summary_reply(updated_draft, db_context, [])
+            + " Please review the request details to launch the agents."
         )
         span.set_attribute("stage", "confirming")
         return IntakeChatResponse(

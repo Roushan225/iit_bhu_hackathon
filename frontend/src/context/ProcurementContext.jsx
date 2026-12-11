@@ -125,7 +125,7 @@ export function ProcurementProvider({ children }) {
       quantity: Number(formData.quantity),
       currency: formData.currency,
       estimatedUnitPrice: Number(formData.estimatedUnitPrice),
-      department: formData.department,
+      department: formData.department?.trim() || 'General',
       requestedBy: formData.requestedBy.trim(),
       justification: formData.justification.trim(),
       requiredDeliveryDate: formData.requiredDeliveryDate,

@@ -14,7 +14,7 @@ export default function Dashboard() {
   const pendingRequests = purchaseRequests.filter((request) => ['Pending', 'Under Review'].includes(request.status)).length;
   const columns = [
     { key: 'requestId', label: 'Request ID', render: (row) => <span className="font-mono text-xs font-semibold text-blue-600">{row.requestId}</span> },
-    { key: 'title', label: 'Request', render: (row) => <div><p className="font-semibold text-[#13294B]">{row.title}</p><p className="text-xs text-slate-500">{row.itemName} · {row.department} · Qty {row.quantity}</p></div> },
+    { key: 'title', label: 'Request', render: (row) => <div><p className="font-semibold text-[#13294B]">{row.title}</p><p className="text-xs text-slate-500">{row.itemName} · Qty {row.quantity}</p></div> },
     { key: 'estimatedTotalCost', label: 'Estimated total', align: 'right', render: (row) => <span>{formatCurrency(row.estimatedTotalCost, false, row.currency)}</span> },
     { key: 'status', label: 'Status', render: (row) => <Badge variant={getStatusVariant(row.status)} dot>{row.status}</Badge> },
   ];

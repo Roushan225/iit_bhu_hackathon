@@ -26,7 +26,6 @@ export default function PurchaseRequests() {
         (req.requestId || '').toLowerCase().includes(q) ||
         (req.title || '').toLowerCase().includes(q) ||
         (req.itemName || '').toLowerCase().includes(q) ||
-        (req.department || '').toLowerCase().includes(q) ||
         (req.requestedBy || '').toLowerCase().includes(q);
       return matchesStatus && matchesSearch;
     });
@@ -51,12 +50,11 @@ export default function PurchaseRequests() {
       ),
     },
     {
-      key: 'department',
-      label: 'Department & Requester',
+      key: 'requester',
+      label: 'Requester',
       render: (row) => (
         <div className="text-xs">
-          <p className="font-medium text-[#13294B]">{row.department}</p>
-          <p className="text-slate-500">{row.requestedBy}</p>
+          <p className="font-medium text-[#13294B]">{row.requestedBy}</p>
         </div>
       ),
     },

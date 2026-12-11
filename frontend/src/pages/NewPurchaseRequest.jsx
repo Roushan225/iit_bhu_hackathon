@@ -1,24 +1,16 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bot, ClipboardList, Info, Layers, Send, Sparkles } from 'lucide-react';
+import { Bot, ClipboardList, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { useProcurement } from '../context/ProcurementContext';
 import IntakeChatPanel from '../components/requests/IntakeChatPanel';
-import { Card, CardHeader } from '../components/common/Card';
 import { FormField, SelectInput, TextAreaInput, TextInput } from '../components/common/FormControls';
 import { ErrorBanner } from '../components/common/StateFeedback';
 import { formatCurrency } from '../utils/formatters';
 
-const WORKFLOW_STEPS = [
-  '1. Submit requirements — request is saved and inventory is checked.',
-  '2. Agents auto-search verified supplier offers, budget & compliance.',
-  '3. Provide missing info inline only if needed (auto-resumes).',
-  '4. Approve or reject recommendation to create a mock order.',
-];
-
 export default function NewPurchaseRequest() {
   const navigate = useNavigate();
-  const { submitPurchaseRequest, inventory } = useProcurement();
+  const { submitPurchaseRequest } = useProcurement();
 
   const buildInitialForm = () => ({
     title: '',
@@ -29,23 +21,16 @@ export default function NewPurchaseRequest() {
     quantity: '',
     estimatedUnitPrice: '',
     currency: 'INR',
-    department: '',
     requestedBy: '',
     requiredDeliveryDate: '',
-    deliveryLocation: '',
     specifications: '',
   });
 
-  const [mode, setMode] = useState('form');
+  const [mode, setMode] = useState('chat');
   const [form, setForm] = useState(buildInitialForm);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [apiError, setApiError] = useState('');
-
-  const matchingInventory =
-    form.itemName.trim().length >= 2
-      ? inventory.find((item) => item.productName?.toLowerCase() === form.itemName.trim().toLowerCase())
-      : null;
 
   const qtyNum = Number(form.quantity);
   const unitPriceNum = Number(form.estimatedUnitPrice);
@@ -82,7 +67,6 @@ export default function NewPurchaseRequest() {
     if (!form.estimatedUnitPrice || !Number.isFinite(Number(form.estimatedUnitPrice)) || Number(form.estimatedUnitPrice) <= 0) {
       nextErrors.estimatedUnitPrice = 'Estimated unit price must be greater than 0.';
     }
-    if (!form.department) nextErrors.department = 'Choose a department.';
     if (form.requestedBy.trim().length < 2) {
       nextErrors.requestedBy = 'Enter at least two characters for the requester.';
     }
@@ -142,10 +126,8 @@ export default function NewPurchaseRequest() {
       estimatedUnitPrice:
         draft.estimatedUnitPrice != null ? String(draft.estimatedUnitPrice) : prev.estimatedUnitPrice,
       currency: draft.currency || prev.currency,
-      department: draft.department || prev.department,
       requestedBy: draft.requestedBy || prev.requestedBy,
       requiredDeliveryDate: draft.requiredDeliveryDate || prev.requiredDeliveryDate,
-      deliveryLocation: draft.deliveryLocation || prev.deliveryLocation,
       specifications: Array.isArray(draft.specifications)
         ? draft.specifications.join(', ')
         : draft.specifications || prev.specifications,
@@ -184,27 +166,16 @@ export default function NewPurchaseRequest() {
     </div>
   );
 
-  return (
-    <div className="space-y-5">
-      {mode === 'chat' ? (
-        <IntakeChatPanel
-          onConfirmAndLaunch={handleChatConfirmAndLaunch}
-          onLoadIntoForm={handleLoadDraftIntoForm}
-          modeSwitcher={modeSwitcher}
-        />
-      ) : (
-        <>
-          <div className="flex justify-end">{modeSwitcher}</div>
-          {apiError && <ErrorBanner title="Submission failed" message={apiError} />}
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Form Card */}
-        <Card className="lg:col-span-2">
-          <CardHeader
-            title="Request details"
-            subtitle="The estimated total is used as the budget for this evaluation."
-          />
-          <form onSubmit={handleSubmit} className="space-y-7 p-6" noValidate>
+  const directForm = (
+    <div className="intake-form-view" role="tabpanel" aria-label="Direct purchase request form">
+      <div className="intake-form-inner">
+        <div className="intake-form-intro">
+          <span>DIRECT REQUEST</span>
+          <h2>Build your purchase request</h2>
+          <p>Fill in the details below. Your request will be saved and evaluated by the procurement agents.</p>
+        </div>
+        {apiError && <ErrorBanner title="Submission failed" message={apiError} />}
+        <form onSubmit={handleSubmit} className="intake-direct-form space-y-7" noValidate>
             {/* Section 1: Item & Title */}
             <div className="space-y-4">
               <div className="flex items-center gap-2">
@@ -218,7 +189,7 @@ export default function NewPurchaseRequest() {
 
               <FormField label="Purchase Request Title" required error={errors.title}>
                 <TextInput
-                  placeholder="e.g., Q4 Bengaluru Engineering Laptop Refresh"
+                  placeholder="e.g., Business laptop refresh"
                   value={form.title}
                   onChange={(e) => updateField('title', e.target.value)}
                 />
@@ -246,16 +217,6 @@ export default function NewPurchaseRequest() {
                 </FormField>
               </div>
 
-              {matchingInventory && (
-                <div className="flex items-start gap-3 rounded-2xl border border-[#CFE2FA] bg-[#EBF4FF]/70 px-4 py-3 text-xs text-[#13294B]">
-                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
-                  <div>
-                    <span className="font-bold">Inventory Match Found ({matchingInventory.sku}):</span>{' '}
-                    {Math.max(0, matchingInventory.availableQuantity - matchingInventory.reservedQuantity)} available units in{' '}
-                    {matchingInventory.storageLocation}.
-                  </div>
-                </div>
-              )}
             </div>
 
             {/* Section 2: Description, Specs & Justification */}
@@ -304,7 +265,7 @@ export default function NewPurchaseRequest() {
               </FormField>
             </div>
 
-            {/* Section 3: Costing, Department & Timeline */}
+            {/* Section 3: Costing and timeline */}
             <div className="space-y-4 border-t border-[#EDF3FA] pt-6">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -348,18 +309,6 @@ export default function NewPurchaseRequest() {
                   />
                 </FormField>
 
-                <FormField label="Requesting Department" required error={errors.department}>
-                  <SelectInput value={form.department} onChange={(e) => updateField('department', e.target.value)}>
-                    <option value="">Choose a department</option>
-                    <option>AI Research &amp; ML</option>
-                    <option>Core Infrastructure</option>
-                    <option>Product Engineering</option>
-                    <option>Hardware Engineering</option>
-                    <option>InfoSec</option>
-                    <option>Workplace Operations</option>
-                  </SelectInput>
-                </FormField>
-
                 <FormField label="Requested By" required error={errors.requestedBy}>
                   <TextInput
                     placeholder="e.g., Aarav Sharma"
@@ -376,16 +325,6 @@ export default function NewPurchaseRequest() {
                   />
                 </FormField>
 
-                <FormField
-                  label="Delivery City (Optional)"
-                  hint="Leave blank to include Pan-India suppliers."
-                >
-                  <TextInput
-                    placeholder="e.g., Bengaluru, Mumbai, Delhi NCR"
-                    value={form.deliveryLocation}
-                    onChange={(e) => updateField('deliveryLocation', e.target.value)}
-                  />
-                </FormField>
               </div>
             </div>
 
@@ -397,64 +336,31 @@ export default function NewPurchaseRequest() {
                   setErrors({});
                   setApiError('');
                 }}
-                className="rounded-xl border border-[#DCE7F5] bg-white px-4 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-[#F4F8FE]"
+                className="intake-glass-button"
               >
                 Reset
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#3B82F6] to-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(59,130,246,0.28)] transition hover:brightness-105 disabled:opacity-60"
+                className="intake-glass-primary"
               >
                 <Send className="h-3.5 w-3.5" />
                 {submitting ? 'Saving request…' : 'Submit and evaluate'}
               </button>
             </div>
-          </form>
-        </Card>
-
-        {/* Workflow Sidebar */}
-        <div className="space-y-6">
-          <Card className="p-6">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[#CFE2FA] bg-gradient-to-br from-[#EBF4FF] to-[#E6F8F5] text-[#2563EB]">
-                <Layers className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="font-display text-sm font-bold text-[#13294B]">Procurement Lifecycle</h3>
-                <p className="text-xs text-slate-500">Execution sequence on submit</p>
-              </div>
-            </div>
-
-            <ol className="mt-5 space-y-2.5">
-              {WORKFLOW_STEPS.map((step, idx) => (
-                <li
-                  key={step}
-                  className="flex items-center gap-3 rounded-xl border border-[#EDF3FA] bg-[#F8FBFF] px-3.5 py-2.5 text-xs text-slate-700"
-                >
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#DCE7F5] bg-white text-[10px] font-bold text-[#2563EB]">
-                    {idx + 1}
-                  </span>
-                  <span>{step}</span>
-                </li>
-              ))}
-            </ol>
-          </Card>
-
-          <div className="rounded-[18px] border border-[#BDECE4] bg-gradient-to-br from-[#E6F8F5] to-[#EFF7FF] p-5">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#0F766E]">
-              <Sparkles className="h-4 w-4" />
-              Server-Side Cost Calculation
-            </div>
-            <p className="mt-2 text-xs leading-relaxed text-slate-600">
-              Total estimated cost (<span className="font-bold text-[#13294B]">{formatCurrency(previewTotal, false, form.currency)}</span>) is
-              recomputed and validated by the backend before saving to Supabase Postgres.
-            </p>
-          </div>
-        </div>
+        </form>
       </div>
-        </>
-      )}
     </div>
+  );
+
+  return (
+    <IntakeChatPanel
+      mode={mode}
+      directForm={directForm}
+      modeSwitcher={modeSwitcher}
+      onConfirmAndLaunch={handleChatConfirmAndLaunch}
+      onLoadIntoForm={handleLoadDraftIntoForm}
+    />
   );
 }

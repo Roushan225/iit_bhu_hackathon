@@ -9,6 +9,7 @@ from app.api.routes.finance import router as finance_router
 from app.api.routes.procurement import router as procurement_router
 from app.api.routes.rag import router as rag_router
 from app.api.routes.vendor_research import router as vendor_research_router
+from app.api.routes.voice import router as voice_router
 from app.db.session import get_engine
 from app.core.config import get_settings
 from app.core.observability import configure_logfire
@@ -29,6 +30,7 @@ app.include_router(finance_router)
 app.include_router(compliance_router)
 app.include_router(vendor_research_router)
 app.include_router(procurement_router)
+app.include_router(voice_router)
 
 
 @app.get("/health", tags=["system"])
