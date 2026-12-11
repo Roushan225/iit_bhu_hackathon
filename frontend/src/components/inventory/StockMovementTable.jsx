@@ -23,23 +23,21 @@ export default function StockMovementTable({ movements }) {
 
   const columns = [
     {
-      key: 'id',
-      label: 'Movement ID',
-      render: (row) => <span className="font-mono text-xs font-bold text-[#2563EB]">{row.id}</span>,
-    },
-    {
       key: 'productName',
-      label: 'Product',
+      label: 'Movement & Product',
+      sortable: true,
       render: (row) => (
-        <div>
-          <p className="font-semibold text-[#13294B]">{row.productName}</p>
+        <div className="min-w-[160px]">
+          <span className="font-mono text-[11px] font-bold text-[#5B21B6]">{row.id}</span>
+          <p className="font-semibold text-[#1E1B4B]">{row.productName}</p>
           <p className="font-mono text-[11px] text-slate-400">{row.sku}</p>
         </div>
       ),
     },
     {
       key: 'movementType',
-      label: 'Movement Type',
+      label: 'Type',
+      sortable: true,
       render: (row) => (
         <Badge variant={getStatusVariant(row.movementType)} dot>
           {row.movementType}
@@ -48,45 +46,43 @@ export default function StockMovementTable({ movements }) {
     },
     {
       key: 'quantity',
-      label: 'Qty',
+      label: 'Stock Change',
       align: 'right',
-      render: (row) => <span className="font-bold text-[#13294B] tabular-nums">{row.quantity}</span>,
-    },
-    {
-      key: 'previousStock',
-      label: 'Previous Stock',
-      align: 'right',
-      render: (row) => <span className="tabular-nums text-slate-500">{row.previousStock}</span>,
-    },
-    {
-      key: 'updatedStock',
-      label: 'Updated Stock',
-      align: 'right',
-      render: (row) => <span className="font-bold text-[#0F766E] tabular-nums">{row.updatedStock}</span>,
+      sortable: true,
+      sortValue: (row) => Number(row.quantity) || 0,
+      render: (row) => (
+        <div className="whitespace-nowrap tabular-nums">
+          <p className="font-bold text-[#1E1B4B]">
+            {row.quantity} <span className="text-[11px] font-medium text-[#0F766E]">→ {row.updatedStock}</span>
+          </p>
+          <p className="text-[11px] text-slate-400">Prev {row.previousStock}</p>
+        </div>
+      ),
     },
     {
       key: 'date',
       label: 'Date',
-      render: (row) => <span className="font-mono text-xs text-slate-600">{row.date}</span>,
+      sortable: true,
+      render: (row) => <span className="whitespace-nowrap font-mono text-xs text-slate-600">{row.date}</span>,
     },
     {
       key: 'reference',
-      label: 'Reference / Reason',
+      label: 'Reference',
       render: (row) => <span className="text-xs text-slate-600">{row.reference}</span>,
     },
   ];
 
   return (
     <div className="space-y-4">
-      <div className="flex items-start gap-2.5 rounded-2xl border border-[#CFE2FA] bg-[#EBF4FF]/70 px-4 py-3 text-xs text-[#13294B]">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
+      <div className="flex items-start gap-2.5 rounded-2xl border border-[#DDD6FE] bg-[#F3F0FF]/70 px-4 py-3 text-xs text-[#1E1B4B]">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#5B21B6]" />
         <span>
           <strong>Session stock updates:</strong> These entries reflect inventory edits made in this browser session.
           Inventory balances are saved in the database; movement history is not persisted yet.
         </span>
       </div>
 
-      <Card>
+      <Card className="overflow-hidden">
         <CardHeader
           title="Stock Movement History"
           subtitle={`Showing ${filteredMovements.length} of ${movements.length} movement event(s)`}
@@ -99,7 +95,7 @@ export default function StockMovementTable({ movements }) {
                   setFromDate('');
                   setToDate('');
                 }}
-                className="text-xs font-semibold text-[#2563EB] hover:underline"
+                className="text-xs font-semibold text-[#5B21B6] hover:underline"
               >
                 Reset Filters
               </button>
@@ -107,11 +103,11 @@ export default function StockMovementTable({ movements }) {
           }
         />
 
-        <div className="flex flex-wrap items-center gap-3 border-b border-[#EDF3FA] bg-[#F8FBFF] px-6 py-3.5">
+        <div className="flex flex-wrap items-center gap-3 border-b border-[#ECEEF6] bg-[#FAF9FD] px-4 py-3.5 sm:px-6">
           <SelectInput
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
-            className="w-full sm:w-52 py-2 text-xs"
+            className="w-full py-2 text-xs sm:w-52"
             aria-label="Filter by movement type"
           >
             <option value="All">All Movement Types</option>
@@ -122,23 +118,23 @@ export default function StockMovementTable({ movements }) {
             ))}
           </SelectInput>
 
-          <div className="flex items-center gap-2 text-xs text-slate-500">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
             <span>From:</span>
             <TextInput
               type="date"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
-              className="w-40 py-2 text-xs"
+              className="w-36 py-2 text-xs sm:w-40"
             />
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-slate-500">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
             <span>To:</span>
             <TextInput
               type="date"
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
-              className="w-40 py-2 text-xs"
+              className="w-36 py-2 text-xs sm:w-40"
             />
           </div>
         </div>
@@ -148,6 +144,7 @@ export default function StockMovementTable({ movements }) {
           data={filteredMovements}
           emptyTitle="No stock movements match these filters"
           emptyDescription="Adjust the movement type or date range to inspect ledger history."
+          ariaLabel="Stock movement history"
         />
       </Card>
     </div>
