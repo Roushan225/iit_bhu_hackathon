@@ -172,8 +172,8 @@ export default function QuotationUploadModal({ isOpen, onClose, vendors, request
     >
       <form onSubmit={handleSubmit} className="space-y-5" noValidate>
         {/* PDF extraction notice */}
-        <div className="flex items-start gap-2.5 rounded-2xl border border-[#CFE2FA] bg-[#EBF4FF]/70 px-4 py-3 text-xs text-[#13294B]">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
+        <div className="flex items-start gap-2.5 rounded-2xl border border-[#DDD6FE] bg-[#F3F0FF]/70 px-4 py-3 text-xs text-[#1E1B4B]">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#5B21B6]" />
           <span>
             The quote details below are saved to the database. The selected PDF is used for its filename and size only;
             its contents are not uploaded or parsed here, so enter the amounts and terms from the document.
@@ -191,8 +191,8 @@ export default function QuotationUploadModal({ isOpen, onClose, vendors, request
             onDrop={handleDrop}
             className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-6 text-center transition ${
               dragActive
-                ? 'border-[#2563EB] bg-[#EBF4FF]'
-                : 'border-[#BBD4F4] bg-gradient-to-b from-[#F5F9FF] to-[#FAFCFF] hover:border-[#3B82F6]'
+                ? 'border-[#5B21B6] bg-[#F3F0FF]'
+                : 'border-[#BBD4F4] bg-gradient-to-b from-[#F8F7FC] to-[#FAFCFF] hover:border-[#4F46E5]'
             }`}
           >
             {selectedFile ? (
@@ -202,7 +202,7 @@ export default function QuotationUploadModal({ isOpen, onClose, vendors, request
                     <FileCheck2 className="h-5 w-5" />
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-bold text-[#13294B]">{selectedFile.name}</p>
+                    <p className="truncate text-xs font-bold text-[#1E1B4B]">{selectedFile.name}</p>
                     <p className="text-[11px] text-slate-500">
                       PDF Document • {(selectedFile.size / 1024).toFixed(1)} KB
                     </p>
@@ -219,12 +219,12 @@ export default function QuotationUploadModal({ isOpen, onClose, vendors, request
               </div>
             ) : (
               <>
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-[#3B82F6] shadow-xs">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-[#4F46E5] shadow-xs">
                   <FileUp className="h-5 w-5" />
                 </div>
-                <p className="mt-2.5 text-xs font-bold text-[#13294B]">Drag and drop quotation PDF here</p>
+                <p className="mt-2.5 text-xs font-bold text-[#1E1B4B]">Drag and drop quotation PDF here</p>
                 <p className="mt-0.5 text-[11px] text-slate-500">PDF only • Max size 10 MB</p>
-                <label className="mt-3 cursor-pointer rounded-xl border border-[#DCE7F5] bg-white px-4 py-1.5 text-xs font-semibold text-[#2563EB] shadow-2xs transition hover:bg-[#F2F7FD]">
+                <label className="mt-3 cursor-pointer rounded-xl border border-[#E4E6F1] bg-white px-4 py-1.5 text-xs font-semibold text-[#5B21B6] shadow-2xs transition hover:bg-[#F8F7FC]">
                   Browse Files
                   <input
                     type="file"
@@ -382,14 +382,14 @@ export default function QuotationUploadModal({ isOpen, onClose, vendors, request
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-[#DCE7F5] px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-[#F4F8FE]"
+            className="rounded-xl border border-[#E4E6F1] px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-[#F8F7FC]"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="rounded-xl bg-gradient-to-r from-[#3B82F6] to-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(59,130,246,0.25)] transition hover:brightness-105 disabled:opacity-60"
+            className="rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#5B21B6] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(91,33,182,0.25)] transition hover:brightness-105 disabled:opacity-60"
           >
             {saving ? 'Saving quotation...' : 'Save Quotation'}
           </button>

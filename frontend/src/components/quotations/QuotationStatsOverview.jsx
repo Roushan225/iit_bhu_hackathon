@@ -71,7 +71,7 @@ export default function QuotationStatsOverview({ quotations, recentActivity }) {
               )}
               {pending > 0 && (
                 <div
-                  className="bg-[#60A5FA] transition-all duration-500"
+                  className="bg-[#8B5CF6] transition-all duration-500"
                   style={{ width: `${pct(pending)}%` }}
                   title={`Pending: ${pending}`}
                 />
@@ -89,27 +89,27 @@ export default function QuotationStatsOverview({ quotations, recentActivity }) {
               <div className="rounded-2xl border border-[#BDECE4] bg-[#E6F8F5]/60 p-4">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-[#0F766E]">Verified</span>
-                  <span className="font-bold text-[#13294B] tabular-nums">{pct(verified)}%</span>
+                  <span className="font-bold text-[#1E1B4B] tabular-nums">{pct(verified)}%</span>
                 </div>
-                <p className="font-display mt-1.5 text-xl font-bold text-[#13294B] tabular-nums">{verified}</p>
+                <p className="font-display mt-1.5 text-xl font-bold text-[#1E1B4B] tabular-nums">{verified}</p>
                 <p className="mt-0.5 text-[11px] text-slate-500">Clean totals &amp; valid terms</p>
               </div>
 
-              <div className="rounded-2xl border border-[#CFE2FA] bg-[#EBF4FF]/70 p-4">
+              <div className="rounded-2xl border border-[#DDD6FE] bg-[#F3F0FF]/70 p-4">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[#2563EB]">Pending</span>
-                  <span className="font-bold text-[#13294B] tabular-nums">{pct(pending)}%</span>
+                  <span className="font-semibold text-[#5B21B6]">Pending</span>
+                  <span className="font-bold text-[#1E1B4B] tabular-nums">{pct(pending)}%</span>
                 </div>
-                <p className="font-display mt-1.5 text-xl font-bold text-[#13294B] tabular-nums">{pending}</p>
+                <p className="font-display mt-1.5 text-xl font-bold text-[#1E1B4B] tabular-nums">{pending}</p>
                 <p className="mt-0.5 text-[11px] text-slate-500">Queued for line-item audit</p>
               </div>
 
               <div className="rounded-2xl border border-rose-200 bg-rose-50/70 p-4">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-rose-700">Flagged</span>
-                  <span className="font-bold text-[#13294B] tabular-nums">{pct(flagged)}%</span>
+                  <span className="font-bold text-[#1E1B4B] tabular-nums">{pct(flagged)}%</span>
                 </div>
-                <p className="font-display mt-1.5 text-xl font-bold text-[#13294B] tabular-nums">{flagged}</p>
+                <p className="font-display mt-1.5 text-xl font-bold text-[#1E1B4B] tabular-nums">{flagged}</p>
                 <p className="mt-0.5 text-[11px] text-slate-500">Anomalies or missing fields</p>
               </div>
             </div>
@@ -118,14 +118,14 @@ export default function QuotationStatsOverview({ quotations, recentActivity }) {
 
         <Card>
           <CardHeader title="Recent Quotation Activity" subtitle="Latest uploads and rule checks" />
-          <div className="divide-y divide-[#EFF5FC] px-6 py-2">
+          <div className="divide-y divide-[#F1F1F7] px-6 py-2">
             {recentActivity.slice(0, 4).map((item) => (
               <div key={item.id} className="py-3.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-bold text-[#2563EB]">{item.quotationId}</span>
+                  <span className="font-mono text-xs font-bold text-[#5B21B6]">{item.quotationId}</span>
                   <Badge variant={getStatusVariant(item.type)}>{item.type}</Badge>
                 </div>
-                <p className="mt-1 text-xs font-semibold text-[#13294B]">
+                <p className="mt-1 text-xs font-semibold text-[#1E1B4B]">
                   {item.action} • {item.actor}
                 </p>
                 <p className="mt-0.5 text-[11px] text-slate-500 line-clamp-1">{item.detail}</p>

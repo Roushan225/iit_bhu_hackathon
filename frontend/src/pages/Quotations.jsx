@@ -9,8 +9,10 @@ import QuotationDirectoryTable from '../components/quotations/QuotationDirectory
 import QuotationUploadModal from '../components/quotations/QuotationUploadModal';
 import QuotationDetailModal from '../components/quotations/QuotationDetailModal';
 import QuotationComparisonView from '../components/quotations/QuotationComparisonView';
-import { LoadingSkeleton } from '../components/common/StateFeedback';
-import { ErrorBanner } from '../components/common/StateFeedback';
+import Badge from '../components/common/Badge';
+import Button from '../components/common/Button';
+import PageHeader from '../components/common/PageHeader';
+import { ErrorBanner, LoadingSkeleton } from '../components/common/StateFeedback';
 
 export default function Quotations() {
   const { vendors: liveVendors, purchaseRequests: liveRequests, quotations: rawQuotations, quotationsError, quotationsLoading, vendorsLoading, requestsLoading, vendorsError, requestsError, addQuotation, loadQuotations, loadVendors, loadPurchaseRequests } = useProcurement();
@@ -177,42 +179,28 @@ export default function Quotations() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="font-display text-2xl font-bold tracking-tight text-[#13294B]">
-              Quotation Management
-            </h2>
-            <span className="rounded-full border border-[#CFE2FA] bg-[#EBF4FF] px-3 py-0.5 text-[11px] font-semibold text-[#2563EB]">
-              Supabase Database
-            </span>
-          </div>
-          <p className="mt-1 text-sm text-slate-500">
-            Upload supplier proposals, inspect price discrepancies, and compare bids side by side.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={handleRefresh}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE7F5] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#13294B] shadow-2xs transition hover:bg-[#F4F8FE]"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 text-[#3B82F6] ${refreshing ? 'animate-spin' : ''}`} />
-            Refresh
-          </button>
-          <button
-            type="button"
-            disabled={!availableVendors.length || !availableRequests.length}
-            onClick={() => setShowUploadModal(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#3B82F6] to-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(59,130,246,0.28)] transition hover:brightness-105"
-          >
-            <FileUp className="h-4 w-4" />
-            Upload Quotation
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Vendor Proposals"
+        title="Quotation Management"
+        badge={<Badge variant="sky" dot>Supabase Database</Badge>}
+        subtitle="Upload supplier proposals, inspect price discrepancies, and compare bids side by side."
+        actions={
+          <>
+            <Button variant="secondary" onClick={handleRefresh} loading={refreshing}>
+              <RefreshCw className={`h-3.5 w-3.5 text-[#5B21B6] ${refreshing ? 'hidden' : ''}`} />
+              Refresh
+            </Button>
+            <Button
+              variant="primary"
+              disabled={!availableVendors.length || !availableRequests.length}
+              onClick={() => setShowUploadModal(true)}
+            >
+              <FileUp className="h-4 w-4" />
+              Upload Quotation
+            </Button>
+          </>
+        }
+      />
 
       {linkedRequest && <p className="rounded-xl bg-teal-50 p-4 text-sm text-teal-900">
         Save quotes for {linkedRequest}, then <Link className="font-bold underline" to={'/ai-workspace?request=' + encodeURIComponent(linkedRequest)}>return to its evaluation</Link> and re-evaluate.
@@ -236,17 +224,17 @@ export default function Quotations() {
       )}
 
       {/* Workspace Tabs */}
-      <div className="inline-flex rounded-2xl border border-[#DCE7F5] bg-white p-1.5 shadow-2xs">
+      <div className="inline-flex rounded-2xl border border-[#E4E6F1] bg-white p-1.5 shadow-2xs">
         <button
           type="button"
           onClick={() => setActiveTab('directory')}
           className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
             activeTab === 'directory'
-              ? 'bg-gradient-to-r from-[#EBF4FF] to-[#E6F8F5] text-[#13294B] border border-[#CFE2FA]'
-              : 'text-slate-500 hover:text-[#13294B]'
+              ? 'bg-gradient-to-r from-[#F3F0FF] to-[#E6F8F5] text-[#1E1B4B] border border-[#DDD6FE]'
+              : 'text-slate-500 hover:text-[#1E1B4B]'
           }`}
         >
-          <LayoutDashboard className="h-3.5 w-3.5 text-[#2563EB]" />
+          <LayoutDashboard className="h-3.5 w-3.5 text-[#5B21B6]" />
           Dashboard &amp; Directory
         </button>
         <button
@@ -254,8 +242,8 @@ export default function Quotations() {
           onClick={() => setActiveTab('compare')}
           className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
             activeTab === 'compare'
-              ? 'bg-gradient-to-r from-[#EBF4FF] to-[#E6F8F5] text-[#13294B] border border-[#CFE2FA]'
-              : 'text-slate-500 hover:text-[#13294B]'
+              ? 'bg-gradient-to-r from-[#F3F0FF] to-[#E6F8F5] text-[#1E1B4B] border border-[#DDD6FE]'
+              : 'text-slate-500 hover:text-[#1E1B4B]'
           }`}
         >
           <GitCompare className="h-3.5 w-3.5 text-[#0D9488]" />
@@ -265,7 +253,7 @@ export default function Quotations() {
 
       {/* Main Content */}
       {refreshing || quotationsLoading ? (
-        <div className="rounded-[18px] border border-[#E2ECF7] bg-white">
+        <div className="rounded-[18px] border border-[#E6E8F2] bg-white">
           <LoadingSkeleton rows={6} />
         </div>
       ) : activeTab === 'directory' ? (
