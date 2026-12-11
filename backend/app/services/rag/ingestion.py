@@ -3,8 +3,12 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import uuid
+from dataclasses import replace
 from pathlib import PurePosixPath
 
+from app.guardrails.input import prepare_evidence
+from app.guardrails.privacy import redact_sensitive
+from app.schemas.rag import RetrievedChunk
 from app.core.config import RAG_EMBEDDING_DIMENSIONS, Settings
 from app.services.rag.documents import (
     DocumentChunk,
@@ -48,7 +52,7 @@ async def ingest_upload(filename: str | None, data: bytes, settings: Settings) -
     if existing:
         return {
             "document_id": existing["id"],
-            "filename": existing["filename"],
+            "filename": redact_sensitive(existing["filename"]).text,
             "chunk_count": existing["chunk_count"],
             "status": "already_ingested",
         }
@@ -60,8 +64,17 @@ async def ingest_upload(filename: str | None, data: bytes, settings: Settings) -
     if not chunks:
         raise DocumentExtractionError("No text chunks could be created from the document")
 
-    embeddings = await generate_embeddings_async([chunk.content for chunk in chunks], settings)
     document_id = uuid.uuid4()
+    safe_filename = redact_sensitive(safe_filename).text
+    evidence = prepare_evidence(
+        RetrievedChunk(document_id=document_id, filename=safe_filename, chunk_index=index,
+                       page_number=chunk.page_number, chunk_text=chunk.content, similarity_score=1.0)
+        for index, chunk in enumerate(chunks)
+    )
+    chunks = [replace(chunks[item.chunk_index], content=item.chunk_text) for item in evidence.chunks]
+    if not chunks:
+        raise UploadValidationError("The document contains no usable text after safety screening")
+    embeddings = await generate_embeddings_async([chunk.content for chunk in chunks], settings)
     content_types = {
         "pdf": "application/pdf",
         "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -92,7 +105,7 @@ async def ingest_upload(filename: str | None, data: bytes, settings: Settings) -
         if existing:
             return {
                 "document_id": existing["id"],
-                "filename": existing["filename"],
+                "filename": redact_sensitive(existing["filename"]).text,
                 "chunk_count": existing["chunk_count"],
                 "status": "already_ingested",
             }

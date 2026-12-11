@@ -33,6 +33,11 @@ _LIVE_ASSERTION = re.compile(
 )
 
 
+def asserts_live_state(text: str) -> bool:
+    """Screen narrative for direct claims of action execution or live state."""
+    return bool(_LIVE_ASSERTION.search(_scan_view(text)))
+
+
 class CitationStatus(StrEnum):
     VALID = "valid"
     INVALID = "invalid"

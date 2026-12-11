@@ -2,13 +2,15 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.api.auth import require_model_quota, require_reviewer_authorization
 from app.agents.procurement import run_procurement_coordinator
 from app.core.config import get_settings
 from app.core.tracing import current_correlation_id, langsmith_trace_context, safe_error_category
 from app.db.session import get_engine
+from app.guardrails.runtime import GuardrailInputError
 from app.schemas.application import WorkflowApprovalInput
 from app.schemas.procurement import ProcurementEvaluationRequest, ProcurementEvaluationResponse
 from app.schemas.sourcing import ResumeInput
@@ -27,12 +29,15 @@ router = APIRouter(prefix="/api/agents/procurement", tags=["procurement-coordina
 
 @router.post(
     "/evaluate",
+    dependencies=[Depends(require_model_quota)],
     response_model=ProcurementEvaluationResponse,
 )
 async def evaluate_procurement(
     request: ProcurementEvaluationRequest,
 ) -> ProcurementEvaluationResponse:
     """Run specialist agents and prepare a provisional human-review recommendation."""
+    if request.human_approval is not None:
+        require_reviewer_authorization()
     try:
         settings = get_settings()
         with langsmith_trace_context(settings, "agent", "procurement"):
@@ -43,8 +48,10 @@ async def evaluate_procurement(
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
     except RetrievalDatabaseError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except GuardrailInputError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Invalid procurement input") from None
     except Exception as exc:
         logger.error(
             "Procurement Coordinator evaluation failed; correlation_id=%s error_category=%s",
@@ -57,12 +64,15 @@ async def evaluate_procurement(
         ) from exc
 
 
-@router.post("/requests/{request_id}/evaluate", response_model=ProcurementEvaluationResponse)
+@router.post("/requests/{request_id}/evaluate", response_model=ProcurementEvaluationResponse,
+             dependencies=[Depends(require_model_quota)])
 def evaluate_saved_procurement_request(
     request_id: str,
     decision: WorkflowApprovalInput = WorkflowApprovalInput(),
 ) -> ProcurementEvaluationResponse:
     """Discover offers, run specialists, and save/resume the workflow result in Postgres."""
+    if decision.human_approval is not None:
+        require_reviewer_authorization()
     try:
         with langsmith_trace_context(get_settings(), "agent", "procurement", "saved-workflow"):
             with get_engine().begin() as connection:
@@ -71,8 +81,10 @@ def evaluate_saved_procurement_request(
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
     except RetrievalDatabaseError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except GuardrailInputError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Invalid procurement input") from None
     except HTTPException:
         raise
     except (SQLAlchemyError, RuntimeError) as exc:
@@ -97,7 +109,8 @@ def evaluate_saved_procurement_request(
         ) from exc
 
 
-@router.post("/requests/{request_id}/resume", response_model=ProcurementEvaluationResponse)
+@router.post("/requests/{request_id}/resume", response_model=ProcurementEvaluationResponse,
+             dependencies=[Depends(require_model_quota)])
 def resume_saved_procurement_request(
     request_id: str,
     payload: ResumeInput,
@@ -111,8 +124,10 @@ def resume_saved_procurement_request(
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
     except RetrievalDatabaseError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except GuardrailInputError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Invalid procurement input") from None
     except HTTPException:
         raise
     except (SQLAlchemyError, RuntimeError) as exc:

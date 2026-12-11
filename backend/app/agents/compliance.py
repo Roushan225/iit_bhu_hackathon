@@ -18,7 +18,8 @@ from app.schemas.compliance import (
     ComplianceEvidence,
     ComplianceFinding,
 )
-from app.services.rag.retrieval import retrieve_chunks
+from app.services.rag.retrieval import prepare_matches, retrieve_chunks
+from app.guardrails.runtime import question_scope, safe_explanation, safe_payload, screen_model_text
 from app.services.llm_gateway import get_llm_gateway, record_explanation_diagnostics
 from app.tools.compliance import evaluate_compliance, find_contract_clause_candidates
 
@@ -159,7 +160,7 @@ async def _generate_compliance_explanation_impl(
     user_prompt = (
         "Explain the existing status and important findings in at most 140 words. Distinguish rule "
         "results from document evidence. Use only this JSON; do not add facts.\n\n"
-        + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+        + json.dumps(safe_payload(payload), ensure_ascii=False, separators=(",", ":"))
     )
 
     allowed_labels = {reference["source_label"] for reference in references}
@@ -272,7 +273,7 @@ async def _generate_compliance_explanation_impl(
             diagnostics["response_category"] = "oversized_text"
             diagnostics["failure_category"] = "oversized_explanation"
         return None
-    return text
+    return safe_explanation(text)
 
 
 def _merge_compliance_gateway_diagnostics(
@@ -307,17 +308,20 @@ async def _search_evidence(
     question: str, *, source_type: str, settings: Settings
 ) -> list[ComplianceEvidence]:
     """Search the shared RAG index and preserve document/page references."""
+    question = screen_model_text(question)
+    if question_scope(question) == "live_state":
+        return []
     result = await retrieve_chunks(question, top_k=5, settings=settings)
     return [
         ComplianceEvidence(
             source_type=source_type,
-            document_id=match["document_id"],
-            filename=match["filename"],
-            page_number=match["page_number"],
-            excerpt=match["chunk_text"],
-            similarity_score=match["similarity_score"],
+            document_id=match.document_id,
+            filename=match.filename,
+            page_number=match.page_number,
+            excerpt=match.chunk_text,
+            similarity_score=match.similarity_score,
         )
-        for match in result["results"]
+        for match in prepare_matches(result["results"]).chunks
     ]
 
 

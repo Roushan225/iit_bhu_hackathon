@@ -1,8 +1,11 @@
+from math import ceil
 from secrets import compare_digest
 
-from fastapi import Header, HTTPException, status
+from fastapi import Header, HTTPException, Request, status
 
 from app.core.config import get_settings
+from app.guardrails.rate_limit import RateLimiter
+from app.guardrails.results import Status
 
 
 def require_rag_access(authorization: str | None = Header(default=None)) -> None:
@@ -24,3 +27,23 @@ def require_rag_access(authorization: str | None = Header(default=None)) -> None
             detail="A valid RAG access token is required",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+
+# Direct ASGI peer, as resolved by the server. Client-supplied token and identity
+# headers do not allocate separate buckets.
+_model_quota = RateLimiter(limit=30, window_seconds=60, max_keys=10000)
+
+
+def require_model_quota(request: Request) -> None:
+    result = _model_quota.check(request.client.host if request.client else "unknown-peer")
+    if result.status == Status.BLOCK:
+        raise HTTPException(
+            status_code=429,
+            detail="Model request limit exceeded",
+            headers={"Retry-After": str(max(1, ceil(result.retry_after_seconds)))},
+        )
+
+
+def require_reviewer_authorization() -> None:
+    """Fail closed until the deployment has verified reviewer principals and roles."""
+    raise HTTPException(status_code=403, detail="Authenticated procurement review is unavailable")
