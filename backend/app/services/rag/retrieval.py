@@ -17,26 +17,33 @@ async def retrieve_chunks(
     """Embed a question and return its nearest stored chunks with stage timings."""
     with logfire.span("rag.retrieve", top_k=top_k) as span:
         total_started = perf_counter()
+        outcome = "failure"
+        try:
+            embedding_started = perf_counter()
+            query_embedding = await generate_query_embedding_async(question, settings)
+            embedding_ms = (perf_counter() - embedding_started) * 1000
+            span.set_attribute("embedding_generation_ms", round(embedding_ms, 2))
 
-        embedding_started = perf_counter()
-        query_embedding = await generate_query_embedding_async(question, settings)
-        embedding_ms = (perf_counter() - embedding_started) * 1000
+            search_started = perf_counter()
+            matches = await asyncio.to_thread(
+                search_chunks,
+                query_embedding,
+                top_k=top_k,
+                min_similarity=settings.rag_retrieval_min_similarity,
+            )
+            search_ms = (perf_counter() - search_started) * 1000
+            span.set_attribute("matches_count", len(matches))
+            span.set_attribute("database_search_ms", round(search_ms, 2))
+            outcome = "success"
 
-        search_started = perf_counter()
-        matches = await asyncio.to_thread(
-            search_chunks,
-            query_embedding,
-            top_k=top_k,
-            min_similarity=settings.rag_retrieval_min_similarity,
-        )
-        search_ms = (perf_counter() - search_started) * 1000
-        span.set_attribute("matches_count", len(matches))
-
-        return {
-            "results": matches,
-            "timings": {
-                "embedding_generation_ms": round(embedding_ms, 2),
-                "database_search_ms": round(search_ms, 2),
-                "total_retrieval_ms": round((perf_counter() - total_started) * 1000, 2),
-            },
-        }
+            return {
+                "results": matches,
+                "timings": {
+                    "embedding_generation_ms": round(embedding_ms, 2),
+                    "database_search_ms": round(search_ms, 2),
+                    "total_retrieval_ms": round((perf_counter() - total_started) * 1000, 2),
+                },
+            }
+        finally:
+            span.set_attribute("total_retrieval_ms", round((perf_counter() - total_started) * 1000, 2))
+            span.set_attribute("outcome", outcome)

@@ -12,7 +12,7 @@ from app.agents.compliance import run_compliance_agent
 from app.agents.finance import run_finance_agent
 from app.agents.vendor_research import run_vendor_research
 from app.core.config import Settings
-from app.core.tracing import trace_inputs, traceable
+from app.core.tracing import current_correlation_id, trace_inputs, trace_outputs, traceable
 from app.schemas.compliance import (
     ComplianceEvaluationRequest,
     ComplianceEvaluationResponse,
@@ -157,6 +157,8 @@ def _response(
     name="Procurement Coordinator",
     run_type="chain",
     process_inputs=trace_inputs,
+    process_outputs=trace_outputs,
+    exceptions_to_handle=(Exception,),
 )
 async def run_procurement_coordinator(
     request: ProcurementEvaluationRequest, settings: Settings
@@ -165,12 +167,12 @@ async def run_procurement_coordinator(
     request_id = request.purchase_request_id or f"PR-{uuid4().hex[:8].upper()}"
     with logfire.span(
         "procurement.coordinator",
-        request_id=request_id,
+        correlation_id=current_correlation_id() or "",
         quotes_supplied=len(request.quotes),
     ) as span:
         response = await _run_procurement_coordinator_impl(request, settings, request_id)
         span.set_attribute("workflow_status", response.workflow_status)
-        span.set_attribute("recommended_vendor", response.recommended_vendor or "")
+        span.set_attribute("recommended_vendor_present", bool(response.recommended_vendor))
         span.set_attribute("agent_errors_count", len(response.agent_errors))
         return response
 
@@ -185,7 +187,7 @@ async def _run_procurement_coordinator_impl(
         if request.request_text:
             warnings.append("Structured request_details were used; request_text was not parsed again.")
     else:
-        details = await asyncio.to_thread(extract_request_details, request.request_text or "", settings)
+        details = await extract_request_details(request.request_text or "", settings)
 
     previous_orders = search_previous_orders(details.item_description, request.previous_orders)
     missing = []

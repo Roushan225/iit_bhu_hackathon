@@ -11,6 +11,23 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr | None = Field(default=None, repr=False)
     rag_api_token: SecretStr | None = Field(default=None, repr=False)
     logfire_token: SecretStr | None = Field(default=None, repr=False)
+    litellm_proxy_url: str = Field(default="http://127.0.0.1:4000")
+    litellm_master_key: SecretStr | None = Field(default=None, repr=False)
+    litellm_request_extraction_model: str = Field(
+        default="gpt-oss-20b", pattern=r"^[A-Za-z0-9._-]+$"
+    )
+    litellm_rag_generation_model: str = Field(
+        default="gpt-oss-120b", pattern=r"^[A-Za-z0-9._-]+$"
+    )
+    litellm_vendor_research_model: str = Field(
+        default="gpt-oss-120b", pattern=r"^[A-Za-z0-9._-]+$"
+    )
+    litellm_finance_model: str = Field(
+        default="gpt-oss-20b", pattern=r"^[A-Za-z0-9._-]+$"
+    )
+    litellm_compliance_model: str = Field(
+        default="gpt-oss-120b", pattern=r"^[A-Za-z0-9._-]+$"
+    )
     logfire_service_name: str = Field(default="procurepilot-api")
     logfire_environment: str = Field(default="development")
     langsmith_tracing: bool = Field(

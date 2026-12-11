@@ -155,3 +155,4 @@ class ComplianceEvaluationResponse(BaseModel):
     policy_sources: list[ComplianceEvidence]
     contract_sources: list[ComplianceEvidence]
     warnings: list[str]
+    explanation: str | None = Field(default=None, max_length=2000)
