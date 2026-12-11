@@ -16,22 +16,15 @@ _LOGFIRE_EXTRA_SCRUB_PATTERNS = [
 ]
 
 
-def safe_fastapi_request_attributes(request, attributes: dict) -> dict:
-    """Keep route and method only; endpoint values and validation inputs are excluded."""
-    route = request.scope.get("route")
-    route_template = getattr(route, "path", "unmatched")
-    attributes = {
-        "http.route": route_template,
-        "http.request.method": request.method,
-    }
+def safe_starlette_request_hook(span, scope: dict) -> None:
+    """Add a correlation ID without recording request contents or headers."""
     correlation_id = current_correlation_id()
-    if correlation_id:
-        attributes["correlation_id"] = correlation_id
-    return attributes
+    if correlation_id and span is not None:
+        span.set_attribute("correlation_id", correlation_id)
 
 
 def configure_logfire(*, app: FastAPI | None = None, engine: Engine | None = None) -> bool:
-    """Configure Pydantic Logfire once and attach FastAPI, psycopg, and Pydantic hooks."""
+    """Configure Logfire and attach HTTP, psycopg, and Pydantic hooks."""
     global _CONFIGURED, _PSYCOPG_INSTRUMENTED
     settings = get_settings()
     token = settings.logfire_token.get_secret_value().strip() if settings.logfire_token else None
@@ -54,10 +47,13 @@ def configure_logfire(*, app: FastAPI | None = None, engine: Engine | None = Non
         _CONFIGURED = True
 
     if app is not None and not getattr(app.state, "_logfire_instrumented", False):
-        logfire.instrument_fastapi(
+        # FastAPI instrumentation patches dependency resolution and can receive a
+        # None request during lifespan startup. Starlette traces HTTP requests
+        # without patching FastAPI's dependency resolver.
+        logfire.instrument_starlette(
             app,
             capture_headers=False,
-            request_attributes_mapper=safe_fastapi_request_attributes,
+            server_request_hook=safe_starlette_request_hook,
         )
         app.state._logfire_instrumented = True
 

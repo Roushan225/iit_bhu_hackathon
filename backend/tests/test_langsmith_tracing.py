@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, patch
 from pydantic import BaseModel
 
 from app.core.config import Settings
-from app.core.observability import safe_fastapi_request_attributes
+from app.core.observability import safe_starlette_request_hook
 from app.core.tracing import (
     CorrelationIdMiddleware,
     _get_client,
@@ -141,14 +141,11 @@ class LangSmithTracingTests(unittest.TestCase):
 
         async def inner(scope, receive, send):
             with langsmith_trace_context(settings, "agent", "compliance"):
-                logfire_attributes.update(
-                    safe_fastapi_request_attributes(
-                        SimpleNamespace(
-                            scope={"route": SimpleNamespace(path="/api/agents/compliance/evaluate")},
-                            method="POST",
-                        ),
-                        {"values": {"private": "not retained"}},
-                    )
+                safe_starlette_request_hook(
+                    SimpleNamespace(
+                        set_attribute=lambda key, value: logfire_attributes.update({key: value})
+                    ),
+                    {"type": "http", "method": "POST", "path": "/private/123"},
                 )
                 await send({"type": "http.response.start", "status": 200, "headers": []})
                 await send({"type": "http.response.body", "body": b"ok"})
