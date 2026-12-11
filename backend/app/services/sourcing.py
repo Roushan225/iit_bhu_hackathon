@@ -47,7 +47,7 @@ def _landed_cost(terms: OfferTerms, quantity: int, stated: Decimal | None = None
     return subtotal + tax + shipping
 
 
-def inspect_candidate(candidate, request, quantity, today):
+def inspect_candidate(candidate, request, quantity, today, allow_partial_stock: bool = False):
     terms = candidate.terms
     if terms.pricingMode == "per_unit":
         required_keys = [
@@ -66,17 +66,28 @@ def inspect_candidate(candidate, request, quantity, today):
         missing.append("validUntil")
         reasons.append("Quote expired")
 
+    effective_qty = (
+        min(quantity, terms.stock)
+        if allow_partial_stock and terms.stock is not None and 0 < terms.stock < quantity
+        else quantity
+    )
     if terms.pricingMode == "per_unit":
-        if terms.minQuantity is not None and quantity < terms.minQuantity:
+        if terms.minQuantity is not None and effective_qty < terms.minQuantity:
             missing.append("quantity")
             reasons.append(f"Minimum order quantity is {terms.minQuantity}")
-    elif terms.quantity is not None and terms.quantity != quantity:
+    elif terms.quantity is not None and terms.quantity != effective_qty:
         missing.extend(["quantity", "tax", "shipping"])
-        reasons.append(f"Need terms for {quantity} units")
+        reasons.append(f"Need terms for {effective_qty} units")
 
     if terms.stock is not None and terms.stock < quantity:
-        missing.append("stock")
-        reasons.append("Insufficient confirmed supplier stock")
+        can_use_partial = (
+            allow_partial_stock
+            and terms.stock > 0
+            and (terms.pricingMode == "per_unit" or terms.quantity == terms.stock)
+        )
+        if not can_use_partial:
+            missing.append("stock")
+            reasons.append("Insufficient confirmed supplier stock")
     if terms.currency and terms.currency != request["currency"]:
         missing.extend(["currency", "unitPrice", "tax", "shipping"])
         reasons.append("Currency mismatch")
@@ -277,30 +288,73 @@ def _discover_impl(connection, request, quantity, item):
                     False,
                 )
 
-    accepted_by_vendor = {}
-    pending = []
-    for c in candidates:
-        valid = inspect_candidate(c, request, quantity, date.today())
-        if c.key in totals and not set(item.lower().split()).issubset(c.item.lower().split()):
-            c.missing.append("specifications")
-            c.reason = "Confirm that the supplier quotes the requested item"
+    blocked_statuses = {"suspended", "blacklisted", "rejected", "blocked", "inactive"}
+
+    def _effective_qty(c: Candidate) -> int:
+        if c.terms.pricingMode == "per_unit":
+            if c.terms.stock is not None and 0 < c.terms.stock < quantity:
+                return c.terms.stock
+            return quantity
+        return c.terms.quantity or quantity
+
+    def _unit_landed_cost(c: Candidate) -> Decimal:
+        q = max(1, _effective_qty(c))
+        return _landed_cost(c.terms, q, totals.get(c.key)) / Decimal(q)
+
+    def _evaluate(cand: Candidate, *, allow_partial_stock: bool) -> bool:
+        valid = inspect_candidate(
+            cand,
+            request,
+            quantity,
+            date.today(),
+            allow_partial_stock=allow_partial_stock,
+        )
+        if cand.key in totals and not set(item.lower().split()).issubset(cand.item.lower().split()):
+            cand.missing.append("specifications")
+            cand.reason = "Confirm that the supplier quotes the requested item"
             valid = False
-        if valid:
-            landed = _landed_cost(c.terms, quantity, totals.get(c.key))
+        return valid
+
+    accepted_by_vendor: dict[str, Candidate] = {}
+    pending: list[Candidate] = []
+    for c in candidates:
+        if _evaluate(c, allow_partial_stock=False):
             existing = accepted_by_vendor.get(c.vendor_id)
-            if existing is None or landed < _landed_cost(
-                existing.terms, quantity, totals.get(existing.key)
-            ):
+            if existing is None or _unit_landed_cost(c) < _unit_landed_cost(existing):
                 accepted_by_vendor[c.vendor_id] = c
         else:
             pending.append(c)
 
+    has_full_nonblocked = any(
+        str(statuses.get(cid, "unknown")).casefold() not in blocked_statuses
+        for cid in accepted_by_vendor
+    )
+    if not has_full_nonblocked and pending:
+        merged_by_vendor = dict(accepted_by_vendor)
+        partial_pending: list[Candidate] = []
+        for c in pending:
+            probe = c.model_copy(deep=True)
+            if _evaluate(probe, allow_partial_stock=True):
+                existing = merged_by_vendor.get(probe.vendor_id)
+                if existing is None or _unit_landed_cost(probe) < _unit_landed_cost(existing):
+                    merged_by_vendor[probe.vendor_id] = probe
+            else:
+                partial_pending.append(c)
+        combined_nonblocked_stock = sum(
+            (quantity if cand.terms.stock is None else cand.terms.stock)
+            for cid, cand in merged_by_vendor.items()
+            if str(statuses.get(cid, "unknown")).casefold() not in blocked_statuses
+        )
+        if combined_nonblocked_stock >= quantity:
+            accepted_by_vendor = merged_by_vendor
+            pending = partial_pending
+
     def _sort_key(c: Candidate):
         v_status = str(statuses.get(c.vendor_id, "unknown")).casefold()
         active_rank = 0 if v_status in {"active", "approved", "preferred"} else 1
-        landed = _landed_cost(c.terms, quantity, totals.get(c.key))
+        unit_landed = _unit_landed_cost(c)
         delivery = c.terms.deliveryDays if c.terms.deliveryDays is not None else 9999
-        return (active_rank, landed, delivery, c.vendor_name.casefold())
+        return (active_rank, unit_landed, delivery, c.vendor_name.casefold())
 
     all_accepted = sorted(accepted_by_vendor.values(), key=_sort_key)
     selected = all_accepted[:MAX_SPECIALIST_CANDIDATES]
@@ -310,18 +364,26 @@ def _discover_impl(connection, request, quantity, item):
 
 def quote_values(c, stated=None, requested_quantity=None, performance=None):
     t = c.terms
-    qty = (
-        requested_quantity
-        if t.pricingMode == "per_unit" and requested_quantity is not None
-        else (t.quantity or requested_quantity or 1)
-    )
+    if t.pricingMode == "per_unit" and requested_quantity is not None:
+        qty = (
+            min(requested_quantity, t.stock)
+            if (t.stock is not None and 0 < t.stock < requested_quantity)
+            else requested_quantity
+        )
+    else:
+        qty = t.quantity or requested_quantity or 1
     subtotal = (Decimal(qty) * t.unitPrice).quantize(Decimal("0.01"))
     if t.pricingMode == "per_unit" and t.taxRatePercent is not None:
         tax = (subtotal * t.taxRatePercent / Decimal("100")).quantize(Decimal("0.01"))
     else:
         tax = t.tax or Decimal("0.00")
     shipping = t.shipping or Decimal("0.00")
-    computed_total = stated if stated is not None else (subtotal + tax + shipping)
+    use_stated = stated is not None and (
+        t.pricingMode != "per_unit"
+        or requested_quantity is None
+        or qty == requested_quantity
+    )
+    computed_total = stated if use_stated else (subtotal + tax + shipping)
     payload = dict(
         vendor_name=c.vendor_name,
         currency=t.currency,
@@ -336,6 +398,8 @@ def quote_values(c, stated=None, requested_quantity=None, performance=None):
         tax_amount=tax,
         shipping_amount=shipping,
         stated_total=computed_total,
+        available_stock=t.stock,
+        min_order_qty=t.minQuantity or 1,
         payment_terms=t.paymentTerms,
         quote_valid_until=t.validUntil,
         quote_evidence_reference=t.source,

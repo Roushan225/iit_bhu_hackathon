@@ -103,9 +103,14 @@ def compare_quote_scope(
     if requested_quantity is None:
         return []
     quoted_quantity = sum((line.quantity for line in matching_lines), Decimal("0"))
-    if quoted_quantity != Decimal(requested_quantity):
+    expected_quantity = (
+        Decimal(min(requested_quantity, quote.available_stock))
+        if quote.available_stock is not None and 0 < quote.available_stock < requested_quantity
+        else Decimal(requested_quantity)
+    )
+    if quoted_quantity != expected_quantity:
         return [
-            f"Quote quantity is {quoted_quantity}; request or external inventory shortfall is {requested_quantity}."
+            f"Quote quantity is {quoted_quantity}; request or external inventory shortfall is {expected_quantity}."
         ]
     return []
 

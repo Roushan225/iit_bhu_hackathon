@@ -78,23 +78,6 @@ def load_inputs(
         {"item_name": request_data["itemName"]},
     ).mappings().first()
 
-    accepted, pending, statuses, totals, vendor_perf, total_matched = discover(
-        connection, request_data, quantity
-    )
-
-    specs = request_data.get("specifications") or []
-    if isinstance(specs, str):
-        specs = [item.strip() for item in specs.split(",") if item.strip()]
-
-    details = PurchaseRequestDetails(
-        item_description=request_data["itemName"],
-        quantity=quantity,
-        budget_amount=request_data.get("estimatedTotalCost"),
-        currency=request_data.get("currency", "USD"),
-        specifications=specs,
-        deadline=request_data.get("requiredDeliveryDate"),
-    )
-
     inventory_snapshot = None
     if inventory_row:
         inventory_data = dict(inventory_row["payload"])
@@ -110,6 +93,23 @@ def load_inputs(
         free_stock = max(0, inventory_snapshot.on_hand_quantity - inventory_snapshot.reserved_quantity)
         if 0 < free_stock < quantity:
             effective_quote_qty = quantity - free_stock
+
+    accepted, pending, statuses, totals, vendor_perf, total_matched = discover(
+        connection, request_data, effective_quote_qty
+    )
+
+    specs = request_data.get("specifications") or []
+    if isinstance(specs, str):
+        specs = [item.strip() for item in specs.split(",") if item.strip()]
+
+    details = PurchaseRequestDetails(
+        item_description=request_data["itemName"],
+        quantity=quantity,
+        budget_amount=request_data.get("estimatedTotalCost"),
+        currency=request_data.get("currency", "USD"),
+        specifications=specs,
+        deadline=request_data.get("requiredDeliveryDate"),
+    )
 
     quotes: list[ResearchQuote] = []
     vendor_records: list[ComplianceVendor] = []
