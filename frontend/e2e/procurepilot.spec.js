@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import path from 'node:path';
 import {
   testInventory,
   testQuotes,
@@ -9,25 +8,10 @@ import {
   testWorkflows,
 } from '../src/test/fixtures.js';
 
-const SCREENSHOT_DIR =
-  '/home/mehndi/.gemini/antigravity-cli/brain/67ad416e-f074-4e0f-bc05-b3be113c0bb7/scratch/screenshots';
-
-const ALL_ROUTES = [
-  { path: '/', heading: /autonomous procurement command|dashboard/i },
-  { path: '/requests', heading: /purchase requests/i },
-  { path: '/requests/new', heading: /new purchase request/i },
-  { path: '/vendors', heading: /vendors|supplier directory/i },
-  { path: '/quotations', heading: /quotations/i },
-  { path: '/inventory', heading: /inventory/i },
-  { path: '/data-imports', heading: /data imports|bulk/i },
-  { path: '/ai-workspace', heading: /ai workspace|multi-agent/i },
-  { path: '/analytics', heading: /agent runs|analytics/i },
-  { path: '/observability', heading: /observability|system status/i },
-  { path: '/finance', heading: /finance/i },
-  { path: '/compliance', heading: /compliance/i },
-  { path: '/purchase-orders', heading: /purchase orders/i },
-  { path: '/approvals', heading: /human approvals/i },
-  { path: '/activity-logs', heading: /activity logs/i },
+const PRIMARY_ROUTES = [
+  { path: '/', heading: /create purchase request/i },
+  { path: '/evaluate', heading: /ai evaluation & orchestration/i },
+  { path: '/review', heading: /review & approve/i },
 ];
 
 const VIEWPORTS = [
@@ -95,6 +79,22 @@ async function installApiMocks(page, { failAll = false } = {}) {
     if (p === '/api/requests' && req.method() === 'GET') {
       return json({ data: testRequests });
     }
+    if (p === '/api/requests' && req.method() === 'POST') {
+      const body = req.postDataJSON() || {};
+      return json(
+        {
+          data: {
+            ...body,
+            _id: 'req-e2e-1',
+            id: 'PR-2026-E2E001',
+            requestId: 'PR-2026-E2E001',
+            estimatedTotalCost: Number(body.quantity || 1) * Number(body.estimatedUnitPrice || 1),
+            status: 'Pending',
+          },
+        },
+        201
+      );
+    }
     if (p.match(/^\/api\/requests\/[^/]+$/)) {
       const id = p.split('/').pop();
       const found = testRequests.find((r) => r.requestId === id || r._id === id) || testRequests[0];
@@ -151,19 +151,22 @@ function trackErrors(page) {
   return { consoleErrors, pageErrors };
 }
 
-test.describe('ProcurePilot Browser E2E Verification', () => {
-  test('renders all 15 routes plus /agent-runs redirect with zero console/runtime errors and passes Axe', async ({ page }) => {
-    test.setTimeout(120_000);
+test.describe('ProcurePilot Three-Tab E2E Verification', () => {
+  test('renders strictly 3 primary tabs, passes Axe, and preserves legacy redirects', async ({ page }) => {
+    test.setTimeout(90_000);
     await installApiMocks(page);
     const { consoleErrors, pageErrors } = trackErrors(page);
     await page.setViewportSize({ width: 1440, height: 900 });
 
     const allViolations = [];
 
-    for (const route of ALL_ROUTES) {
+    for (const route of PRIMARY_ROUTES) {
       await page.goto(route.path, { waitUntil: 'networkidle' });
       await expect(page.locator('main')).toBeVisible();
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 10000 });
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(route.heading, { timeout: 10000 });
+
+      const navLinks = page.getByRole('navigation', { name: 'Primary navigation' }).locator('a');
+      await expect(navLinks).toHaveCount(3);
 
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth
@@ -194,57 +197,51 @@ test.describe('ProcurePilot Browser E2E Verification', () => {
       `Critical/serious Axe violations: ${JSON.stringify(allViolations, null, 2)}`
     ).toEqual([]);
 
-    // Legacy /agent-runs redirect
-    await page.goto('/agent-runs', { waitUntil: 'networkidle' });
-    await expect(page).toHaveURL(/\/analytics$/);
+    // Legacy deep-link redirects
+    await page.goto('/ai-workspace?request=PR-2026-AAA111', { waitUntil: 'networkidle' });
+    await expect(page).toHaveURL(/\/evaluate\?request=PR-2026-AAA111$/);
 
-    await page.goto('/', { waitUntil: 'networkidle' });
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'dashboard-1440.png') });
+    await page.goto('/approvals', { waitUntil: 'networkidle' });
+    await expect(page).toHaveURL(/\/review$/);
 
     expect(pageErrors, `Page errors: ${pageErrors.join(' | ')}`).toEqual([]);
     expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
   });
 
-  test('verifies React Flow controls, fullscreen Escape, node inspector sync, Command Palette, Approvals, and PO print preview', async ({ page }) => {
+  test('verifies React Flow controls, fullscreen Escape, integrated workbench tabs, and PO print preview', async ({ page }) => {
     test.setTimeout(90_000);
     await installApiMocks(page);
     const { consoleErrors, pageErrors } = trackErrors(page);
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    // AI Workspace + React Flow
-    await page.goto('/ai-workspace', { waitUntil: 'networkidle' });
+    // AI Evaluates + React Flow
+    await page.goto('/evaluate', { waitUntil: 'networkidle' });
     await expect(page.locator('.react-flow__node').first()).toBeVisible({ timeout: 10000 });
 
     await page.getByRole('button', { name: /minimap/i }).click();
     await expect(page.locator('.react-flow__minimap')).toBeVisible();
 
-    const zoomIn = page.locator('.react-flow__controls-zoomin');
-    await zoomIn.click();
+    await page.locator('.react-flow__controls-zoomin').click();
     await page.getByRole('button', { name: /reset view/i }).click();
 
-    // Select a node and verify Agent Inspector syncs
     await page.locator('.react-flow__node', { hasText: 'Inventory Sage' }).click();
     await expect(page.getByText(/Agent Inspector/i).first()).toBeVisible();
+
+    // Integrated domain tabs inside AI Evaluates
+    await page.getByRole('tab', { name: /inventory/i }).click();
+    await expect(page.getByText(/warehouse stock & coverage/i)).toBeVisible();
+    await page.getByRole('tab', { name: /policy rag/i }).click();
+    await expect(page.getByText(/procurement knowledge chat/i)).toBeVisible();
+    await page.getByRole('tab', { name: /execution & findings/i }).click();
 
     // Fullscreen toggle + Escape close
     await page.getByRole('button', { name: /open fullscreen graph/i }).click();
     await expect(page.getByRole('dialog', { name: /fullscreen multi-agent orchestration graph/i })).toBeVisible();
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'ai-workspace-fullscreen-1280.png') });
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog', { name: /fullscreen multi-agent orchestration graph/i })).toBeHidden();
 
-    // Command Palette (Ctrl+K) deep-linking
-    await page.keyboard.press('Control+k');
-    const paletteInput = page.getByPlaceholder(/jump to page/i);
-    await expect(paletteInput).toBeVisible();
-    await paletteInput.fill('US Cloud Security Keys');
-    await page.getByText('US Cloud Security Keys').first().click();
-    await expect(page).toHaveURL(/\/requests\?selected=PR-2026-BBB222/);
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await page.keyboard.press('Escape');
-
-    // Approvals confirmation modal
-    await page.goto('/approvals', { waitUntil: 'networkidle' });
+    // Review & Approve confirmation modal + PO print preview
+    await page.goto('/review', { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: /approve mock order/i }).first().click();
     const confirmDialog = page.getByRole('dialog');
     await expect(confirmDialog).toBeVisible();
@@ -252,9 +249,8 @@ test.describe('ProcurePilot Browser E2E Verification', () => {
     await confirmDialog.getByRole('button', { name: /cancel/i }).click();
     await expect(confirmDialog).toBeHidden();
 
-    // Purchase Orders + print preview verification
-    await page.goto('/purchase-orders', { waitUntil: 'networkidle' });
-    await page.getByText('PO-MOCK-9901').first().click();
+    await page.getByRole('button', { name: /decisions & mock pos/i }).click();
+    await page.getByRole('button', { name: /view & print po/i }).click();
     await expect(page.locator('#po-print-sheet')).toBeVisible();
     await expect(page.locator('#po-print-sheet')).toContainText('Simulated Purchase Order (Mock Record)');
     await page.emulateMedia({ media: 'print' });
@@ -263,19 +259,17 @@ test.describe('ProcurePilot Browser E2E Verification', () => {
     expect(printBg).not.toBe('rgb(6, 7, 10)');
     expect(printColor).toBe('rgb(15, 23, 42)');
     await page.emulateMedia({ media: 'screen' });
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'purchase-order-modal-1280.png') });
 
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);
   });
 
-  test('verifies responsive layouts without overflow at 360px through 1920px, plus mobile sidebar and AI drawer', async ({ page }) => {
+  test('verifies responsive layouts without overflow at 360px through 1920px and honest 503 error state', async ({ page }) => {
     test.setTimeout(120_000);
     await installApiMocks(page);
     const { consoleErrors, pageErrors } = trackErrors(page);
 
-    const responsiveRoutes = ['/', '/requests', '/inventory', '/ai-workspace', '/purchase-orders'];
-    for (const route of responsiveRoutes) {
+    for (const route of ['/', '/evaluate', '/review']) {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(route, { waitUntil: 'networkidle' });
       for (const vp of VIEWPORTS) {
@@ -285,46 +279,16 @@ test.describe('ProcurePilot Browser E2E Verification', () => {
           () => document.documentElement.scrollWidth - window.innerWidth
         );
         expect(overflow, `Horizontal overflow at ${vp.width}px on ${route}`).toBeLessThanOrEqual(1);
-        if (vp.width === 360 && route === '/') {
-          await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'dashboard-mobile-360.png') });
-        }
-        if (vp.width === 768 && route === '/ai-workspace') {
-          await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'ai-workspace-tablet-768.png') });
-        }
       }
     }
 
-    // Mobile nav + AI Copilot drawer at 390px
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/requests', { waitUntil: 'networkidle' });
-    await page.getByRole('button', { name: /open menu/i }).click();
-    await expect(page.getByRole('dialog', { name: /navigation/i })).toBeVisible();
-    await page.keyboard.press('Escape');
-
-    await page.getByRole('button', { name: /toggle ai command drawer/i }).click();
-    const drawerDialog = page.getByRole('dialog', { name: /ai command drawer/i });
-    await expect(drawerDialog).toBeVisible();
-    await drawerDialog.getByPlaceholder(/ask a question about uploaded policy docs/i).fill('What is the quote rule?');
-    await drawerDialog.getByRole('button', { name: /^send$/i }).click();
-    await expect(drawerDialog.getByText(/two supplier quotes are required/i)).toBeVisible();
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'mobile-copilot-drawer-390.png') });
-
-    expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);
-  });
 
-  test('renders honest unavailable and error states when backend returns 503', async ({ page }) => {
     await installApiMocks(page, { failAll: true });
-    const pageErrors = [];
-    page.on('pageerror', (err) => pageErrors.push(String(err)));
     await page.setViewportSize({ width: 1280, height: 800 });
-
-    await page.goto('/inventory', { waitUntil: 'networkidle' });
+    await page.goto('/review', { waitUntil: 'networkidle' });
     await expect(page.getByRole('alert').first()).toBeVisible();
     await expect(page.getByText(/unavailable/i).first()).toBeVisible();
-
-    await page.goto('/observability', { waitUntil: 'networkidle' });
-    await expect(page.getByText(/unhealthy|unavailable|degraded|error/i).first()).toBeVisible();
 
     expect(pageErrors).toEqual([]);
   });

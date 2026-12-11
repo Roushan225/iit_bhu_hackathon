@@ -1,25 +1,13 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
 import { Toaster } from 'sonner';
 import { ProcurementProvider } from './context/ProcurementContext';
 import MainLayout from './layouts/MainLayout';
-import Dashboard from './pages/Dashboard';
+import CreateRequestPage from './pages/CreateRequestPage';
 import { LoadingSkeleton } from './components/common/StateFeedback';
 
-const PurchaseRequests = lazy(() => import('./pages/PurchaseRequests'));
-const NewPurchaseRequest = lazy(() => import('./pages/NewPurchaseRequest'));
-const Vendors = lazy(() => import('./pages/Vendors'));
-const Inventory = lazy(() => import('./pages/Inventory'));
-const Finance = lazy(() => import('./pages/Finance'));
-const Compliance = lazy(() => import('./pages/Compliance'));
-const Approvals = lazy(() => import('./pages/Approvals'));
-const ActivityLogs = lazy(() => import('./pages/ActivityLogs'));
-const AIWorkspace = lazy(() => import('./pages/AIWorkspace'));
-const Analytics = lazy(() => import('./pages/Analytics'));
-const Quotations = lazy(() => import('./pages/Quotations'));
-const PurchaseOrders = lazy(() => import('./pages/PurchaseOrders'));
-const DataImports = lazy(() => import('./pages/DataImports'));
-const Observability = lazy(() => import('./pages/Observability'));
+const AIEvaluatesPage = lazy(() => import('./pages/AIEvaluatesPage'));
+const ReviewApprovePage = lazy(() => import('./pages/ReviewApprovePage'));
 
 function RouteLoader({ label = 'Loading ProcurePilot view…' }) {
   return (
@@ -34,6 +22,11 @@ function RouteLoader({ label = 'Loading ProcurePilot view…' }) {
   );
 }
 
+function RedirectPreservingSearch({ to }) {
+  const location = useLocation();
+  return <Navigate to={`${to}${location.search || ''}`} replace />;
+}
+
 export default function App() {
   return (
     <ProcurementProvider>
@@ -41,22 +34,16 @@ export default function App() {
         <Suspense fallback={<RouteLoader />}>
           <Routes>
             <Route element={<MainLayout />}>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/requests" element={<PurchaseRequests />} />
-              <Route path="/requests/new" element={<NewPurchaseRequest />} />
-              <Route path="/vendors" element={<Vendors />} />
-              <Route path="/quotations" element={<Quotations />} />
-              <Route path="/inventory" element={<Inventory />} />
-              <Route path="/data-imports" element={<DataImports />} />
-              <Route path="/finance" element={<Finance />} />
-              <Route path="/compliance" element={<Compliance />} />
-              <Route path="/ai-workspace" element={<AIWorkspace />} />
-              <Route path="/purchase-orders" element={<PurchaseOrders />} />
-              <Route path="/approvals" element={<Approvals />} />
-              <Route path="/analytics" element={<Analytics />} />
-              <Route path="/agent-runs" element={<Navigate to="/analytics" replace />} />
-              <Route path="/observability" element={<Observability />} />
-              <Route path="/activity-logs" element={<ActivityLogs />} />
+              <Route path="/" element={<CreateRequestPage />} />
+              <Route path="/evaluate" element={<AIEvaluatesPage />} />
+              <Route path="/review" element={<ReviewApprovePage />} />
+
+              {/* Clean redirects for legacy deep links */}
+              <Route path="/requests" element={<Navigate to="/" replace />} />
+              <Route path="/requests/new" element={<Navigate to="/" replace />} />
+              <Route path="/ai-workspace" element={<RedirectPreservingSearch to="/evaluate" />} />
+              <Route path="/approvals" element={<RedirectPreservingSearch to="/review" />} />
+              <Route path="/purchase-orders" element={<RedirectPreservingSearch to="/review" />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>

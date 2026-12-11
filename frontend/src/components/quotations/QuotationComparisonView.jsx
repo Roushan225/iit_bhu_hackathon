@@ -14,6 +14,7 @@ export default function QuotationComparisonView({
   selectedRequestId,
   onSelectRequestId,
   onViewDetails,
+  showEvaluationLink = true,
 }) {
   const effectiveRequestId = selectedRequestId || requests[0]?.id || '';
 
@@ -121,10 +122,10 @@ export default function QuotationComparisonView({
               </span>
             </div>
             <p className="mt-1 text-xs leading-relaxed text-slate-300">{comparison.summary}</p>
-            {effectiveRequestId && (
+            {showEvaluationLink && effectiveRequestId && (
               <Link
                 className="mt-1.5 inline-block text-xs font-semibold text-[#2DD4BF] hover:underline"
-                to={'/ai-workspace?request=' + encodeURIComponent(effectiveRequestId)}
+                to={'/evaluate?request=' + encodeURIComponent(effectiveRequestId)}
               >
                 Open evaluation →
               </Link>

@@ -30,6 +30,9 @@ export default function RecommendationPanel({
   busy = false,
   onApprove,
   onReject,
+  onViewPo,
+  onInspectInventory,
+  showPoLink = true,
 }) {
   if (!result) return null;
 
@@ -144,21 +147,42 @@ export default function RecommendationPanel({
                 </p>
               </div>
             </div>
-            <Link
-              to="/purchase-orders"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.1] bg-[#0D0F14] px-3.5 py-2 text-xs font-semibold text-[#2DD4BF] transition hover:border-[#2DD4BF]/40"
-            >
-              <Printer className="h-3.5 w-3.5" />
-              Open Printable PO Sheet →
-            </Link>
+            {showPoLink &&
+              (onViewPo ? (
+                <button
+                  type="button"
+                  onClick={() => onViewPo(po)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.1] bg-[#0D0F14] px-3.5 py-2 text-xs font-semibold text-[#2DD4BF] transition hover:border-[#2DD4BF]/40"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  Open Printable PO Sheet →
+                </button>
+              ) : (
+                <Link
+                  to={`/review?request=${encodeURIComponent(result.purchase_request_id || '')}`}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.1] bg-[#0D0F14] px-3.5 py-2 text-xs font-semibold text-[#2DD4BF] transition hover:border-[#2DD4BF]/40"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  Open Printable PO Sheet →
+                </Link>
+              ))}
           </div>
         )}
 
-        {result.workflow_status === 'internal_inventory_available' && (
-          <Link to="/inventory" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2DD4BF] hover:underline">
-            View warehouse inventory allocation →
-          </Link>
-        )}
+        {result.workflow_status === 'internal_inventory_available' &&
+          (onInspectInventory ? (
+            <button
+              type="button"
+              onClick={onInspectInventory}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2DD4BF] hover:underline"
+            >
+              View warehouse inventory allocation →
+            </button>
+          ) : (
+            <Link to="/evaluate?view=inventory" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2DD4BF] hover:underline">
+              View warehouse inventory allocation →
+            </Link>
+          ))}
       </section>
 
       {/* Evidence & Output Panels: Finance + Compliance RAG */}

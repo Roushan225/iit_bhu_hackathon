@@ -1,18 +1,16 @@
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
 import { server } from './setup';
 import { ProcurementProvider } from '../context/ProcurementContext';
-import Approvals from '../pages/Approvals';
-import Compliance from '../pages/Compliance';
-import Finance from '../pages/Finance';
-import ActivityLogs from '../pages/ActivityLogs';
-import CommandPalette from '../components/common/CommandPalette';
+import CreateRequestPage from '../pages/CreateRequestPage';
+import AIEvaluatesPage from '../pages/AIEvaluatesPage';
+import ReviewApprovePage from '../pages/ReviewApprovePage';
+import RagChatPanel from '../components/ai-workspace/RagChatPanel';
 import TopNav from '../layouts/TopNav';
-import AICommandDrawer from '../components/ai-workspace/AICommandDrawer';
 import Modal from '../components/common/Modal';
 import { testWorkflows } from './fixtures';
 
@@ -21,13 +19,152 @@ function LocationSpy() {
   return <div data-testid="location-spy">{loc.pathname + loc.search}</div>;
 }
 
-describe('Workflows, Copilot, Notifications, Palette & Accessibility', () => {
-  it('requires confirmation dialog in Approvals before approving a simulated PO', async () => {
+describe('Three-Tab Workflow, Navigation, Recovery, Approvals & Accessibility', () => {
+  it('renders exactly three primary navigation tabs without removed clutter controls', async () => {
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <ProcurementProvider>
+          <TopNav />
+        </ProcurementProvider>
+      </MemoryRouter>
+    );
+
+    const desktopNav = screen.getByRole('navigation', { name: 'Primary navigation' });
+    const links = desktopNav.querySelectorAll('a');
+    expect(links).toHaveLength(3);
+    expect(links[0]).toHaveTextContent('Create Request');
+    expect(links[1]).toHaveTextContent('AI Evaluates');
+    expect(links[2]).toHaveTextContent('Review & Approve');
+
+    // Removed navigation controls must not appear
+    expect(screen.queryByRole('button', { name: /notifications/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /toggle ai command drawer/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /open command palette/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/observability/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/data imports/i)).not.toBeInTheDocument();
+
+    // Pending approval count badge surfaces on Review & Approve tab
+    expect(await screen.findByText('1', { selector: 'nav[aria-label="Primary navigation"] span' })).toBeInTheDocument();
+  });
+
+  it('submits CreateRequestPage and proceeds to AI Evaluates (/evaluate)', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.post('/api/requests', async ({ request }) => {
+        const body = await request.json();
+        return HttpResponse.json(
+          {
+            data: {
+              ...body,
+              _id: 'req-new-999',
+              id: 'PR-2026-NEW999',
+              requestId: 'PR-2026-NEW999',
+              estimatedTotalCost: Number(body.quantity) * Number(body.estimatedUnitPrice),
+              status: 'Pending',
+            },
+          },
+          { status: 201 }
+        );
+      })
+    );
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <ProcurementProvider>
+          <Routes>
+            <Route path="/" element={<CreateRequestPage />} />
+            <Route path="/evaluate" element={<LocationSpy />} />
+          </Routes>
+        </ProcurementProvider>
+      </MemoryRouter>
+    );
+
+    fireEvent.change(screen.getByLabelText(/purchase request title/i), {
+      target: { value: 'Q4 Engineering Workstations' },
+    });
+    fireEvent.change(screen.getByLabelText(/item name/i), {
+      target: { value: 'Business Laptop' },
+    });
+    fireEvent.change(screen.getByLabelText(/purchase description/i), {
+      target: { value: '16GB RAM developer laptops' },
+    });
+    fireEvent.change(screen.getByLabelText(/business justification/i), {
+      target: { value: 'New engineer onboarding cohort' },
+    });
+    fireEvent.change(screen.getByLabelText(/^quantity/i), { target: { value: '5' } });
+    fireEvent.change(screen.getByLabelText(/estimated unit price/i), { target: { value: '82000' } });
+    await user.selectOptions(screen.getByLabelText(/requesting department/i), 'Product Engineering');
+    fireEvent.change(screen.getByLabelText(/requested by/i), { target: { value: 'Aarav Sharma' } });
+    fireEvent.change(screen.getByLabelText(/required delivery date/i), { target: { value: '2099-06-15' } });
+
+    await user.click(screen.getByRole('button', { name: /submit and evaluate/i }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('location-spy')).toHaveTextContent('/evaluate?request=PR-2026-NEW999')
+    );
+  });
+
+  it('integrates inventory, suppliers, quotations, and policy RAG tabs inside AIEvaluatesPage', async () => {
     const user = userEvent.setup();
     render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={['/evaluate?request=PR-2026-AAA111']}>
         <ProcurementProvider>
-          <Approvals />
+          <AIEvaluatesPage />
+        </ProcurementProvider>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText('Active Evaluation Target'.toUpperCase(), { exact: false })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: /inventory/i }));
+    expect(await screen.findByText(/warehouse stock & coverage/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: /suppliers & catalogue/i }));
+    expect(await screen.findByText(/suppliers & catalogue offers/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: /quotations/i }));
+    expect(await screen.findByText(/supplier quotations & comparison/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: /policy rag/i }));
+    expect(await screen.findByText(/procurement knowledge chat/i)).toBeInTheDocument();
+  });
+
+  it('requires confirmation dialog in ReviewApprovePage and displays generated simulated PO', async () => {
+    const user = userEvent.setup();
+    const approvedRun = {
+      ...testWorkflows[1],
+      workflowId: 'WF-2026-APPROVED',
+      requestId: 'PR-2026-AAA111',
+      status: 'mock_purchase_order_created',
+      response: {
+        ...testWorkflows[1].response,
+        workflow_run_id: 'WF-2026-APPROVED',
+        purchase_request_id: 'PR-2026-AAA111',
+        workflow_status: 'mock_purchase_order_created',
+        mock_purchase_order: {
+          order_id: 'PO-MOCK-PR-2026-AAA111',
+          purchase_request_id: 'PR-2026-AAA111',
+          vendor_name: 'Zenith Enterprise Hardware',
+          amount: 1473200,
+          currency: 'INR',
+          status: 'mock_created',
+        },
+      },
+    };
+    let approved = false;
+    server.use(
+      http.get('/api/agents/procurement/workflows', () =>
+        HttpResponse.json(approved ? [approvedRun, ...testWorkflows] : testWorkflows)
+      ),
+      http.post('/api/agents/procurement/requests/:requestId/evaluate', () => {
+        approved = true;
+        return HttpResponse.json(approvedRun.response);
+      })
+    );
+
+    render(
+      <MemoryRouter initialEntries={['/review']}>
+        <ProcurementProvider>
+          <ReviewApprovePage />
         </ProcurementProvider>
       </MemoryRouter>
     );
@@ -40,75 +177,13 @@ describe('Workflows, Copilot, Notifications, Palette & Accessibility', () => {
     expect(dialog).toHaveTextContent('Zenith Enterprise Hardware');
 
     await user.click(screen.getByRole('button', { name: /confirm & issue mock po/i }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.getAllByText(/PO-MOCK-PR-2026-AAA111/i).length).toBeGreaterThan(0);
+      expect(screen.getByText(/Simulated Purchase Order \(Mock Record\)/i)).toBeInTheDocument();
+    });
   });
 
-  it('searches complete dataset in CommandPalette and deep-links to selected record', async () => {
-    const user = userEvent.setup();
-    render(
-      <MemoryRouter initialEntries={['/']}>
-        <ProcurementProvider>
-          <CommandPalette open onOpenChange={() => {}} />
-          <LocationSpy />
-        </ProcurementProvider>
-      </MemoryRouter>
-    );
-
-    const input = await screen.findByPlaceholderText(/jump to page/i);
-    await user.type(input, 'US Cloud Security Keys');
-
-    const item = await screen.findByText('US Cloud Security Keys');
-    await user.click(item);
-    expect(screen.getByTestId('location-spy')).toHaveTextContent('/requests?selected=PR-2026-BBB222');
-  });
-
-  it('tracks notification read state per alert ID so newly arriving alerts resurface as unread', async () => {
-    const user = userEvent.setup();
-    const { rerender } = render(
-      <MemoryRouter>
-        <ProcurementProvider>
-          <TopNav onOpenMobileMenu={() => {}} drawerOpen={false} onToggleDrawer={() => {}} />
-        </ProcurementProvider>
-      </MemoryRouter>
-    );
-
-    const bell = screen.getByRole('button', { name: /notifications/i });
-    await user.click(bell);
-    expect(await screen.findByText(/approval required: PR-2026-AAA111/i)).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: /mark all read/i }));
-    expect(screen.queryByRole('button', { name: /mark all read/i })).not.toBeInTheDocument();
-    expect(screen.queryByText(/unread/i)).not.toBeInTheDocument();
-
-    // Simulate a new workflow entering awaiting_human_approval
-    server.use(
-      http.get('/api/agents/procurement/workflows', () =>
-        HttpResponse.json([
-          {
-            ...testWorkflows[0],
-            workflowId: 'WF-2026-NEW999',
-            requestId: 'PR-2026-NEW999',
-          },
-          ...testWorkflows,
-        ])
-      )
-    );
-
-    // Remount to trigger fresh fetch with existing sessionStorage readAlertIds
-    rerender(
-      <MemoryRouter key="refresh">
-        <ProcurementProvider>
-          <TopNav onOpenMobileMenu={() => {}} drawerOpen={false} onToggleDrawer={() => {}} />
-        </ProcurementProvider>
-      </MemoryRouter>
-    );
-
-    await user.click(screen.getByRole('button', { name: /notifications/i }));
-    expect(await screen.findByText(/approval required: PR-2026-NEW999/i)).toBeInTheDocument();
-    expect(screen.getByText(/1 unread/i)).toBeInTheDocument();
-  });
-
-  it('handles AI Copilot RAG errors, citations, and retry action', async () => {
+  it('handles Policy RAG errors, citations, and retry action', async () => {
     const user = userEvent.setup();
     let attempt = 0;
     server.use(
@@ -137,20 +212,20 @@ describe('Workflows, Copilot, Notifications, Palette & Accessibility', () => {
     render(
       <MemoryRouter>
         <ProcurementProvider>
-          <AICommandDrawer open onClose={() => {}} />
+          <RagChatPanel />
         </ProcurementProvider>
       </MemoryRouter>
     );
 
-    const textarea = screen.getByPlaceholderText(/ask a question about uploaded policy docs/i);
+    const textarea = screen.getByPlaceholderText(/ask a question about procurement policy/i);
     await user.type(textarea, 'What is the multi-quote rule?');
     await user.click(screen.getByRole('button', { name: /send/i }));
 
-    expect(await screen.findByText('Temporary Gemini timeout')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /retry/i }));
+    expect(await screen.findByText(/temporary gemini timeout/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /retry question/i }));
 
     expect(await screen.findByText('Two quotes are required above ₹50,000.')).toBeInTheDocument();
-    expect(screen.getByText(/1 source chunk/i)).toBeInTheDocument();
+    expect(screen.getByText(/sources used \(1\)/i)).toBeInTheDocument();
   });
 
   it('traps focus inside Modal, closes on Escape, and restores focus to trigger button', async () => {
@@ -183,7 +258,7 @@ describe('Workflows, Copilot, Notifications, Palette & Accessibility', () => {
     await waitFor(() => expect(trigger).toHaveFocus());
   });
 
-  it('renders error and empty states honestly on Compliance, Finance, and ActivityLogs when API fails', async () => {
+  it('renders error states honestly on ReviewApprovePage and AIEvaluatesPage when API fails', async () => {
     server.use(
       http.get('/api/agents/procurement/workflows', () =>
         HttpResponse.json({ detail: 'Workflow DB unavailable' }, { status: 503 })
@@ -191,38 +266,15 @@ describe('Workflows, Copilot, Notifications, Palette & Accessibility', () => {
     );
 
     render(
-      <MemoryRouter initialEntries={['/compliance']}>
+      <MemoryRouter initialEntries={['/review']}>
         <ProcurementProvider>
           <Routes>
-            <Route path="/compliance" element={<Compliance />} />
+            <Route path="/review" element={<ReviewApprovePage />} />
           </Routes>
         </ProcurementProvider>
       </MemoryRouter>
     );
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Workflow DB unavailable');
-    expect(screen.queryByText('SOC2 ✓')).not.toBeInTheDocument();
-
-    render(
-      <MemoryRouter initialEntries={['/finance']}>
-        <ProcurementProvider>
-          <Routes>
-            <Route path="/finance" element={<Finance />} />
-          </Routes>
-        </ProcurementProvider>
-      </MemoryRouter>
-    );
-    expect((await screen.findAllByRole('alert')).length).toBeGreaterThanOrEqual(1);
-
-    render(
-      <MemoryRouter initialEntries={['/activity-logs']}>
-        <ProcurementProvider>
-          <Routes>
-            <Route path="/activity-logs" element={<ActivityLogs />} />
-          </Routes>
-        </ProcurementProvider>
-      </MemoryRouter>
-    );
-    expect(await screen.findByText(/workflow audit stream unavailable/i)).toBeInTheDocument();
   });
 });

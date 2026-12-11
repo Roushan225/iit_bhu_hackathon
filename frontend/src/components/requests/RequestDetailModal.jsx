@@ -152,7 +152,7 @@ export default function RequestDetailModal({ requestId, isOpen, onClose }) {
           <Link
             className="inline-block text-sm font-semibold text-[#2DD4BF] underline hover:text-[#5EEAD4]"
             onClick={onClose}
-            to={'/ai-workspace?request=' + encodeURIComponent(request.requestId)}
+            to={'/evaluate?request=' + encodeURIComponent(request.requestId)}
           >
             Review evaluation and order approval →
           </Link>

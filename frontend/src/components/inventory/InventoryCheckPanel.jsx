@@ -7,8 +7,8 @@ import { EmptyState } from '../common/StateFeedback';
 import { previewInventory } from '../../services/inventoryService';
 import { getStatusVariant } from '../../utils/formatters';
 
-export default function InventoryCheckPanel({ requests, items }) {
-  const [selectedRequestId, setSelectedRequestId] = useState(requests[0]?.id || '');
+export default function InventoryCheckPanel({ requests, items, initialRequestId = '' }) {
+  const [selectedRequestId, setSelectedRequestId] = useState(initialRequestId || requests[0]?.id || '');
   const [selectedItemId, setSelectedItemId] = useState('AUTO');
 
   const selectedRequest = useMemo(
