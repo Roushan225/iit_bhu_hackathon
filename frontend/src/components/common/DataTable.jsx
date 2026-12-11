@@ -1,3 +1,5 @@
+import { useMemo, useState } from 'react';
+import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { EmptyState, ErrorBanner, LoadingSkeleton } from './StateFeedback';
 
 export default function DataTable({
@@ -9,8 +11,31 @@ export default function DataTable({
   onRetry,
   emptyTitle = 'No matching records',
   emptyDescription = 'Try adjusting your search or filter criteria.',
+  emptyAction,
   onRowClick,
+  ariaLabel = 'Data table',
 }) {
+  const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
+
+  const sortedData = useMemo(() => {
+    if (!data || !sortConfig.key) return data || [];
+    const col = columns.find((c) => c.key === sortConfig.key);
+    const getVal = col?.sortValue || ((row) => row[sortConfig.key]);
+
+    return [...data].sort((a, b) => {
+      const av = getVal(a);
+      const bv = getVal(b);
+      if (av == null && bv == null) return 0;
+      if (av == null) return 1;
+      if (bv == null) return -1;
+      const cmp =
+        typeof av === 'number' && typeof bv === 'number'
+          ? av - bv
+          : String(av).localeCompare(String(bv), undefined, { numeric: true });
+      return sortConfig.direction === 'asc' ? cmp : -cmp;
+    });
+  }, [data, columns, sortConfig]);
+
   if (error) {
     return (
       <div className="p-5">
@@ -24,39 +49,79 @@ export default function DataTable({
   }
 
   if (!data || data.length === 0) {
-    return <EmptyState title={emptyTitle} description={emptyDescription} />;
+    return <EmptyState title={emptyTitle} description={emptyDescription} action={emptyAction} />;
   }
 
+  const toggleSort = (key) => {
+    setSortConfig((prev) =>
+      prev.key === key
+        ? { key, direction: prev.direction === 'asc' ? 'desc' : 'asc' }
+        : { key, direction: 'asc' }
+    );
+  };
+
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-left">
-        <thead>
-          <tr className="border-b border-[#E8F0FA] bg-[#F6FAFF]">
-            {columns.map((col) => (
-              <th
-                key={col.key}
-                className={`px-5 py-3.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 ${
-                  col.align === 'right' ? 'text-right' : ''
-                } ${col.headerClassName || ''}`}
-              >
-                {col.label}
-              </th>
-            ))}
+    <div
+      tabIndex={0}
+      role="region"
+      aria-label={ariaLabel}
+      className="overflow-x-auto focus-visible:rounded-b-[18px]"
+    >
+      <table className="w-full border-separate border-spacing-0 text-left">
+        <thead className="sticky top-0 z-10">
+          <tr className="bg-[#F8F7FC]">
+            {columns.map((col) => {
+              const isSorted = sortConfig.key === col.key;
+              return (
+                <th
+                  key={col.key}
+                  scope="col"
+                  className={`border-b border-[#ECEEF6] px-5 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 ${
+                    col.align === 'right' ? 'text-right' : ''
+                  } ${col.headerClassName || ''}`}
+                >
+                  {col.sortable ? (
+                    <button
+                      type="button"
+                      onClick={() => toggleSort(col.key)}
+                      className={`inline-flex items-center gap-1 rounded-md py-0.5 text-left uppercase transition-colors hover:text-[#1E1B4B] ${
+                        col.align === 'right' ? 'flex-row-reverse' : ''
+                      }`}
+                    >
+                      <span>{col.label}</span>
+                      {isSorted ? (
+                        sortConfig.direction === 'asc' ? (
+                          <ArrowUp className="h-3 w-3 text-[#5B21B6]" aria-hidden="true" />
+                        ) : (
+                          <ArrowDown className="h-3 w-3 text-[#5B21B6]" aria-hidden="true" />
+                        )
+                      ) : (
+                        <ArrowUpDown className="h-3 w-3 opacity-45" aria-hidden="true" />
+                      )}
+                    </button>
+                  ) : (
+                    col.label
+                  )}
+                </th>
+              );
+            })}
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#EFF5FC] text-sm">
-          {data.map((row) => (
+        <tbody className="text-sm">
+          {sortedData.map((row, idx) => (
             <tr
-              key={row[keyField]}
+              key={row[keyField] ?? idx}
               onClick={onRowClick ? () => onRowClick(row) : undefined}
-              className={`transition-colors duration-150 ${
-                onRowClick ? 'cursor-pointer hover:bg-[#F3F8FE]' : 'hover:bg-[#F7FAFF]'
+              className={`group transition-colors duration-150 ${
+                onRowClick
+                  ? 'cursor-pointer hover:bg-[#F5F3FF]/70'
+                  : 'hover:bg-[#FAF9FD]'
               }`}
             >
               {columns.map((col) => (
                 <td
                   key={col.key}
-                  className={`px-5 py-4 align-middle text-slate-700 ${
+                  className={`border-b border-[#F1F1F7] px-5 py-4 align-middle text-slate-700 group-last:border-b-0 ${
                     col.align === 'right' ? 'text-right' : ''
                   } ${col.cellClassName || ''}`}
                 >

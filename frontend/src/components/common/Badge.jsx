@@ -1,16 +1,16 @@
 const VARIANT_CLASSES = {
-  sky: 'bg-[#EBF4FF] text-[#2563EB] border-[#CFE2FA]',
+  sky: 'bg-[#F3F0FF] text-[#5B21B6] border-[#DDD6FE]',
   teal: 'bg-[#E6F8F5] text-[#0F766E] border-[#BDECE4]',
-  navy: 'bg-[#EEF2F7] text-[#13294B] border-[#D5E0EE]',
+  navy: 'bg-[#EEF2FF] text-[#1E1B4B] border-[#C7D2FE]',
   amber: 'bg-[#FFF7E8] text-[#B45309] border-[#FDE2B8]',
   rose: 'bg-[#FFF1F2] text-[#BE123C] border-[#FECDD3]',
-  slate: 'bg-[#F4F7FB] text-[#475569] border-[#E2ECF7]',
+  slate: 'bg-[#F6F7FB] text-[#475569] border-[#E4E6F1]',
 };
 
 const DOT_CLASSES = {
-  sky: 'bg-[#3B82F6]',
+  sky: 'bg-[#6D28D9]',
   teal: 'bg-[#14B8A6]',
-  navy: 'bg-[#13294B]',
+  navy: 'bg-[#1E1B4B]',
   amber: 'bg-[#F59E0B]',
   rose: 'bg-[#F43F5E]',
   slate: 'bg-[#64748B]',
