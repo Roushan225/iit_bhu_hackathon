@@ -15,15 +15,17 @@ export default function Approvals() {
   const [workflows, setWorkflows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [workingId, setWorkingId] = useState(null);
-  const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const [decisionError, setDecisionError] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
-    setError('');
+    setLoadError('');
+    setDecisionError('');
     try {
       setWorkflows(await fetchWorkflowHistory());
     } catch (err) {
-      setError(err.message || 'Could not load saved workflow approvals.');
+      setLoadError(err.message || 'Could not load saved workflow approvals.');
     } finally {
       setLoading(false);
     }
@@ -37,7 +39,7 @@ export default function Approvals() {
     const requestId = workflow.response?.purchase_request_id;
     if (!requestId) return;
     setWorkingId(workflow.workflowId);
-    setError('');
+    setDecisionError('');
     try {
       const updated = await evaluateSavedRequest(requestId, decision, { workflowId: workflow.workflowId });
       if (decision === 'approved' && updated.mock_purchase_order) {
@@ -47,8 +49,11 @@ export default function Approvals() {
       }
       await load();
     } catch (err) {
-      toast.error(err.message || 'Could not save the approval decision.');
-      setError(err.message || 'Could not save the approval decision.');
+      const message = err.status === 403 && err.message === 'Authenticated procurement review is unavailable'
+        ? 'Reviewer authentication is not available, so this decision was not saved.'
+        : `Could not save this decision: ${err.message || 'The server returned an error.'}`;
+      toast.error(message);
+      setDecisionError(message);
     } finally {
       setWorkingId(null);
     }
@@ -67,7 +72,7 @@ export default function Approvals() {
         eyebrow="Human-in-the-Loop Gate"
         title="Human Approvals"
         badge={
-          !loading && !error ? (
+          !loading && !loadError ? (
             <Badge variant={pending.length > 0 ? 'amber' : 'teal'} dot>
               {pending.length} pending
             </Badge>
@@ -82,15 +87,16 @@ export default function Approvals() {
         }
       />
 
-      {error && <ErrorBanner title="Could not load approvals" message={error} onRetry={load} />}
+      {loadError && <ErrorBanner title="Could not load approvals" message={loadError} onRetry={load} />}
+      {decisionError && <ErrorBanner title="Could not save decision" message={decisionError} onRetry={load} />}
 
-      {!error && loading && (
+      {!loadError && loading && (
         <Card>
           <LoadingSkeleton rows={4} />
         </Card>
       )}
 
-      {!error && !loading && pending.length === 0 && (
+      {!loadError && !loading && pending.length === 0 && (
         <Card>
           <EmptyState
             icon={ClipboardCheck}
@@ -111,7 +117,7 @@ export default function Approvals() {
         </Card>
       )}
 
-      {!error && !loading && pending.length > 0 && (
+      {!loadError && !loading && pending.length > 0 && (
         <div className="space-y-4">
           {pending.map((item) => {
             const response = item.response;

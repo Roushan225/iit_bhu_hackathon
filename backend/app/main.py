@@ -14,6 +14,24 @@ from app.core.tracing import CorrelationIdMiddleware
 # Initialize Pydantic hooks before importing modules that define request schemas.
 configure_logfire()
 
+allowed_origins = [origin.strip() for origin in get_settings().cors_origins.split(",") if origin.strip()]
+
+
+class _CorsFastAPI(FastAPI):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._cors_options = {
+            "allow_origins": allowed_origins,
+            "allow_origin_regex": r"^https?://(localhost|127\.0\.0\.1):\d+$",
+            "allow_credentials": False,
+            "allow_methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+            "allow_headers": ["Authorization", "Content-Type", "Accept", "Idempotency-Key"],
+        }
+
+    def build_middleware_stack(self):
+        # Keep CORS outside Starlette's error middleware so unhandled 500s retain CORS headers.
+        return CORSMiddleware(super().build_middleware_stack(), **self._cors_options)
+
 from app.api.routes.compliance import router as compliance_router
 from app.api.routes.application_data import router as application_data_router
 from app.api.routes.finance import router as finance_router
@@ -32,16 +50,8 @@ async def lifespan(_: FastAPI):
         await close_llm_gateway()
 
 
-app = FastAPI(title="ProcurePilot API", version="0.1.0", lifespan=lifespan)
+app = _CorsFastAPI(title="ProcurePilot API", version="0.1.0", lifespan=lifespan)
 configure_logfire(app=app)
-allowed_origins = [origin.strip() for origin in get_settings().cors_origins.split(",") if origin.strip()]
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=allowed_origins,
-    allow_credentials=False,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "Accept"],
-)
 app.add_middleware(CorrelationIdMiddleware)
 app.include_router(rag_router)
 app.include_router(application_data_router)

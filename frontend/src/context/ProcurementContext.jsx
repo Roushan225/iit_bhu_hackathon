@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
   createPurchaseRequest as apiCreatePurchaseRequest,
   fetchPurchaseRequests as apiFetchPurchaseRequests,
@@ -32,6 +32,7 @@ export function ProcurementProvider({ children }) {
   const [requestsLoading, setRequestsLoading] = useState(true);
   const [requestsError, setRequestsError] = useState(null);
   const [activityLogs, setActivityLogs] = useState([]);
+  const purchaseSubmissionsInFlight = useRef(new Map());
 
   const appendLog = (entry) => {
     const now = new Date();
@@ -109,7 +110,7 @@ export function ProcurementProvider({ children }) {
     setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
   };
 
-  const submitPurchaseRequest = async (formData) => {
+  const submitPurchaseRequest = (formData) => {
     const specsList = Array.isArray(formData.specifications)
       ? formData.specifications
       : String(formData.specifications || '')
@@ -133,21 +134,45 @@ export function ProcurementProvider({ children }) {
       specifications: specsList,
     };
 
-    const response = await apiCreatePurchaseRequest(payload);
-    const created = response.data;
+    const submissionFingerprint = JSON.stringify(payload);
+    const existingSubmission = purchaseSubmissionsInFlight.current.get(submissionFingerprint);
+    if (existingSubmission) return existingSubmission;
 
-    setPurchaseRequests((prev) => [created, ...prev]);
+    const submission = (async () => {
+      const response = await apiCreatePurchaseRequest(payload);
+      const created = response.data;
 
-    appendLog({
-      actor: created.requestedBy,
-      actorType: 'user',
-      action: 'Submitted Purchase Request',
-      target: created.requestId,
-      details: `Created "${created.title}" (${created.quantity}x ${created.itemName}, Est. total ${created.currency} ${created.estimatedTotalCost.toLocaleString()}).`,
-      severity: 'info',
-    });
+      setPurchaseRequests((prev) => (
+        prev.some((request) => request.requestId === created.requestId)
+          ? prev
+          : [created, ...prev]
+      ));
 
-    return created;
+      appendLog({
+        actor: created.requestedBy,
+        actorType: 'user',
+        action: 'Submitted Purchase Request',
+        target: created.requestId,
+        details: `Created "${created.title}" (${created.quantity}x ${created.itemName}, Est. total ${created.currency} ${created.estimatedTotalCost.toLocaleString()}).`,
+        severity: 'info',
+      });
+
+      return created;
+    })();
+    purchaseSubmissionsInFlight.current.set(submissionFingerprint, submission);
+    submission.then(
+      () => {
+        if (purchaseSubmissionsInFlight.current.get(submissionFingerprint) === submission) {
+          purchaseSubmissionsInFlight.current.delete(submissionFingerprint);
+        }
+      },
+      () => {
+        if (purchaseSubmissionsInFlight.current.get(submissionFingerprint) === submission) {
+          purchaseSubmissionsInFlight.current.delete(submissionFingerprint);
+        }
+      }
+    );
+    return submission;
   };
 
   const updateRequestStatus = async (id, status, statusNotes = '') => {

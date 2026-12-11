@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 from datetime import date
 from decimal import Decimal
-from uuid import uuid4
+from uuid import UUID, uuid4
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, Header, HTTPException, Query, Response, status
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
@@ -387,7 +388,19 @@ def get_request(request_id: str) -> dict:
 
 
 @router.post("/api/requests", status_code=status.HTTP_201_CREATED)
-def create_request(request: PurchaseRequestInput) -> dict:
+def create_request(
+    request: PurchaseRequestInput,
+    response: Response,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+) -> dict:
+    """Create a request; UUID keys make retries idempotent while preserving legacy callers."""
+    parsed_idempotency_key = None
+    if idempotency_key is not None:
+        try:
+            parsed_idempotency_key = str(UUID(idempotency_key))
+        except ValueError:
+            raise HTTPException(status_code=422, detail="Idempotency-Key must be a UUID") from None
+
     request_id = f"PR-{date.today().year}-{uuid4().hex[:6].upper()}"
     record_id = str(uuid4())
     estimated_total = (request.estimatedUnitPrice * request.quantity).quantize(Decimal("0.01"))
@@ -397,17 +410,24 @@ def create_request(request: PurchaseRequestInput) -> dict:
         "estimatedTotalCost": float(estimated_total), "status": "Pending",
         "statusNotes": "", "currency": request.currency,
     })
+    request_fingerprint = hashlib.sha256(
+        json.dumps(request.model_dump(mode="json"), sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
     try:
         with get_engine().begin() as connection:
-            connection.execute(
+            inserted = connection.execute(
                 text(
                     """INSERT INTO public.purchase_requests
                     (id, request_id, title, item_name, category, description, quantity,
                      estimated_unit_price, estimated_total_cost, currency, department,
-                     requested_by, justification, required_delivery_date, payload)
+                     requested_by, justification, required_delivery_date, payload,
+                     idempotency_key, request_fingerprint)
                     VALUES (:id, :request_id, :title, :item_name, :category, :description,
                      :quantity, :unit_price, :total, :currency, :department, :requested_by,
-                     :justification, :delivery_date, CAST(:payload AS jsonb))"""
+                     :justification, :delivery_date, CAST(:payload AS jsonb),
+                     CAST(:idempotency_key AS uuid), :request_fingerprint)
+                    ON CONFLICT (idempotency_key) DO NOTHING
+                    RETURNING payload"""
                 ),
                 {
                     "id": record_id, "request_id": request_id, "title": request.title,
@@ -417,8 +437,29 @@ def create_request(request: PurchaseRequestInput) -> dict:
                     "currency": request.currency, "department": request.department,
                     "requested_by": request.requestedBy, "justification": request.justification,
                     "delivery_date": request.requiredDeliveryDate, "payload": _json(payload),
+                    "idempotency_key": parsed_idempotency_key,
+                    "request_fingerprint": request_fingerprint if parsed_idempotency_key else None,
                 },
-            )
+            ).mappings().first()
+            if inserted is None and parsed_idempotency_key:
+                existing = connection.execute(
+                    text(
+                        """SELECT payload, request_fingerprint
+                        FROM public.purchase_requests WHERE idempotency_key=:idempotency_key"""
+                    ),
+                    {"idempotency_key": parsed_idempotency_key},
+                ).mappings().first()
+                if existing is None:
+                    raise RuntimeError("Idempotent request record disappeared during replay")
+                if existing["request_fingerprint"] != request_fingerprint:
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail="Idempotency-Key was already used for a different purchase request",
+                    )
+                response.status_code = status.HTTP_200_OK
+                return {"data": dict(existing["payload"])}
+    except HTTPException:
+        raise
     except (SQLAlchemyError, RuntimeError, ValueError) as exc:
         raise _run_error("save purchase request", exc) from exc
     return {"data": payload}

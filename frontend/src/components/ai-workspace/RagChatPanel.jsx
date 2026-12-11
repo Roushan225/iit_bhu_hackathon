@@ -34,6 +34,12 @@ function getErrorMessage(error, action) {
   if (!error?.status) {
     return `Could not reach the RAG service. Check that the FastAPI backend is running on 127.0.0.1:8000, then try ${action} again.`;
   }
+  if (error.status === 401) {
+    return 'The Document API access key is missing or invalid. Enter the key configured for this backend, then retry.';
+  }
+  if (error.status === 503 && error.message === 'RAG access is not configured') {
+    return 'RAG access is not configured on the backend. Ask the project administrator to configure RAG_API_TOKEN.';
+  }
   return error.message || `${action} failed. Please try again.`;
 }
 

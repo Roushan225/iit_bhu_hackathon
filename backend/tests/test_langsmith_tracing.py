@@ -38,8 +38,11 @@ class LangSmithTracingTests(unittest.TestCase):
         self.assertEqual(settings.langsmith_project, "test-project")
 
     def test_tracing_requires_api_key_when_enabled(self):
-        with self.assertRaisesRegex(ValueError, "API_KEY"):
-            Settings(_env_file=None, langsmith_tracing=True)
+        # Keep developer credentials from backend/.env or the process environment
+        # from changing this missing-key validation case.
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaisesRegex(ValueError, "API_KEY"):
+                Settings(_env_file=None, langsmith_tracing=True)
 
     def test_trace_context_uses_configured_project_and_tags(self):
         settings = Settings(
