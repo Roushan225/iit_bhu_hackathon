@@ -4,19 +4,6 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-          'vendor-flow': ['@xyflow/react'],
-          'vendor-charts': ['recharts'],
-          'vendor-pdf': ['react-pdf', 'pdfjs-dist'],
-          'vendor-ui': ['cmdk', 'sonner', 'react-dropzone', 'lucide-react'],
-        },
-      },
-    },
-  },
   server: {
     proxy: {
       '/api/rag': {
@@ -44,10 +31,6 @@ export default defineConfig({
         changeOrigin: true,
       },
       '/api': {
-        target: 'http://127.0.0.1:8000',
-        changeOrigin: true,
-      },
-      '/health': {
         target: 'http://127.0.0.1:8000',
         changeOrigin: true,
       },
