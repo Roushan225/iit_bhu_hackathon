@@ -257,13 +257,13 @@ export default function InventoryForm({ isOpen, onClose, initialItem = null, exi
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-[#DCE7F5] px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-[#F4F8FE]"
+            className="rounded-xl border border-[#E4E6F1] px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-[#F8F7FC]"
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="rounded-xl bg-gradient-to-r from-[#3B82F6] to-[#2563EB] px-5 py-2 text-xs font-semibold text-white hover:brightness-105"
+            className="rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#5B21B6] px-5 py-2 text-xs font-semibold text-white hover:brightness-105"
           >
             {isEditing ? 'Save Changes' : 'Add Inventory Item'}
           </button>
