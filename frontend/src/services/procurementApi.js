@@ -98,6 +98,14 @@ export function streamResumeWorkflow(requestId, payload, onEvent) {
   );
 }
 
+export function sendIntakeChat(messages, draft = {}) {
+  return apiRequest('/agents/procurement/intake-chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ messages, draft }),
+  });
+}
+
 export function fetchWorkflowHistory(requestId) {
   const query = requestId ? `?request_id=${encodeURIComponent(requestId)}` : '';
   return apiRequest(`/agents/procurement/workflows${query}`);

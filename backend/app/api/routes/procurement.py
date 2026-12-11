@@ -13,9 +13,10 @@ from app.agents.procurement import run_procurement_coordinator
 from app.core.config import get_settings
 from app.core.tracing import langsmith_trace_context
 from app.db.session import get_engine
-from app.schemas.application import WorkflowApprovalInput
+from app.schemas.application import IntakeChatRequest, IntakeChatResponse, WorkflowApprovalInput
 from app.schemas.procurement import ProcurementEvaluationRequest, ProcurementEvaluationResponse
 from app.schemas.sourcing import ResumeInput
+from app.services.intake_chat import run_intake_chat
 from app.services.procurement_app import (
     evaluate_saved,
     list_saved_workflows,
@@ -205,6 +206,28 @@ def _stream_workflow(
             "X-Accel-Buffering": "no",
         },
     )
+
+
+@router.post("/intake-chat", response_model=IntakeChatResponse)
+def procurement_intake_chat(payload: IntakeChatRequest) -> IntakeChatResponse:
+    """Help a user draft a purchase request using live inventory & supplier catalogue context."""
+    try:
+        with get_engine().connect() as connection:
+            return run_intake_chat(connection, payload, get_settings())
+    except HTTPException:
+        raise
+    except (SQLAlchemyError, RuntimeError) as exc:
+        logger.exception("Database failure during procurement intake chat")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Could not inspect inventory and vendor catalogue in Postgres",
+        ) from exc
+    except Exception as exc:
+        logger.exception("Procurement intake chat failed")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Intake assistant failed",
+        ) from exc
 
 
 @router.get("/workflows")

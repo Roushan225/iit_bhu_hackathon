@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Info, Layers, Send, Sparkles } from 'lucide-react';
+import { Bot, ClipboardList, Info, Layers, Send, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { useProcurement } from '../context/ProcurementContext';
+import IntakeChatPanel from '../components/requests/IntakeChatPanel';
 import { Card, CardHeader } from '../components/common/Card';
 import { FormField, SelectInput, TextAreaInput, TextInput } from '../components/common/FormControls';
 import { ErrorBanner } from '../components/common/StateFeedback';
@@ -35,6 +36,7 @@ export default function NewPurchaseRequest() {
     specifications: '',
   });
 
+  const [mode, setMode] = useState('form');
   const [form, setForm] = useState(buildInitialForm);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -117,15 +119,91 @@ export default function NewPurchaseRequest() {
     }
   };
 
+  const handleChatConfirmAndLaunch = async (confirmedDraft) => {
+    const created = await submitPurchaseRequest({
+      ...confirmedDraft,
+      specifications: Array.isArray(confirmedDraft.specifications)
+        ? confirmedDraft.specifications.join(', ')
+        : confirmedDraft.specifications || '',
+    });
+    toast.success(`Request ${created.requestId} confirmed — launching agents…`);
+    navigate(`/ai-workspace?request=${encodeURIComponent(created.requestId)}&auto=1`);
+  };
+
+  const handleLoadDraftIntoForm = (draft) => {
+    setForm((prev) => ({
+      ...prev,
+      title: draft.title || prev.title,
+      itemName: draft.itemName || prev.itemName,
+      category: draft.category || prev.category,
+      description: draft.description || prev.description,
+      justification: draft.justification || prev.justification,
+      quantity: draft.quantity != null ? String(draft.quantity) : prev.quantity,
+      estimatedUnitPrice:
+        draft.estimatedUnitPrice != null ? String(draft.estimatedUnitPrice) : prev.estimatedUnitPrice,
+      currency: draft.currency || prev.currency,
+      department: draft.department || prev.department,
+      requestedBy: draft.requestedBy || prev.requestedBy,
+      requiredDeliveryDate: draft.requiredDeliveryDate || prev.requiredDeliveryDate,
+      deliveryLocation: draft.deliveryLocation || prev.deliveryLocation,
+      specifications: Array.isArray(draft.specifications)
+        ? draft.specifications.join(', ')
+        : draft.specifications || prev.specifications,
+    }));
+    setErrors({});
+    setMode('form');
+    toast.info('Draft loaded into Direct Form.');
+  };
+
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="font-display text-2xl font-bold tracking-tight text-[#13294B]">New Purchase Request</h2>
-        <p className="mt-1 text-sm text-slate-500">
-          Describe what you need. On submit, ProcurePilot saves the request and checks it against current stock and Indian supplier offers.
-        </p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="font-display text-2xl font-bold tracking-tight text-[#13294B]">New Purchase Request</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Fill the direct form or chat with the DB-aware Intake Agent to confirm your final procurement prompt.
+          </p>
+        </div>
+
+        <div className="inline-flex rounded-2xl border border-[#DCE7F5] bg-[#F5F9FF] p-1 self-start" role="tablist" aria-label="Request entry mode">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'form'}
+            onClick={() => setMode('form')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-all duration-200 ${
+              mode === 'form'
+                ? 'bg-white text-[#13294B] shadow-2xs'
+                : 'text-slate-500 hover:text-[#13294B]'
+            }`}
+          >
+            <ClipboardList className="h-3.5 w-3.5 text-[#2563EB]" />
+            Direct Form
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'chat'}
+            onClick={() => setMode('chat')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-all duration-200 ${
+              mode === 'chat'
+                ? 'bg-white text-[#13294B] shadow-2xs'
+                : 'text-slate-500 hover:text-[#13294B]'
+            }`}
+          >
+            <Bot className="h-3.5 w-3.5 text-[#0D9488]" />
+            Chat with Agent
+          </button>
+        </div>
       </div>
 
+      {mode === 'chat' ? (
+        <IntakeChatPanel
+          onConfirmAndLaunch={handleChatConfirmAndLaunch}
+          onLoadIntoForm={handleLoadDraftIntoForm}
+        />
+      ) : (
+        <>
       {apiError && <ErrorBanner title="Submission failed" message={apiError} />}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -384,6 +462,8 @@ export default function NewPurchaseRequest() {
           </div>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }
