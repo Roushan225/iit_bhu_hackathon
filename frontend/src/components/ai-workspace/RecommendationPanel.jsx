@@ -34,7 +34,7 @@ export default function RecommendationPanel({ recommendation }) {
 
   return (
     <>
-      <div className="rounded-[20px] border border-[#DDD6FE] bg-gradient-to-br from-[#F3F0FF] via-[#F9F8FC] to-[#E6F8F5] p-6 shadow-[0_8px_30px_rgba(91,33,182,0.06)] space-y-5">
+      <div className="rounded-[20px] border border-[#CEE2D8] bg-gradient-to-br from-[#EAF3EF] via-[#F7FAF8] to-[#EAF3EF] p-6 shadow-[0_8px_30px_rgba(23,82,64,0.06)] space-y-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
@@ -42,10 +42,10 @@ export default function RecommendationPanel({ recommendation }) {
                 <Award className="h-3 w-3" />
                 Recommended Supplier
               </Badge>
-              <span className="font-mono text-xs font-bold text-[#5B21B6]">{recommendation.workflowId}</span>
+              <span className="font-mono text-xs font-bold text-[#175240]">{recommendation.workflowId}</span>
               <span className="font-mono text-xs text-slate-500">{recommendation.requestId}</span>
             </div>
-            <h3 className="font-display text-xl font-extrabold text-[#1E1B4B]">
+            <h3 className="font-display text-xl font-extrabold text-[#16231E]">
               {recommendation.recommendedVendor}
             </h3>
             <p className="text-xs leading-relaxed text-slate-600 max-w-3xl">{recommendation.explanation}</p>
@@ -54,7 +54,7 @@ export default function RecommendationPanel({ recommendation }) {
           <button
             type="button"
             onClick={() => setShowDetailModal(true)}
-            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#5B21B6] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(91,33,182,0.25)] transition hover:brightness-105"
+            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-gradient-to-r from-[#1B5E4A] to-[#175240] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(23,82,64,0.25)] transition hover:brightness-105"
           >
             <Eye className="h-4 w-4" />
             View Detailed Recommendation
@@ -65,21 +65,21 @@ export default function RecommendationPanel({ recommendation }) {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-2xl border border-white bg-white/90 p-4 shadow-2xs">
             <span className="block text-[11px] font-semibold text-slate-400">Quoted Amount</span>
-            <span className="font-display mt-1 block text-xl font-extrabold text-[#1E1B4B] tabular-nums">
+            <span className="font-display mt-1 block text-xl font-extrabold text-[#16231E] tabular-nums">
               {formatCurrency(recommendation.quotedAmount)}
             </span>
           </div>
           <div className="rounded-2xl border border-white bg-white/90 p-4 shadow-2xs">
             <span className="block text-[11px] font-semibold text-slate-400">Budget Status</span>
-            <span className="mt-1 block text-xs font-bold text-[#0F766E]">{recommendation.budgetStatus}</span>
+            <span className="mt-1 block text-xs font-bold text-[#134234]">{recommendation.budgetStatus}</span>
           </div>
           <div className="rounded-2xl border border-white bg-white/90 p-4 shadow-2xs">
             <span className="block text-[11px] font-semibold text-slate-400">Delivery Estimate</span>
-            <span className="mt-1 block text-sm font-bold text-[#1E1B4B]">{recommendation.deliveryEstimate}</span>
+            <span className="mt-1 block text-sm font-bold text-[#16231E]">{recommendation.deliveryEstimate}</span>
           </div>
           <div className="rounded-2xl border border-white bg-white/90 p-4 shadow-2xs">
             <span className="block text-[11px] font-semibold text-slate-400">Vendor Reliability</span>
-            <span className="mt-1 block text-sm font-bold text-[#5B21B6] tabular-nums">
+            <span className="mt-1 block text-sm font-bold text-[#175240] tabular-nums">
               {hasReliability ? `${recommendation.vendorReliabilityScore}/100` : 'Not Evaluated'}
             </span>
           </div>
@@ -88,14 +88,14 @@ export default function RecommendationPanel({ recommendation }) {
         {/* Finance & Compliance Quick Findings */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Card className="p-5">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#1E1B4B]">
-              <Wallet className="h-4 w-4 text-[#5B21B6]" />
+            <div className="flex items-center gap-2 text-xs font-bold text-[#16231E]">
+              <Wallet className="h-4 w-4 text-[#175240]" />
               Finance Agent Findings
             </div>
             <ul className="mt-3 space-y-2 text-xs text-slate-600">
               {recommendation.financeFindings.map((item, idx) => (
                 <li key={idx} className="flex items-start gap-2">
-                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#14B8A6]" />
+                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#217A5E]" />
                   <span>{item}</span>
                 </li>
               ))}
@@ -103,14 +103,14 @@ export default function RecommendationPanel({ recommendation }) {
           </Card>
 
           <Card className="p-5">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#1E1B4B]">
-              <ShieldCheck className="h-4 w-4 text-[#0D9488]" />
+            <div className="flex items-center gap-2 text-xs font-bold text-[#16231E]">
+              <ShieldCheck className="h-4 w-4 text-[#175240]" />
               Compliance Agent Findings
             </div>
             <ul className="mt-3 space-y-2 text-xs text-slate-600">
               {recommendation.complianceFindings.map((item, idx) => (
                 <li key={idx} className="flex items-start gap-2">
-                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#14B8A6]" />
+                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#217A5E]" />
                   <span>{item}</span>
                 </li>
               ))}
@@ -119,7 +119,7 @@ export default function RecommendationPanel({ recommendation }) {
         </div>
 
         {recommendation.mockPurchaseOrder && (
-          <div className="rounded-2xl border border-[#BDECE4] bg-[#E6F8F5] p-4 text-sm text-[#115E59]">
+          <div className="rounded-2xl border border-[#C5E2D4] bg-[#EAF3EF] p-4 text-sm text-[#115E59]">
             <strong>Mock purchase order created after human approval</strong>
             <div className="mt-2 grid gap-2 sm:grid-cols-4">
               <span>Order: <strong>{recommendation.mockPurchaseOrder.order_id}</strong></span>
@@ -142,23 +142,23 @@ export default function RecommendationPanel({ recommendation }) {
           <button
             type="button"
             onClick={() => setShowDetailModal(false)}
-            className="rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#5B21B6] px-4 py-2 text-xs font-semibold text-white"
+            className="rounded-xl bg-gradient-to-r from-[#1B5E4A] to-[#175240] px-4 py-2 text-xs font-semibold text-white"
           >
             Close
           </button>
         }
       >
         <div className="space-y-5 text-xs">
-          <div className="flex items-start gap-2.5 rounded-2xl border border-[#DDD6FE] bg-[#F3F0FF]/70 px-4 py-3 text-[#1E1B4B]">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#5B21B6]" />
+          <div className="flex items-start gap-2.5 rounded-2xl border border-[#CEE2D8] bg-[#EAF3EF]/70 px-4 py-3 text-[#16231E]">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#175240]" />
             <span>
               <strong>Provisional agent recommendation:</strong> Review the finance and compliance findings before
               recording an approval decision.
             </span>
           </div>
 
-          <div className="rounded-2xl border border-[#ECEEF6] bg-[#FAF9FD] p-4">
-            <p className="flex items-center gap-1.5 font-bold text-[#5B21B6]">
+          <div className="rounded-2xl border border-[#E7ECE9] bg-[#F8FAF9] p-4">
+            <p className="flex items-center gap-1.5 font-bold text-[#175240]">
               <Sparkles className="h-3.5 w-3.5" />
               Selection Rationale
             </p>
@@ -166,8 +166,8 @@ export default function RecommendationPanel({ recommendation }) {
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="rounded-2xl border border-[#BDECE4] bg-[#E6F8F5]/50 p-4 space-y-2">
-              <p className="font-bold text-[#0F766E]">Advantages</p>
+            <div className="rounded-2xl border border-[#C5E2D4] bg-[#EAF3EF]/50 p-4 space-y-2">
+              <p className="font-bold text-[#134234]">Advantages</p>
               <ul className="space-y-1.5 text-slate-700">
                 {recommendation.advantages.map((adv, idx) => (
                   <li key={idx}>• {adv}</li>
@@ -197,12 +197,12 @@ export default function RecommendationPanel({ recommendation }) {
             {recommendation.alternativeOptions.length === 0 ? (
               <p className="p-4 text-slate-500">No alternative bidders submitted for this workflow.</p>
             ) : (
-              <div className="divide-y divide-[#F1F1F7]">
+              <div className="divide-y divide-[#EEF2EF]">
                 {recommendation.alternativeOptions.map((alt, idx) => (
                   <div key={idx} className="flex flex-col gap-1.5 p-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-[#1E1B4B]">{alt.vendorName}</span>
+                        <span className="font-bold text-[#16231E]">{alt.vendorName}</span>
                         <Badge variant={alt.status.includes('Disqualified') || alt.status.includes('Flagged') ? 'rose' : 'sky'}>
                           {alt.status}
                         </Badge>
@@ -210,7 +210,7 @@ export default function RecommendationPanel({ recommendation }) {
                       <p className="mt-1 text-slate-600">{alt.note}</p>
                     </div>
                     <div className="text-right shrink-0 tabular-nums">
-                      <p className="font-bold text-[#1E1B4B]">{formatCurrency(alt.quotedAmount)}</p>
+                      <p className="font-bold text-[#16231E]">{formatCurrency(alt.quotedAmount)}</p>
                       <p className="text-[11px] text-slate-400">{alt.deliveryEstimate}</p>
                     </div>
                   </div>

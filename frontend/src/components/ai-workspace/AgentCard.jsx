@@ -6,19 +6,19 @@ import { getStatusVariant } from '../../utils/formatters';
 const AGENT_THEME = {
   'agent-procurement': {
     icon: Bot,
-    iconBox: 'from-[#F3F0FF] to-[#EDE9FE] text-[#5B21B6] border-[#DDD6FE]',
+    iconBox: 'from-[#EAF3EF] to-[#E2EFE9] text-[#175240] border-[#CEE2D8]',
   },
   'agent-research': {
     icon: SearchCheck,
-    iconBox: 'from-[#E6F8F5] to-[#D1F4EE] text-[#0D9488] border-[#BDECE4]',
+    iconBox: 'from-[#EAF3EF] to-[#D8EDE4] text-[#175240] border-[#C5E2D4]',
   },
   'agent-finance': {
     icon: Wallet,
-    iconBox: 'from-[#F3F0FF] to-[#E6F8F5] text-[#5B21B6] border-[#DDD6FE]',
+    iconBox: 'from-[#EAF3EF] to-[#EAF3EF] text-[#175240] border-[#CEE2D8]',
   },
   'agent-compliance': {
     icon: ShieldCheck,
-    iconBox: 'from-[#EEF2F9] to-[#E4ECF7] text-[#1E1B4B] border-[#D4DFEE]',
+    iconBox: 'from-[#EEF2F9] to-[#E4ECF7] text-[#16231E] border-[#D4DFEE]',
   },
 };
 
@@ -30,7 +30,7 @@ export default function AgentCard({ agent, isHighlighted = false, onViewDetails 
     <Card
       hover
       className={`flex flex-col justify-between p-6 transition-all ${
-        isHighlighted ? 'border-[#4F46E5] ring-4 ring-[#4F46E5]/12' : ''
+        isHighlighted ? 'border-[#1B5E4A] ring-4 ring-[#1B5E4A]/12' : ''
       }`}
     >
       <div className="space-y-4">
@@ -43,7 +43,7 @@ export default function AgentCard({ agent, isHighlighted = false, onViewDetails 
               <Icon className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <h3 className="truncate font-display text-sm font-bold text-[#1E1B4B]">{agent.name}</h3>
+              <h3 className="truncate font-display text-sm font-bold text-[#16231E]">{agent.name}</h3>
               <p className="truncate text-xs text-slate-500">{agent.role}</p>
             </div>
           </div>
@@ -59,7 +59,7 @@ export default function AgentCard({ agent, isHighlighted = false, onViewDetails 
           <ul className="mt-2 space-y-1.5">
             {agent.responsibilities.slice(0, 3).map((resp) => (
               <li key={resp} className="flex items-start gap-2 text-xs text-slate-600">
-                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#14B8A6]" />
+                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#217A5E]" />
                 <span>{resp}</span>
               </li>
             ))}
@@ -68,21 +68,21 @@ export default function AgentCard({ agent, isHighlighted = false, onViewDetails 
       </div>
 
       {/* Footer Metrics + Action */}
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#EDF3FA] pt-4">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#E8EFEA] pt-4">
         <div className="flex items-center gap-4 text-[11px] text-slate-500">
           <span className="inline-flex items-center gap-1">
-            <Clock className="h-3.5 w-3.5 text-[#4F46E5]" />
+            <Clock className="h-3.5 w-3.5 text-[#1B5E4A]" />
             {agent.lastActivity}
           </span>
           <span>
-            Tasks: <strong className="text-[#1E1B4B] tabular-nums">{agent.completedTasksCount}</strong>
+            Tasks: <strong className="text-[#16231E] tabular-nums">{agent.completedTasksCount}</strong>
           </span>
         </div>
 
         <button
           type="button"
           onClick={() => onViewDetails(agent)}
-          className="inline-flex items-center gap-1 rounded-xl border border-[#E4E6F1] bg-[#F9F8FC] px-3 py-1.5 text-xs font-semibold text-[#5B21B6] transition hover:bg-[#F3F0FF]"
+          className="inline-flex items-center gap-1 rounded-xl border border-[#DCE3DF] bg-[#F7FAF8] px-3 py-1.5 text-xs font-semibold text-[#175240] transition hover:bg-[#EAF3EF]"
         >
           View Details
           <ArrowRight className="h-3.5 w-3.5" />

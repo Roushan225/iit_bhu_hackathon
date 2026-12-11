@@ -10,14 +10,14 @@ export default function AIOverviewStats({ workflows, onStartWorkflow, simulating
   return (
     <div className="space-y-5">
       {/* Command Center Highlight Banner */}
-      <div className="rounded-[20px] border border-[#DDD6FE] bg-gradient-to-br from-[#F3F0FF] via-[#F9F8FC] to-[#E6F8F5] p-6 shadow-[0_8px_30px_rgba(91,33,182,0.06)]">
+      <div className="rounded-[20px] border border-[#CEE2D8] bg-gradient-to-br from-[#EAF3EF] via-[#F7FAF8] to-[#EAF3EF] p-6 shadow-[0_8px_30px_rgba(23,82,64,0.06)]">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-1.5 max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#DDD6FE] bg-white/85 px-3 py-1 text-[11px] font-semibold text-[#5B21B6]">
-              <Sparkles className="h-3.5 w-3.5 text-[#14B8A6]" />
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#CEE2D8] bg-white/85 px-3 py-1 text-[11px] font-semibold text-[#175240]">
+              <Sparkles className="h-3.5 w-3.5 text-[#217A5E]" />
               Connected to FastAPI + Supabase Postgres
             </div>
-            <h2 className="font-display text-2xl font-extrabold tracking-tight text-[#1E1B4B]">
+            <h2 className="font-display text-2xl font-extrabold tracking-tight text-[#16231E]">
               AI Procurement Command Center
             </h2>
             <p className="text-sm leading-relaxed text-slate-600">
@@ -30,7 +30,7 @@ export default function AIOverviewStats({ workflows, onStartWorkflow, simulating
               type="button"
               onClick={onStartWorkflow}
               disabled={simulating}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#14B8A6] px-5 py-3 text-xs font-semibold text-white shadow-[0_8px_20px_rgba(91,33,182,0.28)] transition hover:brightness-105 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#1B5E4A] to-[#217A5E] px-5 py-3 text-xs font-semibold text-white shadow-[0_8px_20px_rgba(23,82,64,0.28)] transition hover:brightness-105 disabled:opacity-60"
             >
               <Play className="h-4 w-4" />
               {simulating ? 'Evaluating...' : 'Start New Workflow'}

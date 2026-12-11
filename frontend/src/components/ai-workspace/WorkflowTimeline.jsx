@@ -22,7 +22,7 @@ export default function WorkflowTimeline({ workflow }) {
       />
 
       <div className="p-6">
-        <ol className="relative ml-4 space-y-4 border-l-2 border-[#E4E6F1]">
+        <ol className="relative ml-4 space-y-4 border-l-2 border-[#DCE3DF]">
           {workflow.stages.map((stage) => {
             const isCompleted = stage.status === 'Completed';
             const isRunning = stage.status === 'Running';
@@ -33,12 +33,12 @@ export default function WorkflowTimeline({ workflow }) {
                 <span
                   className={`absolute -left-4 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white text-xs font-bold shadow-2xs ${
                     isCompleted
-                      ? 'bg-gradient-to-br from-[#0D9488] to-[#14B8A6] text-white'
+                      ? 'bg-gradient-to-br from-[#175240] to-[#217A5E] text-white'
                       : isRunning
-                      ? 'bg-[#4F46E5] text-white'
+                      ? 'bg-[#1B5E4A] text-white'
                       : isAttention
-                      ? 'bg-amber-400 text-[#1E1B4B]'
-                      : 'bg-[#ECEEF6] text-slate-500'
+                      ? 'bg-amber-400 text-[#16231E]'
+                      : 'bg-[#E7ECE9] text-slate-500'
                   }`}
                 >
                   {isCompleted ? (
@@ -55,17 +55,17 @@ export default function WorkflowTimeline({ workflow }) {
                 <div
                   className={`rounded-2xl border px-4 py-3 transition-all ${
                     isRunning
-                      ? 'border-[#4F46E5] bg-[#F3F0FF]/70 shadow-xs'
+                      ? 'border-[#1B5E4A] bg-[#EAF3EF]/70 shadow-xs'
                       : isAttention
                       ? 'border-[#FDE2B8] bg-[#FFF7E8]/60'
-                      : 'border-[#ECEEF6] bg-[#FAF9FD]'
+                      : 'border-[#E7ECE9] bg-[#F8FAF9]'
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-[11px] font-bold text-[#5B21B6]">Step {stage.step}</span>
-                      <h4 className="text-xs font-bold text-[#1E1B4B]">{stage.title}</h4>
-                      <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-medium text-slate-500 border border-[#E6E8F2]">
+                      <span className="font-mono text-[11px] font-bold text-[#175240]">Step {stage.step}</span>
+                      <h4 className="text-xs font-bold text-[#16231E]">{stage.title}</h4>
+                      <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-medium text-slate-500 border border-[#E5EAE7]">
                         {stage.agent}
                       </span>
                     </div>
