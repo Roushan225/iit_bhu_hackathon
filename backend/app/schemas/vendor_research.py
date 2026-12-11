@@ -33,6 +33,8 @@ class ResearchQuote(VendorQuote):
     delivery_evidence_reference: str | None = Field(default=None, max_length=500)
     warranty_months: int | None = Field(default=None, ge=0, le=600)
     warranty_evidence_reference: str | None = Field(default=None, max_length=500)
+    available_stock: int | None = Field(default=None, ge=0, le=1000000)
+    min_order_qty: int = Field(default=1, ge=1, le=100000)
     performance: VendorPerformance | None = None
 
     @field_validator(

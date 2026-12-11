@@ -16,6 +16,8 @@ from app.schemas.finance import BudgetSnapshot, FinanceEvaluationResponse, Money
 from app.schemas.sourcing import Candidate
 from app.schemas.vendor_research import ResearchQuote, VendorResearchResponse
 
+# Line intentionally keeps existing imports clean
+
 
 class PurchaseRequestDetails(BaseModel):
     item_description: str | None = Field(default=None, max_length=500)
@@ -97,6 +99,41 @@ class HumanApprovalGate(BaseModel):
     message: str
 
 
+class SplitAllocation(BaseModel):
+    vendor_name: str
+    allocated_quantity: int = Field(gt=0)
+    available_stock: int | None = None
+    unit_price: Money
+    tax_amount: Money
+    shipping_amount: Money
+    subtotal: Money
+    total_cost: Money
+    currency: str
+    delivery_days: int | None = None
+    reliability_percent: Decimal | None = None
+    share_percent: Decimal
+    rationale: str
+
+
+class SplitPlan(BaseModel):
+    is_split: bool
+    total_requested_quantity: int = Field(gt=0)
+    total_allocated_quantity: int = Field(ge=0)
+    unallocated_quantity: int = Field(default=0, ge=0)
+    total_cost: Money
+    currency: str
+    algorithm: str = "branch_and_bound_min_cost"
+    allocations: list[SplitAllocation] = Field(default_factory=list)
+    summary: str
+
+
+class VendorExclusionReason(BaseModel):
+    vendor_name: str
+    stage: Literal["compliance", "finance", "research", "capacity"]
+    reason: str
+    evidence_references: list[str] = Field(default_factory=list)
+
+
 class MockPurchaseOrder(BaseModel):
     order_id: str
     purchase_request_id: str
@@ -104,6 +141,8 @@ class MockPurchaseOrder(BaseModel):
     amount: Money
     currency: str
     status: Literal["mock_created"]
+    is_split: bool = False
+    allocations: list[SplitAllocation] = Field(default_factory=list)
 
 
 class ProcurementEvaluationRequest(BaseModel):
@@ -167,6 +206,8 @@ class ProcurementEvaluationResponse(BaseModel):
     compliance: ComplianceEvaluationResponse | None
     vendor_research: VendorResearchResponse | None
     recommended_vendor: str | None
+    split_plan: SplitPlan | None = None
+    excluded_vendors: list[VendorExclusionReason] = Field(default_factory=list)
     recommendation_status: Literal["provisional_for_human_review", "no_clear_candidate"]
     workflow_status: Literal[
         "clarification_required",
