@@ -7,8 +7,9 @@ import shutil
 
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
 
-from app.api.auth import require_rag_access
+from app.api.auth import require_model_quota, require_rag_access
 from app.core.config import Settings, get_settings
+from app.guardrails.runtime import GuardrailInputError, screen_model_text
 from app.schemas.rag import (
     DependencyHealth,
     GenerationRequest,
@@ -35,7 +36,7 @@ router = APIRouter(prefix="/api/rag", tags=["rag-ingestion"])
 
 @router.post(
     "/ingest",
-    dependencies=[Depends(require_rag_access)],
+    dependencies=[Depends(require_rag_access), Depends(require_model_quota)],
     response_model=IngestResponse,
     status_code=status.HTTP_201_CREATED,
     responses={
@@ -80,7 +81,7 @@ async def ingest_document(response: Response, file: UploadFile = File(...)) -> I
 @router.get(
     "/health",
     response_model=RagHealthResponse,
-    dependencies=[Depends(require_rag_access)],
+    dependencies=[Depends(require_rag_access), Depends(require_model_quota)],
 )
 async def rag_health() -> RagHealthResponse:
     settings = get_settings()
@@ -119,15 +120,16 @@ async def rag_health() -> RagHealthResponse:
 @router.post(
     "/retrieve",
     response_model=RetrievalResponse,
-    dependencies=[Depends(require_rag_access)],
+    dependencies=[Depends(require_rag_access), Depends(require_model_quota)],
 )
 async def retrieve_documents(request: RetrievalRequest) -> RetrievalResponse:
     """Find relevant stored chunks; this endpoint does not generate answers."""
     settings = get_settings()
     try:
-        result = await retrieve_chunks(request.question, top_k=request.top_k, settings=settings)
+        question = screen_model_text(request.question)
+        result = await retrieve_chunks(question, top_k=request.top_k, settings=settings)
         return RetrievalResponse(
-            question=request.question,
+            question=question,
             top_k=request.top_k,
             results=result["results"],
             timings=result["timings"],
@@ -137,6 +139,8 @@ async def retrieve_documents(request: RetrievalRequest) -> RetrievalResponse:
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="The query embedding service is unavailable",
         ) from exc
+    except GuardrailInputError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
     except RetrievalDatabaseError as exc:
         logger.warning("RAG retrieval database operation failed")
         raise HTTPException(
@@ -154,19 +158,22 @@ async def retrieve_documents(request: RetrievalRequest) -> RetrievalResponse:
 @router.post(
     "/generate",
     response_model=GenerationResponse,
-    dependencies=[Depends(require_rag_access)],
+    dependencies=[Depends(require_rag_access), Depends(require_model_quota)],
 )
 async def generate_rag_answer(request: GenerationRequest) -> GenerationResponse:
     """Generate a grounded answer from retrieved context, without tools or actions."""
     settings = get_settings()
     try:
-        result = await generate_answer(request.question, top_k=request.top_k, settings=settings)
-        return GenerationResponse(question=request.question, **result)
+        question = screen_model_text(request.question)
+        result = await generate_answer(question, top_k=request.top_k, settings=settings)
+        return GenerationResponse(question=question, **result)
     except (EmbeddingProviderError, GenerationProviderError) as exc:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="The Gemini service is unavailable",
         ) from exc
+    except GuardrailInputError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
     except RetrievalDatabaseError as exc:
         logger.warning("RAG generation retrieval database operation failed")
         raise HTTPException(

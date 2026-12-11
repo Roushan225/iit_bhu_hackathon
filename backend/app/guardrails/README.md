@@ -78,9 +78,9 @@ Validate structured model output with `ProcurementProposal.model_validate_json` 
 
 Supply the authoritative procurement request and a server-generated pending `ProcurementEvaluationResponse` for the same workflow. Preserve the quote, inventory, compliance, budget, currency and vendor facts outside the model. The guard rechecks inventory and selected quote scope, delivery and specifications using existing tools. It checks the proposal against the workflow result and applies both a request ceiling and available budget when supplied. Pass the current assessment date for a new attempt, and use authoritative vendor and role-approval records.
 
-### Release blocker for the integration developer
+### Approval release blocker
 
-The mounted direct [procurement evaluation route](../api/routes/procurement.py#L28) forwards the caller's approval field to the coordinator. The [saved evaluation route](../api/routes/procurement.py#L56) also forwards a body-supplied decision, and [saved workflow evaluation](../services/procurement_app.py#L233) currently treats the workflow ID as optional. Neither route has an application-level reviewer authorization check. The integration developer must close both paths before releasing approval or mock-order functionality.
+Both direct and saved procurement evaluation reject caller-supplied approvals with HTTP 403 before a provider or database call. The service and coordinator also reject them. Existing review decisions and mock orders are unavailable through the unverified workflow API. The shared RAG bearer token provides access to RAG only. It does not establish an individual reviewer, tenant permissions or approval authority. Keep order creation disabled until the application has that trusted identity, role and request authorization and implements the following checks.
 
 1. **Authenticate and authorize the reviewer.** Resolve the reviewer from a verified server-side session or token. Check the tenant, purchase request, workflow, and trusted reviewer role or permission for that request. Keep the generic evaluation path recommendation-only. Apply the same object authorization on approval retries and mock-order reads.
 2. **Load the approval server-side.** Persist the authenticated reviewer's decision with its reviewer identity, request and workflow IDs, and the exact reviewed terms, or record it transactionally as part of the authenticated review command. Load that record using the same tenant, request and workflow. Never materialize `RecordedApproval` from model output, a client approval flag, a client-supplied quote, or a bare workflow ID.
@@ -96,4 +96,12 @@ The mounted direct [procurement evaluation route](../api/routes/procurement.py#L
 
 ## Verification
 
-The full backend suite passed 47 tests with exit code `0`. The offline evaluation passed all 48 synthetic cases with exit code `0`. Intervention precision and recall were both 100%, with a 0% false-positive rate on this corpus. The [evaluation report](../../../evals/README.md) includes denominators, the earlier baseline, and the asyncio shutdown investigation.
+The integrated backend suite passed 109 tests with exit code `0`. The offline evaluation passed all 48 synthetic cases with exit code `0`. Intervention precision and recall were both 100%, with a 0% false-positive rate on this corpus. The [evaluation report](../../../evals/README.md) includes denominators, the earlier baseline, and the asyncio shutdown investigation.
+
+
+## Application wiring
+
+- Model-facing HTTP endpoints use a process-local limit of 30 requests per minute per ASGI client address. Configure the reverse proxy and trusted forwarded addresses at deployment. Shared proxy addresses can share a quota. Multi-worker deployments need a shared limiter for a global quota.
+- Request intake and specialist model calls use the existing LiteLLM client. The gateway screens outgoing user prompts and sanitizes plain completions while retaining model aliases, timeouts, token settings, fallback and metadata-only traces. Procurement recommendations come from deterministic Python reports and pass the policy guard. Model prose is optional commentary and cannot authorize a decision.
+- New RAG uploads are screened before embedding and storage. Retrieval filters existing stored chunks before reuse. The RAG endpoint only attempts explicit document or policy questions. It filters candidate evidence using conservative lexical overlap, then requires verbatim, correctly cited excerpts. Relevance screening cannot establish policy provenance on its own. Use a curated document corpus and authorized uploads for the demo.
+- Live procurement questions abstain at the RAG endpoint. No reviewer or per-request identity can be inferred from the shared RAG token. A future authenticated application path must look up that state and keep it out of the document model.

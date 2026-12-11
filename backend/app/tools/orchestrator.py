@@ -7,7 +7,6 @@ import logging
 import re
 from dataclasses import dataclass
 from datetime import date
-from decimal import Decimal
 from typing import Any, Awaitable, TypeVar
 from uuid import uuid4
 
@@ -15,12 +14,11 @@ import logfire
 
 from app.core.config import Settings
 from app.core.tracing import current_correlation_id, safe_error_category, trace_inputs, trace_outputs, traceable
+from app.guardrails.runtime import safe_payload, screen_model_text
 from app.services.llm_gateway import LLMGatewayError, get_llm_gateway
 from app.schemas.procurement import (
-    HumanApprovalGate,
     InventoryAssessment,
     InventorySnapshot,
-    MockPurchaseOrder,
     PreviousOrderMatch,
     PreviousOrderRecord,
     PurchaseRequestDetails,
@@ -42,6 +40,7 @@ class RequestUnderstandingError(RuntimeError):
 )
 async def extract_request_details(request_text: str, settings: Settings) -> PurchaseRequestDetails:
     """Extract only explicit procurement facts through the shared LLM gateway."""
+    request_text = screen_model_text(request_text)
     try:
         answer = await get_llm_gateway().complete_text(
             model=settings.litellm_request_extraction_model,
@@ -69,7 +68,7 @@ async def extract_request_details(request_text: str, settings: Settings) -> Purc
             parsed["specifications"] = [specifications] if specifications.strip() else []
         elif specifications is None:
             parsed["specifications"] = []
-        return PurchaseRequestDetails.model_validate(parsed)
+        return PurchaseRequestDetails.model_validate(safe_payload(parsed))
     except LLMGatewayError as exc:
         raise RequestUnderstandingError(str(exc)) from None
     except (ValueError, TypeError):
@@ -181,39 +180,3 @@ async def delegate_task(agent_name: str, action: Awaitable[T]) -> DelegationResu
                 value=None,
                 error=f"{agent_name} failed; review the task inputs and retry that agent.",
             )
-
-
-def request_approval(recommended_vendor: str | None, decision: str | None) -> HumanApprovalGate:
-    """Pause for a human decision; approval is never inferred by the agent."""
-    if not recommended_vendor:
-        return HumanApprovalGate(status="not_requested", message="No supplier recommendation is ready for approval.")
-    if decision == "approved":
-        return HumanApprovalGate(status="approved", message="Human approval was supplied for the mock order.")
-    if decision == "rejected":
-        return HumanApprovalGate(status="rejected", message="Human reviewer rejected the supplier recommendation.")
-    return HumanApprovalGate(
-        status="pending",
-        message="Workflow paused. A human must review and resubmit with human_approval set to approved or rejected.",
-    )
-
-
-def create_purchase_order(
-    *,
-    purchase_request_id: str,
-    vendor_name: str,
-    amount: Decimal,
-    currency: str,
-    approval_status: str,
-) -> MockPurchaseOrder:
-    """Create a response-only mock PO after approval; this does not write to a database."""
-    if approval_status != "approved":
-        raise ValueError("A mock purchase order requires recorded human approval")
-    safe_id = re.sub(r"[^A-Za-z0-9-]+", "-", purchase_request_id).strip("-")
-    return MockPurchaseOrder(
-        order_id=f"PO-MOCK-{safe_id}",
-        purchase_request_id=purchase_request_id,
-        vendor_name=vendor_name,
-        amount=amount,
-        currency=currency,
-        status="mock_created",
-    )

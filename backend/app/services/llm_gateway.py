@@ -14,6 +14,8 @@ from openai import APIConnectionError, APIError, APIStatusError, APITimeoutError
 
 from app.core.config import Settings, get_settings
 from app.core.tracing import current_correlation_id
+from app.guardrails.runtime import GuardrailInputError, screen_model_text
+from app.guardrails.privacy import redact_sensitive
 
 _EMPTY_RESPONSE_FALLBACK_MODEL = "gemini-fallback"
 _SAFE_FINISH_REASONS = {"stop", "length", "tool_calls", "function_call", "content_filter"}
@@ -97,6 +99,10 @@ class LLMGateway:
                     "failure_category": None,
                 }
             )
+        try:
+            user_prompt = screen_model_text(user_prompt, max_chars=160000)
+        except GuardrailInputError as exc:
+            raise LLMGatewayError(str(exc)) from None
         params: dict[str, Any] = {
             "model": model,
             "messages": [
@@ -175,7 +181,7 @@ class LLMGateway:
                 return self._record_success(
                     span,
                     started,
-                    content,
+                    content if json_mode else redact_sensitive(content).text,
                     diagnostics,
                     fallback_attempted=proxy_fallback_attempted,
                 )
@@ -227,7 +233,8 @@ class LLMGateway:
                 fallback_truncated = fallback_finish == "length" and reject_truncated
                 if fallback_content is not None and not fallback_truncated:
                     return self._record_success(
-                        span, started, fallback_content, diagnostics, fallback_attempted=True
+                        span, started, fallback_content if json_mode else redact_sensitive(fallback_content).text,
+                        diagnostics, fallback_attempted=True
                     )
                 finish_reason = fallback_finish
                 response_status = fallback_status_value
