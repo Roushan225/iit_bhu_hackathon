@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Bot, ClipboardList, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { useProcurement } from '../context/ProcurementContext';
@@ -10,6 +10,9 @@ import { formatCurrency } from '../utils/formatters';
 
 export default function NewPurchaseRequest() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialPrompt = searchParams.get('prompt') || '';
+  const initialMode = searchParams.get('mode') === 'form' ? 'form' : 'chat';
   const { submitPurchaseRequest } = useProcurement();
 
   const buildInitialForm = () => ({
@@ -26,7 +29,7 @@ export default function NewPurchaseRequest() {
     specifications: '',
   });
 
-  const [mode, setMode] = useState('chat');
+  const [mode, setMode] = useState(initialMode);
   const [form, setForm] = useState(buildInitialForm);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -179,10 +182,10 @@ export default function NewPurchaseRequest() {
             {/* Section 1: Item & Title */}
             <div className="space-y-4">
               <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#EBF4FF] text-[11px] font-bold text-[#2563EB]">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#F3F0FF] text-[11px] font-bold text-[#5B21B6]">
                   1
                 </span>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#13294B]">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#1E1B4B]">
                   Request Title &amp; Product Details
                 </h3>
               </div>
@@ -225,7 +228,7 @@ export default function NewPurchaseRequest() {
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E6F8F5] text-[11px] font-bold text-[#0F766E]">
                   2
                 </span>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#13294B]">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#1E1B4B]">
                   Specifications, Description &amp; Justification
                 </h3>
               </div>
@@ -269,15 +272,15 @@ export default function NewPurchaseRequest() {
             <div className="space-y-4 border-t border-[#EDF3FA] pt-6">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#EBF4FF] text-[11px] font-bold text-[#2563EB]">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#F3F0FF] text-[11px] font-bold text-[#5B21B6]">
                     3
                   </span>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#13294B]">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#1E1B4B]">
                     Quantity, Cost &amp; Delivery
                   </h3>
                 </div>
-                <div className="rounded-full border border-[#CFE2FA] bg-[#F2F7FD] px-3 py-1 text-xs font-semibold text-[#13294B] tabular-nums">
-                  Est. Total: <span className="text-[#2563EB]">{formatCurrency(previewTotal, false, form.currency)}</span>
+                <div className="rounded-full border border-[#DDD6FE] bg-[#F8F7FC] px-3 py-1 text-xs font-semibold text-[#1E1B4B] tabular-nums">
+                  Est. Total: <span className="text-[#5B21B6]">{formatCurrency(previewTotal, false, form.currency)}</span>
                 </div>
               </div>
 
@@ -359,6 +362,8 @@ export default function NewPurchaseRequest() {
       mode={mode}
       directForm={directForm}
       modeSwitcher={modeSwitcher}
+      onSwitchToForm={() => setMode('form')}
+      initialPrompt={initialPrompt}
       onConfirmAndLaunch={handleChatConfirmAndLaunch}
       onLoadIntoForm={handleLoadDraftIntoForm}
     />
