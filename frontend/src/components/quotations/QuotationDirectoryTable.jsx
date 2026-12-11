@@ -29,7 +29,7 @@ export default function QuotationDirectoryTable({
       label: 'Quotation ID',
       render: (row) => (
         <div>
-          <span className="font-mono text-xs font-bold text-[#5B21B6]">{row.id}</span>
+          <span className="font-mono text-xs font-bold text-[#175240]">{row.id}</span>
           <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-400">
             <FileText className="h-3 w-3" />
             {row.referenceNumber}
@@ -42,7 +42,7 @@ export default function QuotationDirectoryTable({
       label: 'Vendor Name',
       render: (row) => (
         <div>
-          <p className="font-semibold text-[#1E1B4B]">{row.vendorName}</p>
+          <p className="font-semibold text-[#16231E]">{row.vendorName}</p>
           <p className="text-[11px] text-slate-500">{row.deliveryTimeline}</p>
         </div>
       ),
@@ -52,7 +52,7 @@ export default function QuotationDirectoryTable({
       label: 'Purchase Request',
       render: (row) => (
         <div>
-          <span className="font-mono text-xs font-semibold text-[#1E1B4B]">{row.requestId}</span>
+          <span className="font-mono text-xs font-semibold text-[#16231E]">{row.requestId}</span>
           <p className="max-w-[200px] truncate text-[11px] text-slate-500">{row.requestTitle}</p>
         </div>
       ),
@@ -63,7 +63,7 @@ export default function QuotationDirectoryTable({
       align: 'right',
       render: (row) => (
         <div className="text-right tabular-nums">
-          <p className="font-bold text-[#1E1B4B]">{formatCurrency(row.totalAmount, false, row.currency)}</p>
+          <p className="font-bold text-[#16231E]">{formatCurrency(row.totalAmount, false, row.currency)}</p>
           {row.anomalies?.length > 0 && (
             <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600">
               <AlertTriangle className="h-3 w-3" />
@@ -111,9 +111,9 @@ export default function QuotationDirectoryTable({
               e.stopPropagation();
               onViewDetails(row);
             }}
-            className="inline-flex items-center gap-1 rounded-xl border border-[#E4E6F1] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1E1B4B] hover:bg-[#F8F7FC]"
+            className="inline-flex items-center gap-1 rounded-xl border border-[#DCE3DF] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#16231E] hover:bg-[#F5F8F6]"
           >
-            <Eye className="h-3.5 w-3.5 text-[#4F46E5]" />
+            <Eye className="h-3.5 w-3.5 text-[#1B5E4A]" />
             View
           </button>
           <button
@@ -122,7 +122,7 @@ export default function QuotationDirectoryTable({
               e.stopPropagation();
               onCompareRequest(row.requestId);
             }}
-            className="inline-flex items-center gap-1 rounded-xl bg-[#F3F0FF] px-2.5 py-1.5 text-xs font-semibold text-[#5B21B6] hover:bg-[#EDE9FE]"
+            className="inline-flex items-center gap-1 rounded-xl bg-[#EAF3EF] px-2.5 py-1.5 text-xs font-semibold text-[#175240] hover:bg-[#E2EFE9]"
             title="Compare quotes for this request"
           >
             <GitCompare className="h-3.5 w-3.5" />
@@ -156,7 +156,7 @@ export default function QuotationDirectoryTable({
       />
 
       {/* Filter Bar */}
-      <div className="flex flex-wrap items-center gap-3 border-b border-[#EDF3FA] bg-[#FAF9FD] px-6 py-3.5">
+      <div className="flex flex-wrap items-center gap-3 border-b border-[#E8EFEA] bg-[#F8FAF9] px-6 py-3.5">
         <div className="relative w-full sm:w-64">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
           <TextInput
@@ -203,8 +203,8 @@ export default function QuotationDirectoryTable({
               onClick={() => setStatusFilter(tab)}
               className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                 statusFilter === tab
-                  ? 'bg-[#1E1B4B] text-white'
-                  : 'border border-[#E4E6F1] bg-white text-slate-600 hover:bg-[#F3F0FF]'
+                  ? 'bg-[#16231E] text-white'
+                  : 'border border-[#DCE3DF] bg-white text-slate-600 hover:bg-[#EAF3EF]'
               }`}
             >
               {tab}

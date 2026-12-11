@@ -187,7 +187,7 @@ export default function Quotations() {
         actions={
           <>
             <Button variant="secondary" onClick={handleRefresh} loading={refreshing}>
-              <RefreshCw className={`h-3.5 w-3.5 text-[#5B21B6] ${refreshing ? 'hidden' : ''}`} />
+              <RefreshCw className={`h-3.5 w-3.5 text-[#175240] ${refreshing ? 'hidden' : ''}`} />
               Refresh
             </Button>
             <Button
@@ -212,9 +212,9 @@ export default function Quotations() {
 
       {/* Success Toast */}
       {notification && (
-        <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#BDECE4] bg-[#E6F8F5] px-4 py-3 text-xs font-semibold text-[#0F766E]">
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#C5E2D4] bg-[#EAF3EF] px-4 py-3 text-xs font-semibold text-[#134234]">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0D9488]" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#175240]" />
             <span>{notification}</span>
           </div>
           <button type="button" onClick={() => setNotification('')} className="text-[11px] underline">
@@ -224,17 +224,17 @@ export default function Quotations() {
       )}
 
       {/* Workspace Tabs */}
-      <div className="inline-flex rounded-2xl border border-[#E4E6F1] bg-white p-1.5 shadow-2xs">
+      <div className="inline-flex rounded-2xl border border-[#DCE3DF] bg-white p-1.5 shadow-2xs">
         <button
           type="button"
           onClick={() => setActiveTab('directory')}
           className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
             activeTab === 'directory'
-              ? 'bg-gradient-to-r from-[#F3F0FF] to-[#E6F8F5] text-[#1E1B4B] border border-[#DDD6FE]'
-              : 'text-slate-500 hover:text-[#1E1B4B]'
+              ? 'bg-gradient-to-r from-[#EAF3EF] to-[#EAF3EF] text-[#16231E] border border-[#CEE2D8]'
+              : 'text-slate-500 hover:text-[#16231E]'
           }`}
         >
-          <LayoutDashboard className="h-3.5 w-3.5 text-[#5B21B6]" />
+          <LayoutDashboard className="h-3.5 w-3.5 text-[#175240]" />
           Dashboard &amp; Directory
         </button>
         <button
@@ -242,18 +242,18 @@ export default function Quotations() {
           onClick={() => setActiveTab('compare')}
           className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
             activeTab === 'compare'
-              ? 'bg-gradient-to-r from-[#F3F0FF] to-[#E6F8F5] text-[#1E1B4B] border border-[#DDD6FE]'
-              : 'text-slate-500 hover:text-[#1E1B4B]'
+              ? 'bg-gradient-to-r from-[#EAF3EF] to-[#EAF3EF] text-[#16231E] border border-[#CEE2D8]'
+              : 'text-slate-500 hover:text-[#16231E]'
           }`}
         >
-          <GitCompare className="h-3.5 w-3.5 text-[#0D9488]" />
+          <GitCompare className="h-3.5 w-3.5 text-[#175240]" />
           Vendor Comparison
         </button>
       </div>
 
       {/* Main Content */}
       {refreshing || quotationsLoading ? (
-        <div className="rounded-[18px] border border-[#E6E8F2] bg-white">
+        <div className="rounded-[18px] border border-[#E5EAE7] bg-white">
           <LoadingSkeleton rows={6} />
         </div>
       ) : activeTab === 'directory' ? (

@@ -7,8 +7,8 @@ import { formatINR, getStatusVariant } from '../../utils/formatters';
 const STATUS_META = {
   'Within Budget': {
     icon: CheckCircle2,
-    iconClass: 'text-[#0D9488] bg-[#E6F8F5]',
-    borderClass: 'border-[#BDECE4]',
+    iconClass: 'text-[#175240] bg-[#EAF3EF]',
+    borderClass: 'border-[#C5E2D4]',
   },
   'Over Budget': {
     icon: AlertTriangle,
@@ -22,8 +22,8 @@ const STATUS_META = {
   },
   'Pending Validation': {
     icon: Clock,
-    iconClass: 'text-[#5B21B6] bg-[#F3F0FF]',
-    borderClass: 'border-[#DDD6FE]',
+    iconClass: 'text-[#175240] bg-[#EAF3EF]',
+    borderClass: 'border-[#CEE2D8]',
   },
 };
 
@@ -49,8 +49,8 @@ export default function FinancialValidationGrid({ reviews, onSelectReview }) {
                 onClick={() => setStatusFilter(st)}
                 className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
                   statusFilter === st
-                    ? 'bg-[#1E1B4B] text-white'
-                    : 'border border-[#E4E6F1] bg-white text-slate-600 hover:bg-[#F3F0FF]'
+                    ? 'bg-[#16231E] text-white'
+                    : 'border border-[#DCE3DF] bg-white text-slate-600 hover:bg-[#EAF3EF]'
                 }`}
               >
                 {st}
@@ -70,7 +70,7 @@ export default function FinancialValidationGrid({ reviews, onSelectReview }) {
               key={rev.id}
               type="button"
               onClick={() => onSelectReview(rev)}
-              className={`flex flex-col justify-between gap-3 rounded-2xl border ${meta.borderClass} bg-[#FAFBFD] p-4 text-left transition hover:bg-white hover:shadow-xs`}
+              className={`flex flex-col justify-between gap-3 rounded-2xl border ${meta.borderClass} bg-[#F7FAF8] p-4 text-left transition hover:bg-white hover:shadow-xs`}
             >
               <div className="flex items-start justify-between gap-3 w-full">
                 <div className="flex items-start gap-3 min-w-0">
@@ -78,8 +78,8 @@ export default function FinancialValidationGrid({ reviews, onSelectReview }) {
                     <Icon className="h-4.5 w-4.5" />
                   </div>
                   <div className="min-w-0">
-                    <span className="font-mono text-xs font-bold text-[#5B21B6]">{rev.requestId}</span>
-                    <h4 className="truncate text-sm font-bold text-[#1E1B4B]">{rev.itemName}</h4>
+                    <span className="font-mono text-xs font-bold text-[#175240]">{rev.requestId}</span>
+                    <h4 className="truncate text-sm font-bold text-[#16231E]">{rev.itemName}</h4>
                     <p className="text-[11px] text-slate-500">{rev.department}</p>
                   </div>
                 </div>
@@ -88,14 +88,14 @@ export default function FinancialValidationGrid({ reviews, onSelectReview }) {
                 </Badge>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 rounded-xl bg-white p-3 text-xs w-full border border-[#EDF3FA] tabular-nums">
+              <div className="grid grid-cols-2 gap-3 rounded-xl bg-white p-3 text-xs w-full border border-[#E8EFEA] tabular-nums">
                 <div>
                   <span className="block text-[10px] text-slate-400">Est. Purchase Amount</span>
-                  <span className="font-bold text-[#1E1B4B]">{formatINR(rev.requestedAmount)}</span>
+                  <span className="font-bold text-[#16231E]">{formatINR(rev.requestedAmount)}</span>
                 </div>
                 <div>
                   <span className="block text-[10px] text-slate-400">Available Dept Budget</span>
-                  <span className="font-bold text-[#0F766E]">{formatINR(rev.availableBudget)}</span>
+                  <span className="font-bold text-[#134234]">{formatINR(rev.availableBudget)}</span>
                 </div>
               </div>
 

@@ -13,14 +13,14 @@ export default function FinanceOverviewStats({
   return (
     <div className="space-y-5">
       {/* Header Banner */}
-      <div className="rounded-[20px] border border-[#DDD6FE] bg-gradient-to-br from-[#F3F0FF] via-[#F9F8FC] to-[#E6F8F5] p-6 shadow-[0_8px_30px_rgba(91,33,182,0.06)]">
+      <div className="rounded-[20px] border border-[#CEE2D8] bg-gradient-to-br from-[#EAF3EF] via-[#F7FAF8] to-[#EAF3EF] p-6 shadow-[0_8px_30px_rgba(23,82,64,0.06)]">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-1.5 max-w-3xl">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#DDD6FE] bg-white/85 px-3 py-1 text-[11px] font-semibold text-[#5B21B6]">
-              <Sparkles className="h-3.5 w-3.5 text-[#14B8A6]" />
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#CEE2D8] bg-white/85 px-3 py-1 text-[11px] font-semibold text-[#175240]">
+              <Sparkles className="h-3.5 w-3.5 text-[#217A5E]" />
               Financial Governance &amp; Budget Control (Demo Data)
             </div>
-            <h2 className="font-display text-2xl font-extrabold tracking-tight text-[#1E1B4B]">
+            <h2 className="font-display text-2xl font-extrabold tracking-tight text-[#16231E]">
               Finance Dashboard
             </h2>
             <p className="text-sm leading-relaxed text-slate-600">
@@ -31,7 +31,7 @@ export default function FinanceOverviewStats({
 
           <div className="rounded-2xl border border-white bg-white/85 px-4 py-3 text-xs shadow-2xs shrink-0">
             <span className="block text-[11px] text-slate-400">Reviews Awaiting Sign-Off</span>
-            <span className="font-display text-lg font-extrabold text-[#1E1B4B] tabular-nums">
+            <span className="font-display text-lg font-extrabold text-[#16231E] tabular-nums">
               {pendingReviewCount} Request{pendingReviewCount === 1 ? '' : 's'}
             </span>
           </div>

@@ -45,7 +45,7 @@ export default function QuotationComparisonView({
       <Card className="p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h3 className="font-display text-base font-bold text-[#1E1B4B]">Vendor Quotation Comparison</h3>
+            <h3 className="font-display text-base font-bold text-[#16231E]">Vendor Quotation Comparison</h3>
             <p className="mt-0.5 text-xs text-slate-500">
               Select a purchase request and toggle quotations to evaluate landed cost, delivery speed, terms, and
               anomalies side by side.
@@ -73,7 +73,7 @@ export default function QuotationComparisonView({
 
         {/* Selectable quotation chips */}
         {quotesForRequest.length > 0 && (
-          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#EDF3FA] pt-4">
+          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#E8EFEA] pt-4">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">
               Compare Quotations:
             </span>
@@ -86,12 +86,12 @@ export default function QuotationComparisonView({
                   onClick={() => toggleQuoteSelection(q.id)}
                   className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
                     checked
-                      ? 'border-[#4F46E5] bg-[#F3F0FF] text-[#1E1B4B]'
-                      : 'border-[#E4E6F1] bg-white text-slate-500 hover:bg-[#F8F7FC]'
+                      ? 'border-[#1B5E4A] bg-[#EAF3EF] text-[#16231E]'
+                      : 'border-[#DCE3DF] bg-white text-slate-500 hover:bg-[#F5F8F6]'
                   }`}
                 >
                   {checked ? (
-                    <CheckSquare className="h-3.5 w-3.5 text-[#5B21B6]" />
+                    <CheckSquare className="h-3.5 w-3.5 text-[#175240]" />
                   ) : (
                     <Square className="h-3.5 w-3.5 text-slate-400" />
                   )}
@@ -105,15 +105,15 @@ export default function QuotationComparisonView({
       </Card>
 
       {/* Comparison Summary Banner */}
-      <div className="rounded-[20px] border border-[#DDD6FE] bg-gradient-to-br from-[#F3F0FF] via-[#F9F8FC] to-[#E6F8F5] p-5 shadow-[0_8px_24px_rgba(91,33,182,0.06)]">
+      <div className="rounded-[20px] border border-[#CEE2D8] bg-gradient-to-br from-[#EAF3EF] via-[#F7FAF8] to-[#EAF3EF] p-5 shadow-[0_8px_24px_rgba(23,82,64,0.06)]">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white text-[#5B21B6] shadow-2xs">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white text-[#175240] shadow-2xs">
             <Sparkles className="h-5 w-5" />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h4 className="font-display text-sm font-bold text-[#1E1B4B]">Comparison Summary</h4>
-              <span className="rounded-full bg-white/85 px-2.5 py-0.5 text-[10px] font-semibold text-[#0F766E]">
+              <h4 className="font-display text-sm font-bold text-[#16231E]">Comparison Summary</h4>
+              <span className="rounded-full bg-white/85 px-2.5 py-0.5 text-[10px] font-semibold text-[#134234]">
                 Criteria-Based Comparison
               </span>
             </div>
@@ -139,7 +139,7 @@ export default function QuotationComparisonView({
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[#ECEEF6] bg-[#F9F8FC] text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <tr className="border-b border-[#E7ECE9] bg-[#F7FAF8] text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <th className="px-5 py-3.5">Vendor &amp; Highlights</th>
                   <th className="px-4 py-3.5 text-right">Unit Price</th>
                   <th className="px-4 py-3.5 text-right">Qty</th>
@@ -153,7 +153,7 @@ export default function QuotationComparisonView({
                   <th className="px-4 py-3.5">Warnings / Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F1F7]">
+              <tbody className="divide-y divide-[#EEF2EF]">
                 {activeQuotes.map((q) => {
                   const isLowest = comparison.lowestPriceId === q.id;
                   const isFastest = comparison.fastestDeliveryId === q.id;
@@ -165,10 +165,10 @@ export default function QuotationComparisonView({
                     <tr
                       key={q.id}
                       onClick={() => onViewDetails(q)}
-                      className={`cursor-pointer transition-colors hover:bg-[#F9F8FC]`}
+                      className={`cursor-pointer transition-colors hover:bg-[#F7FAF8]`}
                     >
                       <td className="px-5 py-4 align-top">
-                        <p className="font-bold text-[#1E1B4B]">{q.vendorName}</p>
+                        <p className="font-bold text-[#16231E]">{q.vendorName}</p>
                         <p className="font-mono text-[11px] text-slate-400">{q.id}</p>
                         <div className="mt-2 flex flex-wrap gap-1">
                           {isLowest && (
@@ -186,11 +186,11 @@ export default function QuotationComparisonView({
                         </div>
                       </td>
 
-                      <td className="px-4 py-4 text-right tabular-nums text-[#1E1B4B]">
+                      <td className="px-4 py-4 text-right tabular-nums text-[#16231E]">
                         {formatCurrency(q.unitPrice, false, q.currency)}
                       </td>
                       <td className="px-4 py-4 text-right tabular-nums text-slate-600">{q.quantity}</td>
-                      <td className="px-4 py-4 text-right tabular-nums text-[#1E1B4B]">
+                      <td className="px-4 py-4 text-right tabular-nums text-[#16231E]">
                         {formatCurrency(q.subtotal, false, q.currency)}
                       </td>
                       <td className="px-4 py-4 text-right tabular-nums">
@@ -207,20 +207,20 @@ export default function QuotationComparisonView({
                           formatCurrency(q.deliveryCharges, false, q.currency)
                         )}
                       </td>
-                      <td className="px-4 py-4 text-right font-bold text-[#1E1B4B] tabular-nums">
+                      <td className="px-4 py-4 text-right font-bold text-[#16231E] tabular-nums">
                         {formatCurrency(q.totalAmount, false, q.currency)}
                       </td>
-                      <td className="px-4 py-4 font-medium text-[#1E1B4B]">{q.deliveryTimeline}</td>
+                      <td className="px-4 py-4 font-medium text-[#16231E]">{q.deliveryTimeline}</td>
                       <td className="px-4 py-4">
                         {q.paymentTerms ? (
-                          <span className="font-medium text-[#1E1B4B]">{q.paymentTerms}</span>
+                          <span className="font-medium text-[#16231E]">{q.paymentTerms}</span>
                         ) : (
                           <span className="font-semibold text-rose-600">Missing</span>
                         )}
                       </td>
                       <td className="px-4 py-4">
                         {hasReliability ? (
-                          <span className="font-bold text-[#0F766E] tabular-nums">
+                          <span className="font-bold text-[#134234] tabular-nums">
                             {q.vendorReliabilityScore}/100
                           </span>
                         ) : (

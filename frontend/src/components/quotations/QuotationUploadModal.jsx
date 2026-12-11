@@ -172,8 +172,8 @@ export default function QuotationUploadModal({ isOpen, onClose, vendors, request
     >
       <form onSubmit={handleSubmit} className="space-y-5" noValidate>
         {/* PDF extraction notice */}
-        <div className="flex items-start gap-2.5 rounded-2xl border border-[#DDD6FE] bg-[#F3F0FF]/70 px-4 py-3 text-xs text-[#1E1B4B]">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#5B21B6]" />
+        <div className="flex items-start gap-2.5 rounded-2xl border border-[#CEE2D8] bg-[#EAF3EF]/70 px-4 py-3 text-xs text-[#16231E]">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#175240]" />
           <span>
             The quote details below are saved to the database. The selected PDF is used for its filename and size only;
             its contents are not uploaded or parsed here, so enter the amounts and terms from the document.
@@ -191,18 +191,18 @@ export default function QuotationUploadModal({ isOpen, onClose, vendors, request
             onDrop={handleDrop}
             className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-6 text-center transition ${
               dragActive
-                ? 'border-[#5B21B6] bg-[#F3F0FF]'
-                : 'border-[#BBD4F4] bg-gradient-to-b from-[#F8F7FC] to-[#FAFCFF] hover:border-[#4F46E5]'
+                ? 'border-[#175240] bg-[#EAF3EF]'
+                : 'border-[#BBD4F4] bg-gradient-to-b from-[#F5F8F6] to-[#FAFCFF] hover:border-[#1B5E4A]'
             }`}
           >
             {selectedFile ? (
-              <div className="flex w-full max-w-md items-center justify-between gap-3 rounded-xl border border-[#BDECE4] bg-white px-4 py-3 text-left shadow-2xs">
+              <div className="flex w-full max-w-md items-center justify-between gap-3 rounded-xl border border-[#C5E2D4] bg-white px-4 py-3 text-left shadow-2xs">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E6F8F5] text-[#0D9488]">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EAF3EF] text-[#175240]">
                     <FileCheck2 className="h-5 w-5" />
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-bold text-[#1E1B4B]">{selectedFile.name}</p>
+                    <p className="truncate text-xs font-bold text-[#16231E]">{selectedFile.name}</p>
                     <p className="text-[11px] text-slate-500">
                       PDF Document • {(selectedFile.size / 1024).toFixed(1)} KB
                     </p>
@@ -219,12 +219,12 @@ export default function QuotationUploadModal({ isOpen, onClose, vendors, request
               </div>
             ) : (
               <>
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-[#4F46E5] shadow-xs">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-[#1B5E4A] shadow-xs">
                   <FileUp className="h-5 w-5" />
                 </div>
-                <p className="mt-2.5 text-xs font-bold text-[#1E1B4B]">Drag and drop quotation PDF here</p>
+                <p className="mt-2.5 text-xs font-bold text-[#16231E]">Drag and drop quotation PDF here</p>
                 <p className="mt-0.5 text-[11px] text-slate-500">PDF only • Max size 10 MB</p>
-                <label className="mt-3 cursor-pointer rounded-xl border border-[#E4E6F1] bg-white px-4 py-1.5 text-xs font-semibold text-[#5B21B6] shadow-2xs transition hover:bg-[#F8F7FC]">
+                <label className="mt-3 cursor-pointer rounded-xl border border-[#DCE3DF] bg-white px-4 py-1.5 text-xs font-semibold text-[#175240] shadow-2xs transition hover:bg-[#F5F8F6]">
                   Browse Files
                   <input
                     type="file"
@@ -378,18 +378,18 @@ export default function QuotationUploadModal({ isOpen, onClose, vendors, request
           <ErrorBanner title="Check required fields" message="Please fix the highlighted fields before uploading." />
         )}
 
-        <div className="flex justify-end gap-2.5 border-t border-[#EDF3FA] pt-4">
+        <div className="flex justify-end gap-2.5 border-t border-[#E8EFEA] pt-4">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-[#E4E6F1] px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-[#F8F7FC]"
+            className="rounded-xl border border-[#DCE3DF] px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-[#F5F8F6]"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#5B21B6] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(91,33,182,0.25)] transition hover:brightness-105 disabled:opacity-60"
+            className="rounded-xl bg-gradient-to-r from-[#1B5E4A] to-[#175240] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(23,82,64,0.25)] transition hover:brightness-105 disabled:opacity-60"
           >
             {saving ? 'Saving quotation...' : 'Save Quotation'}
           </button>

@@ -24,14 +24,14 @@ export default function Finance() {
     {
       key: 'vendor_name',
       label: 'Vendor',
-      render: (row) => <span className="font-semibold text-[#0F172A]">{row.vendor_name}</span>,
+      render: (row) => <span className="font-semibold text-[#16231E]">{row.vendor_name}</span>,
     },
     {
       key: 'calculated_total',
       label: 'Calculated Total',
       align: 'right',
       render: (row) => (
-        <span className="font-semibold tabular-nums text-[#0F172A]">
+        <span className="font-semibold tabular-nums text-[#16231E]">
           {formatCurrency(row.calculated_total, false, row.currency)}
         </span>
       ),
@@ -77,7 +77,7 @@ export default function Finance() {
         subtitle="Budget verification and quotation arithmetic checks from saved procurement evaluations."
         actions={
           <Button variant="secondary" onClick={load} loading={loading}>
-            <RefreshCw className={`h-3.5 w-3.5 text-[#5B21B6] ${loading ? 'hidden' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 text-[#175240] ${loading ? 'hidden' : ''}`} />
             Refresh
           </Button>
         }
@@ -121,10 +121,10 @@ export default function Finance() {
                   title={
                     <Link
                       to={'/ai-workspace?request=' + encodeURIComponent(request)}
-                      className="inline-flex items-center gap-1.5 text-[#0F172A] transition-colors hover:text-[#5B21B6]"
+                      className="inline-flex items-center gap-1.5 text-[#16231E] transition-colors hover:text-[#175240]"
                     >
                       <span>Request {request}</span>
-                      <ArrowUpRight className="h-4 w-4 text-[#5B21B6]" aria-hidden="true" />
+                      <ArrowUpRight className="h-4 w-4 text-[#175240]" aria-hidden="true" />
                     </Link>
                   }
                   subtitle={`Workflow Run · ${id}`}
@@ -156,7 +156,7 @@ export default function Finance() {
                     </div>
                   )}
 
-                  <div className="overflow-hidden rounded-2xl border border-[#E6ECF5]">
+                  <div className="overflow-hidden rounded-2xl border border-[#E5EAE7]">
                     <DataTable
                       columns={quoteColumns}
                       data={(finance.quotes || []).map((q, idx) => ({ ...q, _key: `${q.vendor_name}-${idx}` }))}
@@ -178,9 +178,9 @@ export default function Finance() {
 
 function Metric({ label, value }) {
   return (
-    <div className="rounded-2xl border border-[#E6ECF5] bg-[#F8FAFD] p-4">
+    <div className="rounded-2xl border border-[#E5EAE7] bg-[#F6F8F7] p-4">
       <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{label}</p>
-      <p className="font-display mt-1.5 text-base font-bold capitalize text-[#0F172A] tabular-nums">{value}</p>
+      <p className="font-display mt-1.5 text-base font-bold capitalize text-[#16231E] tabular-nums">{value}</p>
     </div>
   );
 }
