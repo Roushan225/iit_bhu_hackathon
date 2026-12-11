@@ -1,19 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
-  Bot,
   CheckCircle2,
   ChevronDown,
   FileText,
   LoaderCircle,
   Paperclip,
   Send,
-  Sparkles,
   Trash2,
   UploadCloud,
   UserRound,
   X,
 } from 'lucide-react';
+import { KnowledgeChatMark } from '../common/Illustrations';
 import {
   generateRagAnswer,
   getRagAccessToken,
@@ -42,8 +41,8 @@ function SourceList({ sources }) {
   if (!sources?.length) return null;
 
   return (
-    <details className="mt-4 overflow-hidden rounded-xl border border-[#DCE7F5] bg-white/80">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-3 text-xs font-semibold text-[#13294B] marker:hidden">
+    <details className="mt-4 overflow-hidden rounded-xl border border-[#E4E6F1] bg-white/80">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-3 text-xs font-semibold text-[#1E1B4B] marker:hidden">
         <span className="inline-flex items-center gap-2">
           <FileText className="h-3.5 w-3.5 text-[#0D9488]" />
           Sources used ({sources.length})
@@ -54,11 +53,11 @@ function SourceList({ sources }) {
         {sources.map((source, index) => (
           <div
             key={`${source.document_id}-${source.chunk_index}-${index}`}
-            className="rounded-lg border border-[#E7EEF8] bg-[#F8FBFF] px-3 py-2.5"
+            className="rounded-lg border border-[#E7EEF8] bg-[#FAF9FD] px-3 py-2.5"
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
-                <div className="break-all text-xs font-semibold text-[#13294B]">
+                <div className="break-all text-xs font-semibold text-[#1E1B4B]">
                   {source.source_label ? `${source.source_label} · ` : ''}{source.filename}
                 </div>
                 <div className="mt-1 text-[11px] text-slate-500">
@@ -86,17 +85,21 @@ function ChatMessage({ message }) {
   return (
     <div className={`flex items-end gap-2.5 ${isUser ? 'justify-end' : 'justify-start'}`}>
       {!isUser && (
-        <div className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-[#CFE2FA] bg-gradient-to-br from-[#EBF4FF] to-[#E6F8F5] text-[#2563EB]">
-          {message.isError ? <AlertCircle className="h-4 w-4 text-rose-500" /> : <Bot className="h-4 w-4" />}
-        </div>
+        message.isError ? (
+          <div className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-rose-200 bg-rose-50 text-rose-500">
+            <AlertCircle className="h-4 w-4" />
+          </div>
+        ) : (
+          <KnowledgeChatMark className="h-8 w-8 shrink-0" />
+        )
       )}
       <div
         className={`max-w-[88%] rounded-2xl px-4 py-3 shadow-2xs sm:max-w-[78%] ${
           isUser
-            ? 'rounded-br-md bg-[#17365F] text-white'
+            ? 'rounded-br-md bg-gradient-to-br from-[#1E1B4B] to-[#4338CA] text-white'
             : message.isError
               ? 'rounded-bl-md border border-rose-200 bg-rose-50 text-rose-800'
-              : 'rounded-bl-md border border-[#DCE7F5] bg-white text-[#26364D]'
+              : 'rounded-bl-md border border-[#E4E6F1] bg-white text-[#26364D]'
         }`}
       >
         <div className="whitespace-pre-wrap break-words text-sm leading-relaxed">{message.content}</div>
@@ -110,7 +113,7 @@ function ChatMessage({ message }) {
         )}
       </div>
       {isUser && (
-        <div className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#DCEBFF] text-[#2563EB]">
+        <div className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#EDE9FE] text-[#5B21B6]">
           <UserRound className="h-4 w-4" />
         </div>
       )}
@@ -264,14 +267,12 @@ export default function RagChatPanel() {
 
   return (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
-      <section className="flex min-h-[620px] flex-col overflow-hidden rounded-[20px] border border-[#DCE7F5] bg-white shadow-[0_8px_30px_rgba(59,130,246,0.06)]">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8EEF7] bg-gradient-to-r from-[#F6FAFF] to-[#F1FBF9] px-5 py-4 sm:px-6">
+      <section className="flex min-h-[620px] flex-col overflow-hidden rounded-[20px] border border-[#E4E6F1] bg-white shadow-[0_8px_30px_rgba(91,33,182,0.06)]">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8EEF7] bg-gradient-to-r from-[#FAF9FD] to-[#F3F0FF]/55 px-5 py-4 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="grid h-10 w-10 place-items-center rounded-2xl bg-gradient-to-br from-[#DBEAFE] to-[#CCFBF1] text-[#2563EB]">
-              <Sparkles className="h-5 w-5" />
-            </div>
+            <KnowledgeChatMark className="h-10 w-10 shrink-0 drop-shadow-[0_4px_12px_rgba(91,33,182,0.22)]" />
             <div>
-              <h2 className="font-display text-base font-extrabold text-[#13294B]">Procurement Knowledge Chat</h2>
+              <h2 className="font-display text-base font-extrabold text-[#1E1B4B]">Procurement Knowledge Chat</h2>
               <p className="mt-0.5 text-[11px] text-slate-500">Answers grounded in your uploaded documents</p>
             </div>
           </div>
@@ -279,22 +280,20 @@ export default function RagChatPanel() {
             type="button"
             onClick={clearChat}
             disabled={isSending || messages.length <= 1}
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-slate-500 transition hover:bg-white hover:text-[#13294B] disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-slate-500 transition hover:bg-white hover:text-[#1E1B4B] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Trash2 className="h-3.5 w-3.5" />
             Clear chat
           </button>
         </header>
 
-        <div className="flex-1 space-y-5 overflow-y-auto bg-[#F8FBFF] px-4 py-5 sm:px-6" aria-live="polite">
+        <div className="flex-1 space-y-5 overflow-y-auto bg-[#FAF9FD] px-4 py-5 sm:px-6" aria-live="polite">
           {messages.map((message) => <ChatMessage key={message.id} message={message} />)}
           {isSending && (
             <div className="flex items-end gap-2.5">
-              <div className="grid h-8 w-8 place-items-center rounded-xl border border-[#CFE2FA] bg-white text-[#2563EB]">
-                <Bot className="h-4 w-4" />
-              </div>
-              <div className="inline-flex items-center gap-2 rounded-2xl rounded-bl-md border border-[#DCE7F5] bg-white px-4 py-3 text-xs text-slate-500 shadow-2xs">
-                <LoaderCircle className="h-4 w-4 animate-spin text-[#0D9488]" />
+              <KnowledgeChatMark className="h-8 w-8 shrink-0" />
+              <div className="inline-flex items-center gap-2 rounded-2xl rounded-bl-md border border-[#E4E6F1] bg-white px-4 py-3 text-xs text-slate-500 shadow-2xs">
+                <LoaderCircle className="h-4 w-4 animate-spin text-[#5B21B6]" />
                 Searching sources and preparing an answer…
               </div>
             </div>
@@ -304,7 +303,7 @@ export default function RagChatPanel() {
 
         <form onSubmit={handleSubmit} className="border-t border-[#E8EEF7] bg-white p-4 sm:p-5">
           <label htmlFor="rag-question" className="sr-only">Ask about your procurement documents</label>
-          <div className="flex items-end gap-2 rounded-2xl border border-[#D7E3F2] bg-[#FBFDFF] p-2 shadow-inner focus-within:border-[#8DB8EA] focus-within:ring-2 focus-within:ring-[#DBEAFE]">
+          <div className="flex items-end gap-2 rounded-2xl border border-[#E4E6F1] bg-[#FAF9FD] p-2 shadow-inner focus-within:border-[#6D28D9] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#EDE9FE]">
             <textarea
               id="rag-question"
               value={question}
@@ -314,12 +313,12 @@ export default function RagChatPanel() {
               rows={2}
               maxLength={4000}
               disabled={isSending}
-              className="max-h-36 min-h-[48px] flex-1 resize-y border-0 bg-transparent px-2 py-2 text-sm text-[#13294B] outline-none placeholder:text-slate-400 disabled:opacity-60"
+              className="max-h-36 min-h-[48px] flex-1 resize-y border-0 bg-transparent px-2 py-2 text-sm text-[#1E1B4B] outline-none placeholder:text-slate-400 disabled:opacity-60"
             />
             <button
               type="submit"
               disabled={isSending || !question.trim()}
-              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl bg-gradient-to-r from-[#3B82F6] to-[#0D9488] px-4 text-xs font-bold text-white shadow-[0_6px_16px_rgba(59,130,246,0.2)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#5B21B6] px-4 text-xs font-bold text-white shadow-[0_6px_16px_rgba(91,33,182,0.22)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-45"
             >
               {isSending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               <span className="hidden sm:inline">Send</span>
@@ -333,8 +332,8 @@ export default function RagChatPanel() {
       </section>
 
       <aside className="space-y-4">
-        <section className="rounded-2xl border border-[#DCE7F5] bg-white/85 p-4 shadow-2xs">
-          <label htmlFor="rag-access-token" className="text-xs font-semibold text-[#13294B]">
+        <section className="rounded-2xl border border-[#E4E6F1] bg-white/85 p-4 shadow-2xs">
+          <label htmlFor="rag-access-token" className="text-xs font-semibold text-[#1E1B4B]">
             Document API access key
           </label>
           <input
@@ -348,20 +347,20 @@ export default function RagChatPanel() {
               saveRagAccessToken(nextToken);
             }}
             placeholder="Enter the key from the project team"
-            className="mt-2 w-full rounded-lg border border-[#D7E3F2] bg-[#FBFDFF] px-3 py-2 text-xs text-[#13294B] outline-none focus:border-[#8DB8EA] focus:ring-2 focus:ring-[#DBEAFE]"
+            className="mt-2 w-full rounded-lg border border-[#D7E3F2] bg-[#FBFDFF] px-3 py-2 text-xs text-[#1E1B4B] outline-none focus:border-[#8DB8EA] focus:ring-2 focus:ring-[#EDE9FE]"
           />
           <p className="mt-2 text-[10px] leading-relaxed text-slate-500">
             Kept for this browser tab and sent only to the RAG API.
           </p>
         </section>
 
-        <section className="rounded-[20px] border border-[#CFE2FA] bg-gradient-to-br from-[#EAF3FF] via-[#F7FAFF] to-[#E6F8F5] p-5 shadow-[0_8px_30px_rgba(59,130,246,0.06)]">
+        <section className="rounded-[20px] border border-[#DDD6FE] bg-gradient-to-br from-[#F3F0FF] via-[#F9F8FC] to-[#E6F8F5] p-5 shadow-[0_8px_30px_rgba(91,33,182,0.06)]">
           <div className="flex items-start gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-white text-[#2563EB] shadow-2xs">
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-white text-[#5B21B6] shadow-2xs">
               <UploadCloud className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="font-display text-sm font-extrabold text-[#13294B]">Add procurement documents</h3>
+              <h3 className="font-display text-sm font-extrabold text-[#1E1B4B]">Add procurement documents</h3>
               <p className="mt-1 text-xs leading-relaxed text-slate-600">
                 Upload a policy or procurement document so it can be used as a source in chat.
               </p>
@@ -384,16 +383,16 @@ export default function RagChatPanel() {
             } ${isUploading ? 'pointer-events-none opacity-60' : ''}`}
           >
             <Paperclip className="h-5 w-5 text-[#0D9488]" />
-            <span className="mt-2 text-xs font-semibold text-[#13294B]">Choose a document</span>
+            <span className="mt-2 text-xs font-semibold text-[#1E1B4B]">Choose a document</span>
             <span className="mt-1 text-[10px] text-slate-500">PDF, DOCX, or TXT · up to 20 MB</span>
           </label>
 
           {selectedFile && (
-            <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-[#DCE7F5] bg-white px-3 py-2.5">
+            <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-[#E4E6F1] bg-white px-3 py-2.5">
               <div className="flex min-w-0 items-center gap-2">
-                <FileText className="h-4 w-4 shrink-0 text-[#2563EB]" />
+                <FileText className="h-4 w-4 shrink-0 text-[#5B21B6]" />
                 <div className="min-w-0">
-                  <div className="truncate text-xs font-semibold text-[#13294B]">{selectedFile.name}</div>
+                  <div className="truncate text-xs font-semibold text-[#1E1B4B]">{selectedFile.name}</div>
                   <div className="text-[10px] text-slate-400">{formatFileSize(selectedFile.size)}</div>
                 </div>
               </div>
@@ -413,7 +412,7 @@ export default function RagChatPanel() {
             type="button"
             onClick={() => void uploadDocument()}
             disabled={!selectedFile || isUploading}
-            className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#3B82F6] to-[#0D9488] px-4 py-3 text-xs font-bold text-white shadow-[0_6px_16px_rgba(59,130,246,0.2)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-45"
+            className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#0D9488] px-4 py-3 text-xs font-bold text-white shadow-[0_6px_16px_rgba(91,33,182,0.2)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-45"
           >
             {isUploading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <UploadCloud className="h-4 w-4" />}
             {isUploading ? 'Uploading and indexing…' : 'Upload document'}
@@ -433,7 +432,7 @@ export default function RagChatPanel() {
           )}
         </section>
 
-        <div className="rounded-2xl border border-[#DCE7F5] bg-white/85 px-4 py-3 text-[11px] leading-relaxed text-slate-500 shadow-2xs">
+        <div className="rounded-2xl border border-[#E4E6F1] bg-white/85 px-4 py-3 text-[11px] leading-relaxed text-slate-500 shadow-2xs">
           Answers include the source chunks used. Current inventory, budgets, and approval status must be checked in their authoritative application records.
         </div>
       </aside>

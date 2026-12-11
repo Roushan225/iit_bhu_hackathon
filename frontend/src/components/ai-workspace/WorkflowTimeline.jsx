@@ -22,7 +22,7 @@ export default function WorkflowTimeline({ workflow }) {
       />
 
       <div className="p-6">
-        <ol className="relative ml-4 space-y-4 border-l-2 border-[#DCE7F5]">
+        <ol className="relative ml-4 space-y-4 border-l-2 border-[#E4E6F1]">
           {workflow.stages.map((stage) => {
             const isCompleted = stage.status === 'Completed';
             const isRunning = stage.status === 'Running';
@@ -35,10 +35,10 @@ export default function WorkflowTimeline({ workflow }) {
                     isCompleted
                       ? 'bg-gradient-to-br from-[#0D9488] to-[#14B8A6] text-white'
                       : isRunning
-                      ? 'bg-[#3B82F6] text-white'
+                      ? 'bg-[#4F46E5] text-white'
                       : isAttention
-                      ? 'bg-amber-400 text-[#13294B]'
-                      : 'bg-[#E8F0FA] text-slate-500'
+                      ? 'bg-amber-400 text-[#1E1B4B]'
+                      : 'bg-[#ECEEF6] text-slate-500'
                   }`}
                 >
                   {isCompleted ? (
@@ -55,17 +55,17 @@ export default function WorkflowTimeline({ workflow }) {
                 <div
                   className={`rounded-2xl border px-4 py-3 transition-all ${
                     isRunning
-                      ? 'border-[#3B82F6] bg-[#EBF4FF]/70 shadow-xs'
+                      ? 'border-[#4F46E5] bg-[#F3F0FF]/70 shadow-xs'
                       : isAttention
                       ? 'border-[#FDE2B8] bg-[#FFF7E8]/60'
-                      : 'border-[#E8F0FA] bg-[#F8FBFF]'
+                      : 'border-[#ECEEF6] bg-[#FAF9FD]'
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-[11px] font-bold text-[#2563EB]">Step {stage.step}</span>
-                      <h4 className="text-xs font-bold text-[#13294B]">{stage.title}</h4>
-                      <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-medium text-slate-500 border border-[#E2ECF7]">
+                      <span className="font-mono text-[11px] font-bold text-[#5B21B6]">Step {stage.step}</span>
+                      <h4 className="text-xs font-bold text-[#1E1B4B]">{stage.title}</h4>
+                      <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-medium text-slate-500 border border-[#E6E8F2]">
                         {stage.agent}
                       </span>
                     </div>

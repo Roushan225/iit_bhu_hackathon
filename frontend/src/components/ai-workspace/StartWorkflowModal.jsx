@@ -42,8 +42,8 @@ export default function StartWorkflowModal({ isOpen, onClose, requests, onStart 
       maxWidth="max-w-2xl"
     >
       <form onSubmit={handleLaunch} className="space-y-5">
-        <div className="flex items-start gap-2.5 rounded-2xl border border-[#CFE2FA] bg-[#EBF4FF]/70 px-4 py-3 text-xs text-[#13294B]">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
+        <div className="flex items-start gap-2.5 rounded-2xl border border-[#DDD6FE] bg-[#F3F0FF]/70 px-4 py-3 text-xs text-[#1E1B4B]">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#5B21B6]" />
           <span>
             <strong>Live backend workflow:</strong> Only requests saved in the app are available. All quotations saved
             against the selected request will be evaluated. For supplier recommendations, register a matching inventory
@@ -68,20 +68,20 @@ export default function StartWorkflowModal({ isOpen, onClose, requests, onStart 
         {selectedRequest && (
           <>
             {/* Request & Inventory Snapshot */}
-            <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E5EFFA] bg-[#F8FBFF] p-4 text-xs sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E5EFFA] bg-[#FAF9FD] p-4 text-xs sm:grid-cols-4">
               <div>
                 <span className="block text-slate-400">Item</span>
-                <span className="mt-0.5 font-bold text-[#13294B]">{selectedRequest.itemName}</span>
+                <span className="mt-0.5 font-bold text-[#1E1B4B]">{selectedRequest.itemName}</span>
               </div>
               <div>
                 <span className="block text-slate-400">Requested Qty</span>
-                <span className="mt-0.5 font-bold text-[#13294B] tabular-nums">
+                <span className="mt-0.5 font-bold text-[#1E1B4B] tabular-nums">
                   {selectedRequest.quantity} units
                 </span>
               </div>
               <div>
                 <span className="block text-slate-400">Estimated Budget</span>
-                <span className="mt-0.5 font-bold text-[#2563EB] tabular-nums">
+                <span className="mt-0.5 font-bold text-[#5B21B6] tabular-nums">
                   {formatCurrency(selectedRequest.estimatedBudget)}
                 </span>
               </div>
@@ -95,19 +95,19 @@ export default function StartWorkflowModal({ isOpen, onClose, requests, onStart 
 
             {/* Available Quotations */}
             <div className="space-y-2.5">
-              <p className="text-xs font-bold text-[#13294B]">
+              <p className="text-xs font-bold text-[#1E1B4B]">
                   Saved Supplier Quotations ({selectedRequest.quotations?.length || 0})
               </p>
               {!selectedRequest.quotations || selectedRequest.quotations.length === 0 ? (
-                <div className="rounded-2xl border border-[#E8F0FA] bg-[#FAFBFD] p-3.5 text-xs text-slate-500">
+                <div className="rounded-2xl border border-[#ECEEF6] bg-[#FAFBFD] p-3.5 text-xs text-slate-500">
                   Add quotations for this request first. The coordinator cannot recommend a vendor without quote data.
                 </div>
               ) : (
                 <div className="space-y-2">
                   {selectedRequest.quotations.map((q) => (
-                    <div key={q.id} className="flex w-full items-center justify-between rounded-xl border border-[#DCE7F5] bg-white px-3.5 py-2.5 text-xs">
+                    <div key={q.id} className="flex w-full items-center justify-between rounded-xl border border-[#E4E6F1] bg-white px-3.5 py-2.5 text-xs">
                       <span className="font-semibold">{q.vendorName} <span className="font-mono text-[11px] text-slate-400">({q.id})</span></span>
-                      <span className="font-bold text-[#13294B] tabular-nums">{formatCurrency(q.amount)}</span>
+                      <span className="font-bold text-[#1E1B4B] tabular-nums">{formatCurrency(q.amount)}</span>
                     </div>
                   ))}
                 </div>
@@ -120,14 +120,14 @@ export default function StartWorkflowModal({ isOpen, onClose, requests, onStart 
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-[#DCE7F5] px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-[#F4F8FE]"
+            className="rounded-xl border border-[#E4E6F1] px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-[#F8F7FC]"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={!selectedRequest}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#3B82F6] to-[#14B8A6] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(59,130,246,0.25)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#14B8A6] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(91,33,182,0.25)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Play className="h-3.5 w-3.5" />
             Run Evaluation
