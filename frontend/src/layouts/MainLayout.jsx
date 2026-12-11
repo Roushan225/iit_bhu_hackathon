@@ -1,14 +1,16 @@
 import { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
+import MobileBottomNav from './MobileBottomNav';
 import Sidebar from './Sidebar';
 import TopNav from './TopNav';
 
 export default function MainLayout() {
   const [pinned, setPinned] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const location = useLocation();
 
   return (
-    <div className="flex min-h-screen bg-transparent text-[#13294B]">
+    <div className="flex min-h-screen bg-transparent text-[#0F172A]">
       <Sidebar
         pinned={pinned}
         setPinned={setPinned}
@@ -18,12 +20,14 @@ export default function MainLayout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <TopNav onOpenMobileMenu={() => setMobileOpen(true)} />
-        <main className="flex-1 px-5 py-7 sm:px-8 lg:px-10">
-          <div className="mx-auto max-w-7xl space-y-6">
+        <main className="flex-1 px-4 pt-6 pb-28 sm:px-8 md:py-7 lg:px-10">
+          <div key={location.pathname} className="pp-page-enter mx-auto max-w-6xl space-y-6">
             <Outlet />
           </div>
         </main>
       </div>
+
+      <MobileBottomNav />
     </div>
   );
 }

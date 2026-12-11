@@ -1,7 +1,9 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { ProcurementProvider } from './context/ProcurementContext';
 import MainLayout from './layouts/MainLayout';
+import { PageSkeleton } from './components/common/StateFeedback';
 import Dashboard from './pages/Dashboard';
 import PurchaseRequests from './pages/PurchaseRequests';
 import NewPurchaseRequest from './pages/NewPurchaseRequest';
@@ -10,7 +12,6 @@ import Quotations from './pages/Quotations';
 import Inventory from './pages/Inventory';
 import Finance from './pages/Finance';
 import Compliance from './pages/Compliance';
-import { lazy, Suspense } from 'react';
 import PurchaseOrders from './pages/PurchaseOrders';
 import Approvals from './pages/Approvals';
 import Analytics from './pages/Analytics';
@@ -21,7 +22,14 @@ const AIWorkspace = lazy(() => import('./pages/AIWorkspace'));
 export default function App() {
   return (
     <ProcurementProvider>
-      <Toaster richColors position="top-right" closeButton />
+      <Toaster
+        richColors
+        position="top-right"
+        closeButton
+        toastOptions={{
+          className: 'font-sans rounded-2xl border border-[#E4E6F1] shadow-[0_14px_36px_rgba(30,27,75,0.12)]',
+        }}
+      />
       <BrowserRouter>
         <Routes>
           <Route element={<MainLayout />}>
@@ -33,7 +41,14 @@ export default function App() {
             <Route path="/inventory" element={<Inventory />} />
             <Route path="/finance" element={<Finance />} />
             <Route path="/compliance" element={<Compliance />} />
-            <Route path="/ai-workspace" element={<Suspense fallback={<p role="status">Opening workspace…</p>}><AIWorkspace /></Suspense>} />
+            <Route
+              path="/ai-workspace"
+              element={
+                <Suspense fallback={<PageSkeleton />}>
+                  <AIWorkspace />
+                </Suspense>
+              }
+            />
             <Route path="/purchase-orders" element={<PurchaseOrders />} />
             <Route path="/approvals" element={<Approvals />} />
             <Route path="/analytics" element={<Analytics />} />
