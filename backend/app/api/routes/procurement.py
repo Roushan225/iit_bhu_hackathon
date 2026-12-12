@@ -9,13 +9,23 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.api.auth import require_model_quota, require_reviewer_authorization
+from app.api.auth import (
+    require_authenticated_reviewer,
+    require_model_quota,
+    require_reviewer_authorization,
+)
 from app.agents.procurement import run_procurement_coordinator
 from app.core.config import get_settings
 from app.core.tracing import current_correlation_id, langsmith_trace_context, safe_error_category
 from app.db.session import get_engine
 from app.guardrails.runtime import GuardrailInputError
-from app.schemas.application import IntakeChatRequest, IntakeChatResponse, WorkflowApprovalInput
+from app.schemas.application import (
+    IntakeChatRequest,
+    IntakeChatResponse,
+    ReviewerDecisionInput,
+    WorkflowApprovalInput,
+)
+from app.schemas.auth import ReviewerUser
 from app.schemas.procurement import ProcurementEvaluationRequest, ProcurementEvaluationResponse
 from app.schemas.sourcing import ResumeInput
 from app.services.intake_chat import run_intake_chat
@@ -23,6 +33,7 @@ from app.services.procurement_app import (
     evaluate_saved,
     list_saved_workflows,
     resume_saved_workflow,
+    review_saved_workflow,
 )
 from app.services.rag.embeddings import EmbeddingProviderError
 from app.services.rag.repository import RetrievalDatabaseError
@@ -171,6 +182,36 @@ async def stream_resume_procurement_request(
     return _stream_workflow(_run)
 
 
+@router.post("/requests/{request_id}/review", response_model=ProcurementEvaluationResponse,
+             dependencies=[Depends(require_model_quota)])
+def review_saved_procurement_request(
+    request_id: str,
+    decision: ReviewerDecisionInput,
+    reviewer: ReviewerUser = Depends(require_authenticated_reviewer),
+) -> ProcurementEvaluationResponse:
+    """Record an authenticated reviewer approval or rejection transactionally and issue mock PO."""
+    try:
+        with langsmith_trace_context(get_settings(), "agent", "procurement", "authenticated-review"):
+            with get_engine().begin() as connection:
+                return review_saved_workflow(connection, request_id, decision, reviewer)
+    except HTTPException:
+        raise
+    except GuardrailInputError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Invalid review decision") from None
+    except (SQLAlchemyError, RuntimeError) as exc:
+        logger.error(
+            "Authenticated procurement review failed; correlation_id=%s error_category=%s",
+            current_correlation_id() or "",
+            safe_error_category(exc),
+        )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Could not save authenticated procurement review",
+        ) from exc
+
+
 @router.post("/requests/{request_id}/evaluate-stream", dependencies=[Depends(require_model_quota)])
 async def stream_evaluate_procurement_request(
     request_id: str,
@@ -185,6 +226,36 @@ async def stream_evaluate_procurement_request(
                 return evaluate_saved(connection, request_id, decision, on_event=on_event)
 
     return _stream_workflow(_run)
+
+
+@router.post("/requests/{request_id}/review", response_model=ProcurementEvaluationResponse,
+             dependencies=[Depends(require_model_quota)])
+def review_saved_procurement_request(
+    request_id: str,
+    decision: ReviewerDecisionInput,
+    reviewer: ReviewerUser = Depends(require_authenticated_reviewer),
+) -> ProcurementEvaluationResponse:
+    """Record an authenticated reviewer approval or rejection transactionally and issue mock PO."""
+    try:
+        with langsmith_trace_context(get_settings(), "agent", "procurement", "authenticated-review"):
+            with get_engine().begin() as connection:
+                return review_saved_workflow(connection, request_id, decision, reviewer)
+    except HTTPException:
+        raise
+    except GuardrailInputError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Invalid review decision") from None
+    except (SQLAlchemyError, RuntimeError) as exc:
+        logger.error(
+            "Authenticated procurement review failed; correlation_id=%s error_category=%s",
+            current_correlation_id() or "",
+            safe_error_category(exc),
+        )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Could not save authenticated procurement review",
+        ) from exc
 
 
 def _stream_workflow(

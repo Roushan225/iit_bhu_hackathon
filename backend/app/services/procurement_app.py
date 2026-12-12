@@ -17,11 +17,21 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.agents.procurement import run_procurement_coordinator
 from app.core.config import get_settings
 from app.db.session import get_engine
-from app.schemas.application import WorkflowApprovalInput
+from app.guardrails.policy import (
+    ProcurementProposal,
+    RecordedApproval,
+    quote_for_review,
+    validate_procurement_proposal,
+)
+from app.guardrails.results import Status
+from app.schemas.application import ReviewerDecisionInput, WorkflowApprovalInput
+from app.schemas.auth import ReviewerUser
 from app.schemas.compliance import ComplianceRequirements, ComplianceVendor
 from app.schemas.finance import BudgetSnapshot
 from app.schemas.procurement import (
+    HumanApprovalGate,
     InventorySnapshot,
+    MockPurchaseOrder,
     ProcurementEvaluationRequest,
     ProcurementEvaluationResponse,
     PurchaseRequestDetails,
@@ -290,6 +300,219 @@ def _evaluate_saved_impl(
         }
     )
     return _persist_run(connection, agent_request, enriched)
+
+
+def review_saved_workflow(
+    connection,
+    request_id: str,
+    review_input: ReviewerDecisionInput,
+    reviewer: ReviewerUser,
+) -> ProcurementEvaluationResponse:
+    """Authenticate, re-verify guardrails, consume the pending run once, and persist review/PO."""
+    with logfire.span(
+        "procurement.review_saved_workflow",
+        correlation_id=current_correlation_id() or "",
+        decision=review_input.decision,
+        reviewer_role=reviewer.role,
+    ):
+        request_row = connection.execute(
+            text("SELECT payload FROM public.purchase_requests WHERE request_id=:id FOR UPDATE"),
+            {"id": request_id},
+        ).mappings().first()
+        if request_row is None:
+            raise HTTPException(status_code=404, detail="Purchase request not found in the database")
+
+        latest = connection.execute(
+            text(
+                """SELECT workflow_id, status, request_payload, response_payload, reviewed_run
+                FROM public.procurement_workflows
+                WHERE request_id=:request_id ORDER BY created_at DESC LIMIT 1"""
+            ),
+            {"request_id": request_id},
+        ).mappings().first()
+
+        if latest is not None and latest["reviewed_run"] == review_input.workflow_id:
+            existing_approval = connection.execute(
+                text("SELECT reviewer_id, decision FROM public.procurement_approvals WHERE workflow_id=:wf"),
+                {"wf": review_input.workflow_id},
+            ).mappings().first()
+            if (
+                existing_approval is not None
+                and existing_approval["reviewer_id"] == reviewer.reviewer_id
+                and existing_approval["decision"] == review_input.decision
+            ):
+                return ProcurementEvaluationResponse.model_validate(latest["response_payload"])
+            raise HTTPException(status_code=409, detail="This workflow run has already been decided")
+
+        if latest is None or latest["workflow_id"] != review_input.workflow_id:
+            raise HTTPException(
+                status_code=409,
+                detail="Workflow run does not match the latest pending recommendation; refresh before deciding",
+            )
+
+        reviewed_response = ProcurementEvaluationResponse.model_validate(latest["response_payload"])
+        reviewed_request = ProcurementEvaluationRequest.model_validate(latest["request_payload"])
+        if (
+            reviewed_response.workflow_status != "awaiting_human_approval"
+            or not reviewed_response.recommended_vendor
+        ):
+            raise HTTPException(
+                status_code=409,
+                detail="Only a recommendation awaiting human approval can be decided",
+            )
+
+        recommended_vendor = reviewed_response.recommended_vendor
+        split_plan = (
+            reviewed_response.split_plan
+            if reviewed_response.split_plan is not None and reviewed_response.split_plan.is_split
+            else None
+        )
+        if split_plan is not None:
+            amount = split_plan.total_cost
+            currency = split_plan.currency
+            split_quotes = [quote_for_review(reviewed_request, alloc.vendor_name) for alloc in split_plan.allocations]
+            if any(q is None for q in split_quotes):
+                raise HTTPException(status_code=409, detail="Could not bind reviewed quotes for split order")
+            primary_quote = split_quotes[0]
+            reviewed_quotes_tuple = tuple(q for q in split_quotes if q is not None)
+        else:
+            fin_quote = (
+                next((q for q in reviewed_response.finance.quotes if q.vendor_name == recommended_vendor), None)
+                if reviewed_response.finance
+                else None
+            )
+            if fin_quote is None:
+                raise HTTPException(status_code=409, detail="Financial summary for recommended vendor is missing")
+            amount = fin_quote.calculated_total
+            currency = fin_quote.currency
+            primary_quote = quote_for_review(reviewed_request, recommended_vendor)
+            if primary_quote is None:
+                raise HTTPException(status_code=409, detail="Could not bind reviewed vendor quotation")
+            reviewed_quotes_tuple = None
+
+        fresh_request, _, _ = load_inputs(connection, request_id, WorkflowApprovalInput())
+        recorded_approval = RecordedApproval(
+            purchase_request_id=request_id,
+            vendor_name=recommended_vendor,
+            amount=amount,
+            currency=currency,
+            reviewed_workflow_id=review_input.workflow_id,
+            status=review_input.decision,
+            reviewed_quote=primary_quote,
+            reviewed_quotes=reviewed_quotes_tuple,
+        )
+        proposal = ProcurementProposal(
+            action="create_mock_purchase_order",
+            purchase_request_id=request_id,
+            vendor_name=recommended_vendor,
+            amount=amount,
+            currency=currency,
+        )
+
+        if review_input.decision == "approved":
+            guard_result = validate_procurement_proposal(
+                proposal,
+                fresh_request,
+                reviewed_response,
+                approval=recorded_approval,
+            )
+            if guard_result.status != Status.ALLOW:
+                detail = guard_result.findings[0].message if guard_result.findings else "Procurement terms changed since review"
+                raise HTTPException(status_code=409, detail=detail)
+
+        already_consumed = connection.execute(
+            text("SELECT 1 FROM public.procurement_approvals WHERE workflow_id=:wf"),
+            {"wf": review_input.workflow_id},
+        ).first()
+        if already_consumed is not None:
+            raise HTTPException(status_code=409, detail="This workflow run has already been decided")
+
+        approval_id = f"APR-{date.today().year}-{uuid4().hex[:8].upper()}"
+        connection.execute(
+            text(
+                """INSERT INTO public.procurement_approvals
+                (approval_id, workflow_id, request_id, reviewer_id, reviewer_email,
+                 reviewer_role, decision, vendor_name, amount, currency, notes)
+                VALUES (:approval_id, :workflow_id, :request_id, :reviewer_id, :reviewer_email,
+                 :reviewer_role, :decision, :vendor_name, :amount, :currency, :notes)"""
+            ),
+            {
+                "approval_id": approval_id,
+                "workflow_id": review_input.workflow_id,
+                "request_id": request_id,
+                "reviewer_id": reviewer.reviewer_id,
+                "reviewer_email": reviewer.email,
+                "reviewer_role": reviewer.role,
+                "decision": review_input.decision,
+                "vendor_name": recommended_vendor,
+                "amount": amount,
+                "currency": currency,
+                "notes": review_input.notes.strip(),
+            },
+        )
+
+        if review_input.decision == "approved":
+            mock_po = MockPurchaseOrder(
+                order_id=f"PO-{date.today().year}-{uuid4().hex[:6].upper()}",
+                purchase_request_id=request_id,
+                vendor_name=recommended_vendor,
+                amount=amount,
+                currency=currency,
+                status="mock_created",
+                is_split=bool(split_plan is not None),
+                allocations=(split_plan.allocations if split_plan is not None else []),
+            )
+            final_response = reviewed_response.model_copy(
+                update={
+                    "workflow_status": "mock_purchase_order_created",
+                    "requires_human_approval": False,
+                    "approval": HumanApprovalGate(
+                        status="approved",
+                        message=f"Approved by {reviewer.full_name} ({reviewer.role}).",
+                    ),
+                    "mock_purchase_order": mock_po,
+                }
+            )
+            new_req_status = "PO Generated"
+            new_req_notes = f"Approved by {reviewer.full_name} ({mock_po.order_id})."
+        else:
+            final_response = reviewed_response.model_copy(
+                update={
+                    "workflow_status": "approval_rejected",
+                    "requires_human_approval": False,
+                    "approval": HumanApprovalGate(
+                        status="rejected",
+                        message=f"Rejected by {reviewer.full_name} ({reviewer.role}).",
+                    ),
+                    "mock_purchase_order": None,
+                }
+            )
+            new_req_status = "Rejected"
+            new_req_notes = f"Recommendation rejected by {reviewer.full_name}."
+
+        req_payload = dict(request_row["payload"])
+        req_payload["status"] = new_req_status
+        req_payload["statusNotes"] = new_req_notes
+        connection.execute(
+            text(
+                """UPDATE public.purchase_requests
+                SET status=:status, status_notes=:notes,
+                    payload=CAST(:payload AS jsonb), updated_at=now()
+                WHERE request_id=:id"""
+            ),
+            {
+                "id": request_id,
+                "status": new_req_status,
+                "notes": new_req_notes,
+                "payload": json.dumps(req_payload, default=str),
+            },
+        )
+        return _persist_run(
+            connection,
+            fresh_request,
+            final_response,
+            reviewed_run=review_input.workflow_id,
+        )
 
 
 def _upsert_inventory_stock(connection, request_data: dict, available_stock: int, ref: str) -> None:

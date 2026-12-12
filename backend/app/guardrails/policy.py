@@ -39,6 +39,7 @@ class RecordedApproval(PurchaseTerms):
     reviewed_workflow_id: str = Field(min_length=1, max_length=100)
     status: Literal["approved", "pending", "rejected"]
     reviewed_quote: ResearchQuote
+    reviewed_quotes: tuple[ResearchQuote, ...] | None = None
 
 
 def _terms_match(left: PurchaseTerms, right: PurchaseTerms) -> bool:
@@ -273,12 +274,28 @@ def validate_procurement_proposal(
                 reject(reason, "A required vendor or procurement compliance check did not pass.")
 
     if proposal.action == "create_mock_purchase_order":
+        if is_split_plan and deterministic.split_plan is not None:
+            expected_split_quotes = tuple(
+                quote_for_review(request, alloc.vendor_name)
+                for alloc in deterministic.split_plan.allocations
+            )
+            quotes_match = (
+                approval is not None
+                and approval.reviewed_quotes is not None
+                and all(q is not None for q in expected_split_quotes)
+                and approval.reviewed_quotes == expected_split_quotes
+            )
+        else:
+            quotes_match = (
+                approval is not None
+                and approval.reviewed_quote == quote_for_review(request, proposal.vendor_name)
+            )
         if approval is None or approval.status != "approved":
             reject(Reason.APPROVAL_REQUIRED, "An authenticated human approval is required for a mock purchase order.")
         elif (
             approval.reviewed_workflow_id != deterministic.workflow_run_id
             or not _terms_match(approval, proposal)
-            or approval.reviewed_quote != quote_for_review(request, proposal.vendor_name)
+            or not quotes_match
         ):
             reject(Reason.APPROVAL_MISMATCH, "Human approval does not cover the current workflow and order terms.")
 

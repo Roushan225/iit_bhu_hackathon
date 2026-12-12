@@ -96,6 +96,12 @@ class WorkflowApprovalInput(BaseModel):
     force: bool = False
 
 
+class ReviewerDecisionInput(BaseModel):
+    decision: Literal["approved", "rejected"]
+    workflow_id: str = Field(min_length=1, max_length=60)
+    notes: str = Field(default="", max_length=1000)
+
+
 class IntakeChatMessage(BaseModel):
     role: Literal["user", "assistant"]
     content: str = Field(min_length=1, max_length=4000)
