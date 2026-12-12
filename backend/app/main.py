@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+import os
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -63,7 +64,7 @@ from app.voice.manager import (
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     settings = get_settings()
-    if should_autostart_voice_worker(settings):
+    if not os.getenv("RENDER") and should_autostart_voice_worker(settings):
         start_embedded_voice_worker(settings)
     try:
         yield

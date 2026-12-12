@@ -13,7 +13,11 @@ from livekit.agents import Agent, AgentServer, AgentSession, ModelSettings, Turn
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
-server = AgentServer()
+server = AgentServer(
+    job_executor_type=agents.JobExecutorType.THREAD,
+    num_idle_processes=0,
+    port=0,
+)
 
 
 class ProcurementVoiceAgent(Agent):

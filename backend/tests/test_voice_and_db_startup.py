@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from fastapi.testclient import TestClient
-from livekit.agents import ModelSettings, llm
+from livekit.agents import JobExecutorType, ModelSettings, llm
 from pydantic import SecretStr
 
 from app.core.config import Settings
@@ -14,7 +14,7 @@ from app.guardrails.rate_limit import RateLimiter
 from app.main import app
 from app.services.llm_gateway import get_llm_gateway
 from app.services.procurement_app import _map_compliance_status
-from app.voice.agent import ProcurementVoiceAgent
+from app.voice.agent import ProcurementVoiceAgent, server as voice_agent_server
 from app.voice.manager import (
     has_valid_livekit_config,
     should_autostart_voice_worker,
@@ -156,6 +156,11 @@ class VoiceIntegrationTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(signal_mock.call_count, 2)
         finally:
             stop_embedded_voice_worker()
+
+    def test_voice_agent_uses_thread_executor_without_idle_forked_processes(self):
+        self.assertEqual(voice_agent_server._job_executor_type, JobExecutorType.THREAD)
+        self.assertEqual(voice_agent_server._num_idle_processes, 0)
+        self.assertEqual(voice_agent_server._port, 0)
 
 
 if __name__ == "__main__":
