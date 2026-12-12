@@ -16,8 +16,8 @@ No public frontend or backend deployment URL is configured in this repository. U
 
 | Service | URL |
 | --- | --- |
-| Frontend | Not published in this repository |
-| Backend API | Not published in this repository |
+| Frontend | https://iit-bhu-hackathon.vercel.app/ |
+| Backend API | https://iit-bhu-hackathon.onrender.com |
 | Local API health | `http://localhost:8000/health` |
 | Local API docs | `http://localhost:8000/docs` |
 
