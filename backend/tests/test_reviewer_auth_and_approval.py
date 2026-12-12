@@ -451,6 +451,9 @@ class ReviewerAuthAndApprovalTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(rejected.approval.status, "rejected")
             self.assertEqual(self.conn.requests[req_id]["status"], "Rejected")
 
+    def test_settings_enables_reviewer_self_signup_by_default(self):
+        self.assertTrue(Settings(_env_file=None).allow_reviewer_self_signup)
+
 
 if __name__ == "__main__":
     unittest.main()

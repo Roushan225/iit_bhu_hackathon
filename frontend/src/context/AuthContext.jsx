@@ -15,7 +15,7 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [reviewer, setReviewer] = useState(null);
   const [authLoading, setAuthLoading] = useState(Boolean(getReviewerToken()));
-  const [setupStatus, setSetupStatus] = useState({ has_reviewers: true, self_signup_enabled: false });
+  const [setupStatus, setSetupStatus] = useState({ has_reviewers: true, self_signup_enabled: true });
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const pendingActionRef = useRef(null);
 

@@ -55,7 +55,7 @@ class Settings(BaseSettings):
     cors_origins: str = Field(
         default="http://localhost:5173,http://127.0.0.1:5173,https://iit-bhu-hackathon.vercel.app"
     )
-    allow_reviewer_self_signup: bool = Field(default=False)
+    allow_reviewer_self_signup: bool = Field(default=True)
     reviewer_session_ttl_hours: int = Field(default=12, ge=1, le=168)
     rag_embedding_model: str = Field(default="gemini-embedding-001", pattern=r"^[A-Za-z0-9._-]+$")
     rag_generation_model: str = Field(default="gemini-3.5-flash-lite", pattern=r"^[A-Za-z0-9._-]+$")
