@@ -4,14 +4,18 @@ import {
   CheckCircle2,
   ChevronDown,
   FileText,
+  KeyRound,
   LoaderCircle,
+  LogIn,
   Paperclip,
   Send,
+  ShieldCheck,
   Trash2,
   UploadCloud,
   UserRound,
   X,
 } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import { KnowledgeChatMark } from '../common/Illustrations';
 import {
   generateRagAnswer,
@@ -32,10 +36,10 @@ function formatFileSize(bytes) {
 
 function getErrorMessage(error, action) {
   if (!error?.status) {
-    return `Could not reach the RAG service. Check that the FastAPI backend is running on 127.0.0.1:8000, then try ${action} again.`;
+    return `Could not reach the RAG service. Check that the backend API is running, then try ${action} again.`;
   }
   if (error.status === 401) {
-    return 'The Document API access key is missing or invalid. Enter the key configured for this backend, then retry.';
+    return `Sign in with a reviewer account or enter a Document API access key, then try ${action} again.`;
   }
   if (error.status === 503 && error.message === 'RAG access is not configured') {
     return 'RAG access is not configured on the backend. Ask the project administrator to configure RAG_API_TOKEN.';
@@ -128,6 +132,7 @@ function ChatMessage({ message }) {
 }
 
 export default function RagChatPanel() {
+  const { reviewer, openAuthModal } = useAuth();
   const [messages, setMessages] = useState([
     { id: 'welcome', role: 'assistant', content: WELCOME_MESSAGE, sources: [] },
   ]);
@@ -138,6 +143,7 @@ export default function RagChatPanel() {
   const [uploadError, setUploadError] = useState('');
   const [isUploading, setIsUploading] = useState(false);
   const [accessToken, setAccessToken] = useState(() => getRagAccessToken());
+  const [showCustomKey, setShowCustomKey] = useState(() => Boolean(getRagAccessToken()));
   const sendInProgressRef = useRef(false);
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -338,26 +344,71 @@ export default function RagChatPanel() {
       </section>
 
       <aside className="space-y-4">
-        <section className="rounded-2xl border border-[#DCE3DF] bg-white/85 p-4 shadow-2xs">
-          <label htmlFor="rag-access-token" className="text-xs font-semibold text-[#16231E]">
-            Document API access key
-          </label>
-          <input
-            id="rag-access-token"
-            type="password"
-            autoComplete="current-password"
-            value={accessToken}
-            onChange={(event) => {
-              const nextToken = event.target.value;
-              setAccessToken(nextToken);
-              saveRagAccessToken(nextToken);
-            }}
-            placeholder="Enter the key from the project team"
-            className="mt-2 w-full rounded-lg border border-[#D7E3F2] bg-[#FBFDFF] px-3 py-2 text-xs text-[#16231E] outline-none focus:border-[#8DB8EA] focus:ring-2 focus:ring-[#E2EFE9]"
-          />
-          <p className="mt-2 text-[10px] leading-relaxed text-slate-500">
-            Kept for this browser tab and sent only to the RAG API.
-          </p>
+        <section className="rounded-2xl border border-[#DCE3DF] bg-white/90 p-4 shadow-2xs space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[#16231E]">Document API Access</span>
+            {reviewer && !accessToken && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#CEE2D8] bg-[#EAF3EF] px-2 py-0.5 text-[10px] font-semibold text-[#175240]">
+                <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                Session active
+              </span>
+            )}
+          </div>
+
+          {reviewer && !accessToken ? (
+            <p className="text-xs leading-relaxed text-[#52635D]">
+              Authorized automatically via <strong className="text-[#16231E]">{reviewer.full_name}</strong>&apos;s session for uploading and querying documents.
+            </p>
+          ) : !reviewer && !accessToken ? (
+            <div className="space-y-2.5">
+              <p className="text-xs leading-relaxed text-[#52635D]">
+                Sign in with your reviewer account to upload and chat with procurement documents.
+              </p>
+              <button
+                type="button"
+                onClick={() => openAuthModal()}
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#175240] px-3 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#124133]"
+              >
+                <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+                Sign in to use Document Chat
+              </button>
+            </div>
+          ) : null}
+
+          <div>
+            <button
+              type="button"
+              onClick={() => setShowCustomKey((prev) => !prev)}
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#175240] hover:underline"
+            >
+              <KeyRound className="h-3 w-3" aria-hidden="true" />
+              {showCustomKey ? 'Hide manual API key' : accessToken ? 'Document API key active' : 'Or use a Document API access key'}
+            </button>
+
+            {showCustomKey && (
+              <div className="mt-2">
+                <label htmlFor="rag-access-token" className="sr-only">
+                  Document API access key
+                </label>
+                <input
+                  id="rag-access-token"
+                  type="password"
+                  autoComplete="current-password"
+                  value={accessToken}
+                  onChange={(event) => {
+                    const nextToken = event.target.value;
+                    setAccessToken(nextToken);
+                    saveRagAccessToken(nextToken);
+                  }}
+                  placeholder="Enter RAG_API_TOKEN (optional if signed in)"
+                  className="w-full rounded-lg border border-[#DCE3DF] bg-[#F8FAF9] px-3 py-2 text-xs text-[#16231E] outline-none focus:border-[#175240] focus:ring-2 focus:ring-[#E2EFE9]"
+                />
+                <p className="mt-1.5 text-[10px] leading-relaxed text-slate-500">
+                  Optional override for headless/service tokens; kept only for this browser tab.
+                </p>
+              </div>
+            )}
+          </div>
         </section>
 
         <section className="rounded-[20px] border border-[#CEE2D8] bg-gradient-to-br from-[#EAF3EF] via-[#F7FAF8] to-[#EAF3EF] p-5 shadow-[0_8px_30px_rgba(23,82,64,0.06)]">

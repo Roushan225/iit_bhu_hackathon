@@ -1,4 +1,5 @@
 import { apiRequest } from './apiClient';
+import { getReviewerToken } from './authApi';
 
 const ACCESS_TOKEN_KEY = 'procurepilot.ragAccessToken';
 
@@ -13,9 +14,11 @@ export function saveRagAccessToken(token) {
 }
 
 function withRagAuthorization(options) {
-  const token = getRagAccessToken();
+  const token = getRagAccessToken() || getReviewerToken();
   if (!token) {
-    const error = new Error('Enter the Document API access key before using Procurement Knowledge Chat.');
+    const error = new Error(
+      'Sign in as a reviewer or enter a Document API access key to use Knowledge Chat.'
+    );
     error.status = 401;
     throw error;
   }
@@ -23,6 +26,10 @@ function withRagAuthorization(options) {
     ...options,
     headers: { ...options.headers, Authorization: `Bearer ${token}` },
   };
+}
+
+export function fetchRagHealth() {
+  return apiRequest('/rag/health', withRagAuthorization({ method: 'GET' }));
 }
 
 export function generateRagAnswer(question) {
