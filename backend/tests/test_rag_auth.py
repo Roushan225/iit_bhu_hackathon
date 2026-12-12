@@ -6,6 +6,7 @@ from pydantic import SecretStr
 
 from app.api.auth import require_rag_access
 from app.core.config import Settings
+from app.schemas.auth import ReviewerUser
 
 
 class RagAuthTests(unittest.TestCase):
@@ -46,6 +47,20 @@ class RagAuthTests(unittest.TestCase):
             with self.assertRaises(HTTPException) as raised:
                 require_rag_access(None)
         self.assertEqual(raised.exception.status_code, 401)
+
+    def test_accepts_authenticated_reviewer_session_token(self) -> None:
+        settings = Settings(rag_api_token=SecretStr("test-token-for-unit-tests"))
+        reviewer = ReviewerUser(
+            reviewer_id="REV-1",
+            email="reviewer@example.com",
+            full_name="Priya Sharma",
+            role="procurement_reviewer",
+        )
+        with (
+            patch("app.api.auth.get_settings", return_value=settings),
+            patch("app.api.auth.get_optional_reviewer", return_value=reviewer),
+        ):
+            require_rag_access("Bearer valid-reviewer-session-token")
 
 
 if __name__ == "__main__":

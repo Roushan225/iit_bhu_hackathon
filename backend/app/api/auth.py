@@ -17,23 +17,27 @@ ALLOWED_APPROVER_ROLES = {"procurement_reviewer", "finance_approver", "procureme
 def require_rag_access(authorization: str | None = Header(default=None)) -> None:
     configured_token = get_settings().rag_api_token
     expected_token = configured_token.get_secret_value().strip() if configured_token else ""
+    supplied_token = extract_bearer_token(authorization)
+
+    if expected_token and supplied_token and compare_digest(supplied_token, expected_token):
+        return
+
+    if supplied_token:
+        reviewer = get_optional_reviewer(authorization)
+        if reviewer is not None and reviewer.role in ALLOWED_APPROVER_ROLES:
+            return
+
     if not expected_token:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="RAG access is not configured",
         )
 
-    scheme, separator, supplied_token = (authorization or "").partition(" ")
-    if (
-        not separator
-        or scheme.lower() != "bearer"
-        or not compare_digest(supplied_token.strip(), expected_token)
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="A valid RAG access token is required",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="A valid RAG access token is required",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
 
 
 def extract_bearer_token(authorization: str | None) -> str | None:
