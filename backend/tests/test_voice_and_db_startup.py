@@ -30,6 +30,15 @@ class StartupAndDbTests(unittest.TestCase):
             resp = client.get("/health")
             self.assertEqual(resp.status_code, 200)
 
+    def test_keepalive_ping_routes_support_get_and_head(self):
+        with TestClient(app) as client:
+            for path in ("/", "/ping", "/health", "/api/ping", "/api/health"):
+                get_resp = client.get(path)
+                self.assertEqual(get_resp.status_code, 200)
+                self.assertEqual(get_resp.json(), {"status": "ok"})
+                head_resp = client.head(path)
+                self.assertEqual(head_resp.status_code, 200)
+
     def test_whitespace_database_url_raises_runtime_error(self):
         get_engine.cache_clear()
         try:

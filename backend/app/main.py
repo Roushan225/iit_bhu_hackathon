@@ -36,7 +36,7 @@ class _CorsFastAPI(FastAPI):
             "allow_origins": allowed_origins,
             "allow_origin_regex": r"^https?://(localhost|127\.0\.0\.1):\d+$",
             "allow_credentials": False,
-            "allow_methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+            "allow_methods": ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
             "allow_headers": ["Authorization", "Content-Type", "Accept", "Idempotency-Key"],
         }
 
@@ -96,7 +96,11 @@ async def safe_validation_error(_: Request, exc: RequestValidationError) -> JSON
     })
 
 
-@app.get("/health", tags=["system"])
+@app.api_route("/", methods=["GET", "HEAD"], tags=["system"])
+@app.api_route("/ping", methods=["GET", "HEAD"], tags=["system"])
+@app.api_route("/health", methods=["GET", "HEAD"], tags=["system"])
+@app.api_route("/api/ping", methods=["GET", "HEAD"], tags=["system"])
+@app.api_route("/api/health", methods=["GET", "HEAD"], tags=["system"])
 def health_check() -> dict[str, str]:
     return {"status": "ok"}
 
