@@ -77,7 +77,110 @@ function SourceList({ sources }) {
   );
 }
 
-function ChatMessage({ message }) {
+function renderInlineBold(text) {
+  const parts = String(text || '').split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, index) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return <strong key={index} className="font-semibold text-[#16231E]">{part.slice(2, -2)}</strong>;
+    }
+    return <span key={index}>{part}</span>;
+  });
+}
+
+function formatStructuredSegment(body) {
+  const cleaned = body.replace(/^[•\-*]\s+/, '').trim();
+  const colonIdx = cleaned.indexOf(':');
+  if (colonIdx > 1 && colonIdx <= 32 && !cleaned.slice(0, colonIdx).includes('.')) {
+    return (
+      <>
+        <strong className="font-semibold text-[#16231E]">{cleaned.slice(0, colonIdx + 1)}</strong>{' '}
+        <span>{cleaned.slice(colonIdx + 1).trim()}</span>
+      </>
+    );
+  }
+  return <span>{cleaned}</span>;
+}
+
+function StructuredAnswerContent({ content, sources, onFollowUp }) {
+  const text = String(content || '').trim();
+  const sourceByLabel = new Map((sources || []).map((src) => [src.source_label, src]));
+
+  // Detect cited factual segments such as "... [S1]. ... [S2]."
+  const citedSegments = [];
+  const citationRegex = /([\s\S]+?)\s*(\[S\d+\])(?:\s*[.!?])?(?=\s|$)/g;
+  let match;
+  let lastIndex = 0;
+  while ((match = citationRegex.exec(text)) !== null) {
+    const body = match[1].replace(/^\.\s*/, '').trim();
+    const label = match[2].slice(1, -1);
+    if (body) citedSegments.push({ body, label });
+    lastIndex = citationRegex.lastIndex;
+  }
+
+  if (citedSegments.length >= 1 && !text.slice(lastIndex).trim()) {
+    return (
+      <ul className="space-y-2 text-sm leading-relaxed">
+        {citedSegments.map((item, idx) => {
+          const sourceInfo = sourceByLabel.get(item.label);
+          return (
+            <li
+              key={`${item.label}-${idx}`}
+              className="flex items-start justify-between gap-2.5 rounded-xl border border-[#EAF0ED] bg-[#FBFDFC] px-3 py-2"
+            >
+              <div className="min-w-0 flex-1 break-words text-[#26364D]">
+                {formatStructuredSegment(item.body)}
+              </div>
+              <span
+                title={sourceInfo?.filename || item.label}
+                className="mt-0.5 shrink-0 rounded-full border border-[#CEE2D8] bg-[#EAF3EF] px-2 py-0.5 text-[10px] font-bold text-[#175240]"
+              >
+                {item.label}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+
+  // Detect clarification / structured bullet prompt lines
+  const lines = text.split('\n').map((line) => line.trim()).filter(Boolean);
+  const bulletLines = lines.filter((line) => /^[-•*]\s+/.test(line));
+  if (bulletLines.length >= 2) {
+    return (
+      <div className="space-y-2.5 text-sm leading-relaxed">
+        {lines.map((line, idx) => {
+          if (!/^[-•*]\s+/.test(line)) {
+            return (
+              <p key={idx} className="font-medium text-[#16231E]">
+                {renderInlineBold(line)}
+              </p>
+            );
+          }
+          const rawOption = line.replace(/^[-•*]\s+/, '').trim();
+          const plainOption = rawOption.replace(/\*\*/g, '');
+          const labelPart = plainOption.split(/[:—]/)[0].trim();
+          const isOther = /something else/i.test(labelPart);
+          return (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => onFollowUp?.(isOther ? '' : `What is the ${labelPart.toLowerCase()}?`)}
+              className="flex w-full items-start gap-2 rounded-xl border border-[#DCE3DF] bg-[#F8FAF9] px-3 py-2 text-left text-xs text-[#26364D] transition hover:border-[#175240]/40 hover:bg-[#EAF3EF]/70"
+            >
+              <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#175240]" />
+              <span className="flex-1">{renderInlineBold(rawOption)}</span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  return <div className="whitespace-pre-wrap break-words text-sm leading-relaxed">{text}</div>;
+}
+
+function ChatMessage({ message, onFollowUp }) {
   const isUser = message.role === 'user';
 
   return (
@@ -100,7 +203,15 @@ function ChatMessage({ message }) {
               : 'rounded-bl-md border border-[#DCE3DF] bg-white text-[#26364D]'
         }`}
       >
-        <div className="whitespace-pre-wrap break-words text-sm leading-relaxed">{message.content}</div>
+        {isUser || message.isError ? (
+          <div className="whitespace-pre-wrap break-words text-sm leading-relaxed">{message.content}</div>
+        ) : (
+          <StructuredAnswerContent
+            content={message.content}
+            sources={message.sources}
+            onFollowUp={onFollowUp}
+          />
+        )}
         {!isUser && <SourceList sources={message.sources} />}
         {!isUser && message.timings && (
           <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-400">
@@ -137,13 +248,14 @@ export default function RagChatPanel() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages, isSending]);
 
-  const sendQuestion = async () => {
-    const trimmedQuestion = question.trim();
+  const sendQuestion = async (overrideText) => {
+    const rawText = typeof overrideText === 'string' ? overrideText : question;
+    const trimmedQuestion = rawText.trim();
     if (!trimmedQuestion || sendInProgressRef.current) return;
 
     sendInProgressRef.current = true;
     setIsSending(true);
-    setQuestion('');
+    if (typeof overrideText !== 'string') setQuestion('');
     setMessages((current) => [
       ...current,
       { id: `user-${Date.now()}`, role: 'user', content: trimmedQuestion },
@@ -285,7 +397,19 @@ export default function RagChatPanel() {
         </header>
 
         <div className="flex-1 space-y-5 overflow-y-auto bg-[#F8FAF9] px-4 py-5 sm:px-6" aria-live="polite">
-          {messages.map((message) => <ChatMessage key={message.id} message={message} />)}
+          {messages.map((message) => (
+            <ChatMessage
+              key={message.id}
+              message={message}
+              onFollowUp={(nextPrompt) => {
+                if (!nextPrompt) {
+                  document.getElementById('rag-question')?.focus();
+                  return;
+                }
+                void sendQuestion(nextPrompt);
+              }}
+            />
+          ))}
           {isSending && (
             <div className="flex items-end gap-2.5">
               <KnowledgeChatMark className="h-8 w-8 shrink-0" />
