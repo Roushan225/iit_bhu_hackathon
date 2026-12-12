@@ -7,7 +7,7 @@ import shutil
 
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
 
-from app.api.auth import require_model_quota, require_rag_access
+from app.api.auth import require_model_quota
 from app.core.config import Settings, get_settings
 from app.guardrails.runtime import GuardrailInputError, screen_model_text
 from app.schemas.rag import (
@@ -36,7 +36,7 @@ router = APIRouter(prefix="/api/rag", tags=["rag-ingestion"])
 
 @router.post(
     "/ingest",
-    dependencies=[Depends(require_rag_access), Depends(require_model_quota)],
+    dependencies=[Depends(require_model_quota)],
     response_model=IngestResponse,
     status_code=status.HTTP_201_CREATED,
     responses={
@@ -81,7 +81,7 @@ async def ingest_document(response: Response, file: UploadFile = File(...)) -> I
 @router.get(
     "/health",
     response_model=RagHealthResponse,
-    dependencies=[Depends(require_rag_access), Depends(require_model_quota)],
+    dependencies=[Depends(require_model_quota)],
 )
 async def rag_health() -> RagHealthResponse:
     settings = get_settings()
@@ -120,7 +120,7 @@ async def rag_health() -> RagHealthResponse:
 @router.post(
     "/retrieve",
     response_model=RetrievalResponse,
-    dependencies=[Depends(require_rag_access), Depends(require_model_quota)],
+    dependencies=[Depends(require_model_quota)],
 )
 async def retrieve_documents(request: RetrievalRequest) -> RetrievalResponse:
     """Find relevant stored chunks; this endpoint does not generate answers."""
@@ -158,7 +158,7 @@ async def retrieve_documents(request: RetrievalRequest) -> RetrievalResponse:
 @router.post(
     "/generate",
     response_model=GenerationResponse,
-    dependencies=[Depends(require_rag_access), Depends(require_model_quota)],
+    dependencies=[Depends(require_model_quota)],
 )
 async def generate_rag_answer(request: GenerationRequest) -> GenerationResponse:
     """Generate a grounded answer from retrieved context, without tools or actions."""

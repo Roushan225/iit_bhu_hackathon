@@ -2,10 +2,12 @@ import unittest
 from unittest.mock import patch
 
 from fastapi import HTTPException
+from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from app.api.auth import require_rag_access
 from app.core.config import Settings
+from app.main import app
 from app.schemas.auth import ReviewerUser
 
 
@@ -61,6 +63,28 @@ class RagAuthTests(unittest.TestCase):
             patch("app.api.auth.get_optional_reviewer", return_value=reviewer),
         ):
             require_rag_access("Bearer valid-reviewer-session-token")
+
+
+class PublicRagRoutesTests(unittest.TestCase):
+    def test_rag_routes_allow_unauthenticated_access(self) -> None:
+        with (
+            patch("app.api.routes.rag.generate_answer", return_value={
+                "answer": "Public access works.",
+                "sources": [],
+                "timings": {
+                    "retrieval_latency_ms": 0.0,
+                    "generation_latency_ms": 0.0,
+                    "total_pipeline_latency_ms": 0.0,
+                },
+            }),
+            TestClient(app) as client,
+        ):
+            response = client.post(
+                "/api/rag/generate",
+                json={"question": "In the uploaded documents: How many quotes are required?", "top_k": 5},
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["answer"], "Public access works.")
 
 
 if __name__ == "__main__":
