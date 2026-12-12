@@ -76,16 +76,11 @@ The microphone button in **New Purchase Request → Chat with Agent** starts a L
 
 1. Create a LiveKit Cloud project and copy its **WebSocket URL**, **API key**, and **API secret** into `backend/.env` as `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET`. The URL starts with `wss://`. Keep the secret out of the frontend and Git.
 2. Install backend dependencies with `uv pip install -r requirements.txt` inside `backend/.venv` (or run the backend setup above).
-3. In a **third terminal**, start the voice worker. If your terminal prompt already ends in `backend`, run only these commands (do not `cd backend` again):
+3. Start the FastAPI backend (`uvicorn app.main:app --reload`) and the frontend as usual — no separate third terminal is needed. When `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` are configured, the FastAPI backend automatically starts and stops the `procurepilot-voice` worker (`VOICE_WORKER_AUTOSTART=true` by default).
 
-   ```bash
-   source .venv/bin/activate
-   python -m app.voice.agent start
-   ```
+   If you prefer running the worker separately (for example with `lk agent dev --deployment production app/voice/agent.py` or `python -m app.voice.agent start`), set `VOICE_WORKER_AUTOSTART=false` in `backend/.env`.
 
-   For auto-reload, install the LiveKit CLI (`brew install livekit-cli` on macOS), then run `lk agent dev --deployment production app/voice/agent.py` from `backend/`. The `--deployment production` option is needed because the app's token dispatch targets the default production agent; the CLI's plain `dev` command uses an isolated development deployment. The older `python -m app.voice.agent dev` command still works but prints a deprecation warning.
-
-4. Keep the FastAPI server and frontend running, open the New Purchase Request page, click the microphone, allow browser microphone access, and speak. Click the microphone again or **End voice conversation** to disconnect. Typing still works in the same chat.
+4. Open the New Purchase Request page, click the microphone, allow browser microphone access, and speak. Click the microphone again or **End voice conversation** to disconnect. Typing still works in the same chat.
 
 The worker uses LiveKit Inference for speech recognition and speech synthesis, so separate STT/TTS provider keys are not needed. LiveKit usage may incur project charges. Voice requires the backend, worker, and browser to reach the same LiveKit project. The `/api/voice/session` token route follows the app's existing demo-only, unauthenticated API model; add user authentication and rate limiting before a public production deployment. The browser should use `localhost` or HTTPS for microphone permission.
 

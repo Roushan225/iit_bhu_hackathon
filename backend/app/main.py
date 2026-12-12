@@ -41,12 +41,21 @@ from app.api.routes.vendor_research import router as vendor_research_router
 from app.api.routes.voice import router as voice_router
 from app.db.session import get_engine
 from app.services.llm_gateway import close_llm_gateway
+from app.voice.manager import (
+    should_autostart_voice_worker,
+    start_embedded_voice_worker,
+    stop_embedded_voice_worker,
+)
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    settings = get_settings()
+    if should_autostart_voice_worker(settings):
+        start_embedded_voice_worker(settings)
     try:
         yield
     finally:
+        stop_embedded_voice_worker()
         await close_llm_gateway()
 
 

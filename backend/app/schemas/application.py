@@ -126,6 +126,7 @@ class IntakeDbContext(BaseModel):
     max_unit_price: float | None = None
     available_specs: list[str] = Field(default_factory=list)
     suggested_items: list[str] = Field(default_factory=list)
+    ambiguous_items: list[str] = Field(default_factory=list)
 
 
 class IntakeChatRequest(BaseModel):
@@ -141,3 +142,9 @@ class IntakeChatResponse(BaseModel):
     db_context: IntakeDbContext
     final_prompt: str | None = None
     ready_to_submit: bool = False
+    quick_replies: list[str] = Field(default_factory=list)
+    clarification_needed: bool = False
+    ambiguous_items: list[str] = Field(default_factory=list)
+    validation_issues: list[str] = Field(default_factory=list)
+    estimated_total: Decimal | None = None
+    currency: str = "INR"

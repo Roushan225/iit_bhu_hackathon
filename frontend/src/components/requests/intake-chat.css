@@ -347,6 +347,134 @@
   min-height: 0;
 }
 
+.intake-workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.intake-chat-column {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.intake-preview-rail {
+  display: none;
+  flex-direction: column;
+  width: 310px;
+  flex: none;
+  padding: 20px;
+  border-left: 1px solid #E5ECE8;
+  background: linear-gradient(180deg, #FBFDFC 0%, #F4F8F6 100%);
+  overflow-y: auto;
+}
+
+@media (min-width: 1024px) {
+  .intake-preview-rail {
+    display: flex;
+  }
+}
+
+.intake-preview-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.intake-preview-eyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #175240;
+}
+
+.intake-preview-header h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: #16231E;
+}
+
+.intake-preview-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #EAF1ED;
+  color: #134234;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.intake-preview-badge.is-ready {
+  background: #175240;
+  color: #ffffff;
+}
+
+.intake-preview-actions {
+  margin-top: auto;
+  padding-top: 16px;
+}
+
+.intake-validation-banner {
+  padding: 9px 14px;
+  border: 1px solid #FDE68A;
+  border-radius: 14px;
+  background: #FFFBEB;
+  color: #92400E;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.intake-quick-replies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.intake-quick-chip {
+  min-height: 36px;
+  padding: 6px 13px;
+  border: 1px solid #D3E1DA;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #16231E;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.intake-quick-chip:hover:not(:disabled) {
+  border-color: #175240;
+  background: #F1F7F4;
+  color: #134234;
+}
+
+.intake-quick-chip:focus-visible {
+  outline: 2px solid #175240;
+  outline-offset: 2px;
+}
+
+.intake-quick-chip.is-primary {
+  border-color: #175240;
+  background: #175240;
+  color: #ffffff;
+}
+
+.intake-quick-chip.is-primary:hover:not(:disabled) {
+  background: #134234;
+  color: #ffffff;
+}
+
+.intake-quick-chip:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .intake-form-view {
   flex: 1;
   min-height: 0;
