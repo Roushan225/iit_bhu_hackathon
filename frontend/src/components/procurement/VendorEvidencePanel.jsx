@@ -12,6 +12,17 @@ function DecisionIcon({ decision }) {
   return <Clock className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />;
 }
 
+function CheckLabel(check) {
+  if (typeof check === 'string') return check;
+  if (!check || typeof check !== 'object') return '';
+  return check.message || check.code || '';
+}
+
+function CheckRef(check) {
+  if (!check || typeof check !== 'object') return null;
+  return check.evidence_reference || null;
+}
+
 export default function VendorEvidencePanel({
   vendorDecisions = [],
   excludedVendors = [],
@@ -86,7 +97,12 @@ export default function VendorEvidencePanel({
                         key={idx}
                         className="rounded-lg border border-rose-200/80 bg-white px-2.5 py-1.5 text-xs text-rose-800"
                       >
-                        <strong className="font-semibold">Failed:</strong> {check}
+                        <strong className="font-semibold">Failed:</strong> {CheckLabel(check)}
+                        {CheckRef(check) && (
+                          <code className="ml-1.5 rounded bg-rose-50 px-1.5 py-0.5 font-mono text-[10px] text-rose-700">
+                            {CheckRef(check)}
+                          </code>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -99,7 +115,12 @@ export default function VendorEvidencePanel({
                         key={idx}
                         className="rounded-lg border border-amber-200/80 bg-white px-2.5 py-1.5 text-xs text-amber-800"
                       >
-                        <strong className="font-semibold">Review:</strong> {check}
+                        <strong className="font-semibold">Review:</strong> {CheckLabel(check)}
+                        {CheckRef(check) && (
+                          <code className="ml-1.5 rounded bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] text-amber-800">
+                            {CheckRef(check)}
+                          </code>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -113,7 +134,7 @@ export default function VendorEvidencePanel({
                         className="inline-flex items-center gap-1 rounded-md border border-teal-200/80 bg-teal-50/70 px-2 py-0.5 text-[11px] font-medium text-teal-800"
                       >
                         <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
-                        {check}
+                        {CheckLabel(check)}
                       </span>
                     ))}
                   </div>
