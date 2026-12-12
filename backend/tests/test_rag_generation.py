@@ -310,6 +310,50 @@ class RagRetrievalInstrumentationTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("CGPA: 9.27 / 10 · Data Structures, Theory of Computation [S1].", result["answer"])
         self.assertEqual(result["sources"][0]["filename"], "candidate_resume.pdf")
 
+    async def test_ambiguous_single_term_asks_grounded_clarification(self) -> None:
+        from pydantic import SecretStr
+
+        match = {
+            "document_id": "00000000-0000-0000-0000-000000000004",
+            "filename": "student_resume.pdf",
+            "chunk_index": 0,
+            "page_number": 1,
+            "chunk_text": "SOMENATH GORAI\nLanguages: Python, TypeScript\nBrainware University",
+            "similarity_score": 0.58,
+        }
+        retrieval = {
+            "results": [match],
+            "timings": {
+                "embedding_generation_ms": 1.0,
+                "database_search_ms": 1.0,
+                "total_retrieval_ms": 2.0,
+            },
+        }
+        settings = Settings(
+            _env_file=None,
+            litellm_master_key=None,
+            gemini_api_key=SecretStr("test-gemini-key"),
+        )
+        clarification_text = (
+            'Exactly what do you mean by "name"? Are you referring to:\n'
+            "- **Student name**: Somenath Gorai\n"
+            "- **Programming language name**: Python, TypeScript\n"
+            "- **University name**: Brainware University\n"
+            "- **Something else** — please specify your exact question."
+        )
+        with (
+            patch("app.services.rag.generation.retrieve_chunks", new=AsyncMock(return_value=retrieval)),
+            patch(
+                "app.services.rag.generation._generate_with_gemini_direct_sync",
+                return_value=clarification_text,
+            ) as direct_gemini,
+        ):
+            result = await generate_answer("In the uploaded documents: name?", top_k=5, settings=settings)
+
+        direct_gemini.assert_called_once()
+        self.assertIn('Exactly what do you mean by "name"?', result["answer"])
+        self.assertEqual(result["sources"], [])
+
 
 if __name__ == "__main__":
     unittest.main()
