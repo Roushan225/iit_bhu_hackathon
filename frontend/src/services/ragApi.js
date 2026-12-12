@@ -37,7 +37,7 @@ export function generateRagAnswer(question) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      question: `According to the uploaded procurement documents, answer using only those documents. Quote complete sentences verbatim and place each source label at the end of its sentence: ${question}`,
+      question: `In the uploaded documents: ${question}`,
       top_k: 5,
     }),
   }));
