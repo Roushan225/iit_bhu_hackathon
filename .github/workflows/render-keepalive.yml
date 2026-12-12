@@ -1,0 +1,52 @@
+name: Render Keep-Alive
+
+on:
+  schedule:
+    - cron: "4,14,24,34,44,54 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: render-keepalive
+  cancel-in-progress: true
+
+jobs:
+  health-check:
+    name: health-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping Render public health endpoint
+        shell: bash
+        run: |
+          set -uo pipefail
+          URL="https://iit-bhu-hackathon.onrender.com/health"
+          TIMESTAMP="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+          BODY_FILE="$(mktemp)"
+          trap 'rm -f "$BODY_FILE"' EXIT
+
+          METRICS="$(curl -sS -X GET \
+            --connect-timeout 10 \
+            --max-time 25 \
+            -o "$BODY_FILE" \
+            -w "%{http_code} %{time_total}" \
+            "$URL")"
+          CURL_EXIT=$?
+
+          HTTP_STATUS="${METRICS%% *}"
+          DURATION="${METRICS##* }"
+          if [ -z "$METRICS" ]; then
+            HTTP_STATUS="000"
+            DURATION="n/a"
+          fi
+
+          BODY="$(head -c 512 "$BODY_FILE" | tr '\r\n' ' ')"
+
+          echo "timestamp_utc=${TIMESTAMP} http_status=${HTTP_STATUS} duration_seconds=${DURATION} curl_exit=${CURL_EXIT}"
+          echo "response_body=${BODY}"
+
+          if [ "$CURL_EXIT" -ne 0 ] || [ "$HTTP_STATUS" != "200" ]; then
+            echo "::error::Render health check failed (http_status=${HTTP_STATUS}, curl_exit=${CURL_EXIT})"
+            exit 1
+          fi
