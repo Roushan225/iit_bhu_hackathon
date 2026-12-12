@@ -390,7 +390,7 @@ def review_saved_workflow(
                 raise HTTPException(status_code=409, detail="Could not bind reviewed vendor quotation")
             reviewed_quotes_tuple = None
 
-        fresh_request, _, _ = load_inputs(connection, request_id, WorkflowApprovalInput())
+        fresh_request, _, fresh_pending = load_inputs(connection, request_id, WorkflowApprovalInput())
         recorded_approval = RecordedApproval(
             purchase_request_id=request_id,
             vendor_name=recommended_vendor,
@@ -417,7 +417,27 @@ def review_saved_workflow(
                 approval=recorded_approval,
             )
             if guard_result.status != Status.ALLOW:
-                detail = guard_result.findings[0].message if guard_result.findings else "Procurement terms changed since review"
+                target_names = (
+                    {alloc.vendor_name.casefold() for alloc in split_plan.allocations}
+                    if split_plan is not None
+                    else {recommended_vendor.casefold()}
+                )
+                pending_reasons = [
+                    f"{cand.vendor_name}: {cand.reason}"
+                    for cand in fresh_pending
+                    if cand.vendor_name.casefold() in target_names and cand.reason
+                ]
+                if pending_reasons:
+                    detail = (
+                        f"Selected offer is no longer eligible ({'; '.join(pending_reasons)}). "
+                        "Re-evaluate this request to refresh eligible suppliers."
+                    )
+                else:
+                    detail = (
+                        guard_result.findings[0].message
+                        if guard_result.findings
+                        else "Procurement terms changed since review"
+                    )
                 raise HTTPException(status_code=409, detail=detail)
 
         already_consumed = connection.execute(

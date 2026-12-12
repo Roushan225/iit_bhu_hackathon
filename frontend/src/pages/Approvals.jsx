@@ -10,7 +10,7 @@ import PageHeader from '../components/common/PageHeader';
 import { EmptyState, ErrorBanner, LoadingSkeleton } from '../components/common/StateFeedback';
 import SplitPlanCard from '../components/procurement/SplitPlanCard';
 import VendorEvidencePanel from '../components/procurement/VendorEvidencePanel';
-import { fetchWorkflowHistory, reviewSavedWorkflow } from '../services/procurementApi';
+import { evaluateSavedRequest, fetchWorkflowHistory, reviewSavedWorkflow } from '../services/procurementApi';
 
 export default function Approvals() {
   const { reviewer, openAuthModal, signOut } = useAuth();
@@ -75,6 +75,28 @@ export default function Approvals() {
     }
 
     await executeDecision();
+  };
+
+  const reevaluate = async (workflow) => {
+    const requestId = workflow.response?.purchase_request_id || workflow.requestId;
+    if (!requestId) return;
+    setWorkingId(workflow.workflowId);
+    setDecisionError('');
+    try {
+      const updated = await evaluateSavedRequest(requestId, null, { force: true });
+      toast.success(
+        updated.recommended_vendor
+          ? `Re-evaluated: ${updated.recommended_vendor}`
+          : 'Request re-evaluated with latest supplier availability.'
+      );
+      await load();
+    } catch (err) {
+      const message = `Could not re-evaluate request: ${err.message || 'The server returned an error.'}`;
+      toast.error(message);
+      setDecisionError(message);
+    } finally {
+      setWorkingId(null);
+    }
   };
 
   // History arrives newest first. A later decision supersedes an earlier pending run.
@@ -228,6 +250,14 @@ export default function Approvals() {
                   </div>
 
                   <div className="flex shrink-0 flex-wrap items-center gap-2.5 lg:pt-1">
+                    <Button
+                      variant="secondary"
+                      disabled={Boolean(workingId)}
+                      onClick={() => reevaluate(item)}
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      Re-evaluate
+                    </Button>
                     <Button
                       variant="danger"
                       disabled={Boolean(workingId)}
