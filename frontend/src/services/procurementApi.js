@@ -1,4 +1,5 @@
 import { API_BASE_URL, apiRequest } from './apiClient';
+import { reviewerAuthHeaders } from './authApi';
 
 export function evaluateSavedRequest(requestId, humanApproval = null, options = {}) {
   const { workflowId = null, force = false } = options;
@@ -80,6 +81,21 @@ export function streamEvaluateSavedRequest(requestId, humanApproval = null, opti
     body,
     onEvent
   );
+}
+
+export function reviewSavedWorkflow(requestId, { decision, workflowId, notes = '' }) {
+  return apiRequest(`/agents/procurement/requests/${encodeURIComponent(requestId)}/review`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...reviewerAuthHeaders(),
+    },
+    body: JSON.stringify({
+      decision,
+      workflow_id: workflowId,
+      notes,
+    }),
+  });
 }
 
 export function resumeWorkflow(requestId, payload) {

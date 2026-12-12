@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Bot, CheckCircle2, ClipboardCheck, RefreshCw, ShieldCheck, Store, XCircle } from 'lucide-react';
+import { ArrowRight, Bot, CheckCircle2, ClipboardCheck, LogIn, RefreshCw, ShieldCheck, Store, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
+import { useAuth } from '../context/AuthContext';
 import Badge from '../components/common/Badge';
 import Button from '../components/common/Button';
 import { Card } from '../components/common/Card';
@@ -9,9 +10,10 @@ import PageHeader from '../components/common/PageHeader';
 import { EmptyState, ErrorBanner, LoadingSkeleton } from '../components/common/StateFeedback';
 import SplitPlanCard from '../components/procurement/SplitPlanCard';
 import VendorEvidencePanel from '../components/procurement/VendorEvidencePanel';
-import { evaluateSavedRequest, fetchWorkflowHistory } from '../services/procurementApi';
+import { fetchWorkflowHistory, reviewSavedWorkflow } from '../services/procurementApi';
 
 export default function Approvals() {
+  const { reviewer, openAuthModal, signOut } = useAuth();
   const [workflows, setWorkflows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [workingId, setWorkingId] = useState(null);
@@ -38,25 +40,41 @@ export default function Approvals() {
   const decide = async (workflow, decision) => {
     const requestId = workflow.response?.purchase_request_id;
     if (!requestId) return;
-    setWorkingId(workflow.workflowId);
-    setDecisionError('');
-    try {
-      const updated = await evaluateSavedRequest(requestId, decision, { workflowId: workflow.workflowId });
-      if (decision === 'approved' && updated.mock_purchase_order) {
-        toast.success(`Approved! Mock PO ${updated.mock_purchase_order.order_id} created.`);
-      } else {
-        toast.info('Recommendation rejected.');
+
+    const executeDecision = async () => {
+      setWorkingId(workflow.workflowId);
+      setDecisionError('');
+      try {
+        const updated = await reviewSavedWorkflow(requestId, {
+          decision,
+          workflowId: workflow.workflowId,
+        });
+        if (decision === 'approved' && updated.mock_purchase_order) {
+          toast.success(`Approved! Mock PO ${updated.mock_purchase_order.order_id} created.`);
+        } else {
+          toast.info('Recommendation rejected.');
+        }
+        await load();
+      } catch (err) {
+        if (err.status === 401) {
+          await signOut(true);
+          openAuthModal(() => executeDecision());
+          return;
+        }
+        const message = `Could not save this decision: ${err.message || 'The server returned an error.'}`;
+        toast.error(message);
+        setDecisionError(message);
+      } finally {
+        setWorkingId(null);
       }
-      await load();
-    } catch (err) {
-      const message = err.status === 403 && err.message === 'Authenticated procurement review is unavailable'
-        ? 'Reviewer authentication is not available, so this decision was not saved.'
-        : `Could not save this decision: ${err.message || 'The server returned an error.'}`;
-      toast.error(message);
-      setDecisionError(message);
-    } finally {
-      setWorkingId(null);
+    };
+
+    if (!reviewer) {
+      openAuthModal(() => executeDecision());
+      return;
     }
+
+    await executeDecision();
   };
 
   // History arrives newest first. A later decision supersedes an earlier pending run.
@@ -89,6 +107,27 @@ export default function Approvals() {
 
       {loadError && <ErrorBanner title="Could not load approvals" message={loadError} onRetry={load} />}
       {decisionError && <ErrorBanner title="Could not save decision" message={decisionError} onRetry={load} />}
+
+      {!reviewer ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#CEE2D8] bg-[#EAF3EF] px-5 py-3.5 text-xs text-[#16231E]">
+          <div className="flex items-center gap-2.5">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-[#175240]" aria-hidden="true" />
+            <span>
+              Sign in as a verified reviewer to approve purchase orders or reject recommendations.
+            </span>
+          </div>
+          <Button variant="primary" size="sm" onClick={() => openAuthModal()}>
+            <LogIn className="h-3.5 w-3.5" />
+            Reviewer Sign In
+          </Button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E5EAE7] bg-white px-5 py-2.5 text-xs text-[#52635D]">
+          <span>
+            Authenticated reviewer: <strong className="text-[#16231E]">{reviewer.full_name}</strong> ({reviewer.role.replaceAll('_', ' ')})
+          </span>
+        </div>
+      )}
 
       {!loadError && loading && (
         <Card>

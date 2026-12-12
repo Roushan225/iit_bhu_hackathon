@@ -40,6 +40,8 @@ export function getStatusVariant(status) {
       'completed',
       'delivered',
       'po generated',
+      'mock created',
+      'mock_created',
       'mock purchase order created',
       'fulfilled from inventory',
       'internal inventory available',

@@ -1,7 +1,9 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'sonner';
+import { AuthProvider } from './context/AuthContext';
 import { ProcurementProvider } from './context/ProcurementContext';
+import ReviewerAuthModal from './components/auth/ReviewerAuthModal';
 import MainLayout from './layouts/MainLayout';
 import { PageSkeleton } from './components/common/StateFeedback';
 import Dashboard from './pages/Dashboard';
@@ -28,8 +30,10 @@ if (typeof window !== 'undefined' && window.location.pathname !== '/') {
 
 export default function App() {
   return (
-    <ProcurementProvider>
-      <Toaster
+    <AuthProvider>
+      <ProcurementProvider>
+        <ReviewerAuthModal />
+        <Toaster
         richColors
         position="top-right"
         closeButton
@@ -72,6 +76,7 @@ export default function App() {
           </Route>
         </Routes>
       </BrowserRouter>
-    </ProcurementProvider>
+      </ProcurementProvider>
+    </AuthProvider>
   );
 }

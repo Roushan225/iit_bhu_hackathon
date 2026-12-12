@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Boxes, CircleDollarSign, ClipboardCheck, Store } from 'lucide-react';
 import { toast } from 'sonner';
+import { useAuth } from '../context/AuthContext';
 import { useProcurement } from '../context/ProcurementContext';
 import RagChatPanel from '../components/ai-workspace/RagChatPanel';
 import AgentPipeline from '../components/ai-workspace/AgentPipeline';
@@ -10,6 +11,7 @@ import SplitPlanCard from '../components/procurement/SplitPlanCard';
 import VendorEvidencePanel from '../components/procurement/VendorEvidencePanel';
 import {
   fetchWorkflowHistory,
+  reviewSavedWorkflow,
   streamEvaluateSavedRequest,
   streamResumeWorkflow,
 } from '../services/procurementApi';
@@ -327,6 +329,7 @@ function InlineIntervention({ requestId, result, vendors, busy, onResumeStream, 
 }
 
 function Evaluation({ requestId, initialError, vendors, autoRun, onAutoConsumed }) {
+  const { reviewer, openAuthModal, signOut } = useAuth();
   const [runs, setRuns] = useState([]);
   const [selected, setSelected] = useState('');
   const [loading, setLoading] = useState(true);
@@ -418,6 +421,59 @@ function Evaluation({ requestId, initialError, vendors, autoRun, onAutoConsumed 
       }
     },
     [requestId, handleStreamEvent, notifyOutcome]
+  );
+
+  const runAuthenticatedReview = useCallback(
+    async (decision, { workflowId }) => {
+      const executeReview = async () => {
+        setWorking(true);
+        setError('');
+        setLogs((prev) => [
+          ...prev,
+          {
+            time: nowTimeLabel(),
+            status: 'running',
+            message: `Recording authenticated ${decision} decision…`,
+          },
+        ]);
+        try {
+          const updatedResult = await reviewSavedWorkflow(requestId, { decision, workflowId });
+          setLogs((prev) => [
+            ...prev,
+            {
+              time: nowTimeLabel(),
+              status: 'done',
+              message: `Completed: ${workflowLabels[updatedResult.workflow_status] || updatedResult.workflow_status}`,
+            },
+          ]);
+          setRuns((previous) => [
+            { workflowId: updatedResult.workflow_run_id, response: updatedResult },
+            ...previous,
+          ]);
+          setSelected('');
+          notifyOutcome(updatedResult, decision);
+        } catch (err) {
+          if (err.status === 401) {
+            await signOut(true);
+            openAuthModal(() => executeReview());
+            return;
+          }
+          setError(err.message);
+          toast.error(err.message);
+          setLogs((prev) => [...prev, { time: nowTimeLabel(), status: 'error', message: err.message }]);
+        } finally {
+          setWorking(false);
+        }
+      };
+
+      if (!reviewer) {
+        openAuthModal(() => executeReview());
+        return;
+      }
+
+      await executeReview();
+    },
+    [requestId, reviewer, openAuthModal, signOut, notifyOutcome]
   );
 
   const runStreamedResume = useCallback(
@@ -567,17 +623,17 @@ function Evaluation({ requestId, initialError, vendors, autoRun, onAutoConsumed 
                   disabled={busy}
                   className="review-primary"
                   onClick={() =>
-                    runStreamedEvaluation('approved', { workflowId: result.workflow_run_id })
+                    runAuthenticatedReview('approved', { workflowId: result.workflow_run_id })
                   }
                 >
-                  Approve mock order
+                  {reviewer ? 'Approve mock order' : 'Sign in & approve order'}
                 </button>
                 <button
                   type="button"
                   disabled={busy}
                   className="review-secondary"
                   onClick={() =>
-                    runStreamedEvaluation('rejected', { workflowId: result.workflow_run_id })
+                    runAuthenticatedReview('rejected', { workflowId: result.workflow_run_id })
                   }
                 >
                   Reject recommendation

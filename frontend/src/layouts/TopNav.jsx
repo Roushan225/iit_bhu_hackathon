@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ClipboardCheck, Menu, Search } from 'lucide-react';
+import { ClipboardCheck, LogIn, LogOut, Menu, Search, UserCheck } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useProcurement } from '../context/ProcurementContext';
 import { NAV_ITEMS } from './Sidebar';
 
@@ -16,6 +17,7 @@ const EXTRA_TITLES = {
 export default function TopNav({ mobileMenuOpen = false, onOpenMobileMenu }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const { reviewer, openAuthModal, signOut } = useAuth();
   const { vendors, purchaseRequests, inventory } = useProcurement();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -207,12 +209,36 @@ export default function TopNav({ mobileMenuOpen = false, onOpenMobileMenu }) {
           <span>Approvals</span>
         </Link>
 
-        <span
-          aria-hidden="true"
-          className="hidden h-8 w-8 items-center justify-center rounded-full bg-[#175240] text-[11px] font-bold text-white shadow-xs sm:inline-flex"
-        >
-          PP
-        </span>
+        {reviewer ? (
+          <div className="flex items-center gap-2">
+            <span
+              title={`${reviewer.full_name} (${reviewer.role})`}
+              className="hidden items-center gap-1.5 rounded-xl border border-[#CEE2D8] bg-[#EAF3EF] px-2.5 py-1.5 text-xs font-semibold text-[#175240] sm:inline-flex"
+            >
+              <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="max-w-[120px] truncate">{reviewer.full_name}</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => signOut()}
+              title="Sign out"
+              aria-label="Sign out"
+              className="pp-pill-chip inline-flex items-center gap-1 rounded-xl border border-[#DCE3DF] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#52635D] shadow-2xs hover:text-[#BE123C]"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden md:inline">Sign out</span>
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => openAuthModal()}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#175240] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#124133]"
+          >
+            <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Sign in</span>
+          </button>
+        )}
       </div>
     </header>
   );
