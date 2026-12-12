@@ -264,6 +264,52 @@ class RagRetrievalInstrumentationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["answer"], "Languages: Python, TypeScript, SQL [S1].")
         self.assertEqual(result["sources"][0]["filename"], "candidate_resume.docx")
 
+    async def test_wrapped_bullet_and_double_period_citation_ground_cleanly(self) -> None:
+        from pydantic import SecretStr
+
+        match = {
+            "document_id": "00000000-0000-0000-0000-000000000003",
+            "filename": "candidate_resume.pdf",
+            "chunk_index": 0,
+            "page_number": 1,
+            "chunk_text": (
+                "A C H I E V E M E N T S\n"
+                "• Top 10 Finalist — national\nlevel engineering event.\n"
+                "CGPA: 9.27 / 10 · Data Structures, Theory of\nComputation"
+            ),
+            "similarity_score": 0.78,
+        }
+        retrieval = {
+            "results": [match],
+            "timings": {
+                "embedding_generation_ms": 1.0,
+                "database_search_ms": 1.0,
+                "total_retrieval_ms": 2.0,
+            },
+        }
+        settings = Settings(
+            _env_file=None,
+            litellm_master_key=None,
+            gemini_api_key=SecretStr("test-gemini-key"),
+        )
+        with (
+            patch("app.services.rag.generation.retrieve_chunks", new=AsyncMock(return_value=retrieval)),
+            patch(
+                "app.services.rag.generation._generate_with_gemini_direct_sync",
+                return_value=(
+                    "• Top 10 Finalist — national level engineering event. [S1]. "
+                    "CGPA: 9.27 / 10 · Data Structures, Theory of Computation [S1]."
+                ),
+            ),
+        ):
+            result = await generate_answer(
+                "In the uploaded documents: What is his CGPA and achievements?", top_k=5, settings=settings
+            )
+
+        self.assertNotEqual(result["answer"], ABSTENTION_ANSWER)
+        self.assertIn("CGPA: 9.27 / 10 · Data Structures, Theory of Computation [S1].", result["answer"])
+        self.assertEqual(result["sources"][0]["filename"], "candidate_resume.pdf")
+
 
 if __name__ == "__main__":
     unittest.main()

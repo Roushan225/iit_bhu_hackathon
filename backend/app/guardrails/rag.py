@@ -61,6 +61,7 @@ class RagResult(TextResult):
 _STRUCTURED_LINE = re.compile(
     r"^(?:[•●▪◦]\s*|[-*]\s+|[A-Z][A-Za-z0-9 /&+.-]{1,35}:\s|[A-Z][A-Z0-9 &/.-]{2,}$)"
 )
+_HEADING_LINE = re.compile(r"^[A-Z][A-Z0-9 &/.-]{2,}$")
 
 
 def _split_structured_block(block: str) -> list[str]:
@@ -70,7 +71,7 @@ def _split_structured_block(block: str) -> list[str]:
     groups: list[list[str]] = [[lines[0]]]
     for line in lines[1:]:
         prev = groups[-1][-1]
-        if _STRUCTURED_LINE.match(line) or _STRUCTURED_LINE.match(prev):
+        if _STRUCTURED_LINE.match(line) or _HEADING_LINE.match(prev):
             groups.append([line])
         else:
             groups[-1].append(line)
