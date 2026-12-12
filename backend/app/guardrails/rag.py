@@ -58,8 +58,32 @@ class RagResult(TextResult):
     cited_labels: tuple[str, ...] = ()
 
 
+_STRUCTURED_LINE = re.compile(
+    r"^(?:[•●▪◦]\s*|[-*]\s+|[A-Z][A-Za-z0-9 /&+.-]{1,35}:\s|[A-Z][A-Z0-9 &/.-]{2,}$)"
+)
+
+
+def _split_structured_block(block: str) -> list[str]:
+    lines = [line.strip() for line in block.splitlines() if line.strip()]
+    if len(lines) <= 1:
+        return [block.strip()] if block.strip() else []
+    groups: list[list[str]] = [[lines[0]]]
+    for line in lines[1:]:
+        prev = groups[-1][-1]
+        if _STRUCTURED_LINE.match(line) or _STRUCTURED_LINE.match(prev):
+            groups.append([line])
+        else:
+            groups[-1].append(line)
+    return ["\n".join(group) for group in groups]
+
+
 def _sentences(text: str) -> list[str]:
-    return [part.strip() for part in _SENTENCE.split(text) if part.strip()]
+    parts: list[str] = []
+    for part in _SENTENCE.split(text):
+        stripped = part.strip()
+        if stripped:
+            parts.extend(_split_structured_block(stripped))
+    return parts
 
 
 def _normalized(text: str) -> str:

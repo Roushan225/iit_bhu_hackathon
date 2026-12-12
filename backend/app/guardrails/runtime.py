@@ -8,7 +8,7 @@ from .privacy import redact_sensitive
 from .rag import asserts_live_state
 
 _DOCUMENT_TERMS = re.compile(
-    r"\b(?:policy|policies|contracts?|guidelines?|procedures?|rules?|requirements?|handbook|manual|documents?)\b"
+    r"\b(?:policy|policies|contracts?|guidelines?|procedures?|rules?|requirements?|handbook|manual|documents?|resumes?|cvs?|files?|reports?|uploaded)\b"
     r"|\b(?:approval threshold|minimum bid count|how many (?:bids|quotes|quotations) (?:are required|do (?:i|we) need))\b",
     re.I,
 )

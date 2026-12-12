@@ -217,6 +217,53 @@ class RagRetrievalInstrumentationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["answer"], "Two competitive quotes are required [S1].")
         self.assertEqual(result["sources"][0]["source_label"], "S1")
 
+    async def test_structured_multiline_chunk_strips_wrapper_and_answers(self) -> None:
+        from pydantic import SecretStr
+
+        match = {
+            "document_id": "00000000-0000-0000-0000-000000000002",
+            "filename": "candidate_resume.docx",
+            "chunk_index": 1,
+            "page_number": 1,
+            "chunk_text": (
+                "EDUCATION\n"
+                "B.Tech in Computer Science\n"
+                "TECHNICAL SKILLS\n"
+                "Languages: Python, TypeScript, SQL\n"
+                "Frontend: React 18, Vite"
+            ),
+            "similarity_score": 0.72,
+        }
+        retrieval = {
+            "results": [match],
+            "timings": {
+                "embedding_generation_ms": 1.0,
+                "database_search_ms": 1.0,
+                "total_retrieval_ms": 2.0,
+            },
+        }
+        settings = Settings(
+            _env_file=None,
+            litellm_master_key=None,
+            gemini_api_key=SecretStr("test-gemini-key"),
+        )
+        with (
+            patch("app.services.rag.generation.retrieve_chunks", new=AsyncMock(return_value=retrieval)) as mock_retrieve,
+            patch(
+                "app.services.rag.generation._generate_with_gemini_direct_sync",
+                return_value="Languages: Python, TypeScript, SQL [S1].",
+            ) as direct_gemini,
+        ):
+            result = await generate_answer(
+                "In the uploaded documents: What skills are listed?", top_k=5, settings=settings
+            )
+
+        mock_retrieve.assert_awaited_once_with("What skills are listed?", top_k=5, settings=settings)
+        prompt_sent = direct_gemini.call_args.args[0]
+        self.assertIn("Languages: Python, TypeScript, SQL", prompt_sent)
+        self.assertEqual(result["answer"], "Languages: Python, TypeScript, SQL [S1].")
+        self.assertEqual(result["sources"][0]["filename"], "candidate_resume.docx")
+
 
 if __name__ == "__main__":
     unittest.main()
