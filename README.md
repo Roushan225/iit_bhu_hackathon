@@ -489,7 +489,7 @@ The repository's current boundaries point to these follow-up items:
 
 ## 👥 Team & Credits
 
-The Git history records these author names (roles are not inferred): Somenath Gorai, Roushan225, Roushan Kumar, Mehndi-Hassan28, sanobar-sana, and Sana :). Some names may be aliases for the same contributor; the project maintainers can consolidate and add role descriptions.
+The Git history records these author names (roles are not inferred): Somenath Gorai, Roushan225, Mehndi-Hassan28 and sanobar-sana. 
 
 ---
 
