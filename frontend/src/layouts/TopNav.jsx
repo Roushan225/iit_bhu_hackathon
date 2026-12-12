@@ -25,7 +25,7 @@ export default function TopNav({ mobileMenuOpen = false, onOpenMobileMenu }) {
 
   const currentPageLabel =
     EXTRA_TITLES[location.pathname] ||
-    NAV_ITEMS.find((item) => (item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to)))
+    NAV_ITEMS.find((item) => (item.to === '/dashboard' ? location.pathname === '/dashboard' : location.pathname.startsWith(item.to)))
       ?.label ||
     'ProcurePilot';
 

@@ -5,7 +5,7 @@ import { Bot, CheckSquare, LayoutGrid, Package, Plus } from 'lucide-react';
 const APPROVAL_SEEN_KEY = 'procurepilot.mobileApprovalsSeen';
 
 const LEFT_TABS = [
-  { id: 'overview', label: 'Overview', to: '/', icon: LayoutGrid, end: true },
+  { id: 'overview', label: 'Overview', to: '/dashboard', icon: LayoutGrid, end: true },
   { id: 'workspace', label: 'Agents', to: '/ai-workspace', icon: Bot },
 ];
 

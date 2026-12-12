@@ -18,7 +18,7 @@ export const NAV_SECTIONS = [
   {
     title: 'Procurement Flow',
     items: [
-      { label: 'Overview', to: '/', icon: LayoutGrid, end: true },
+      { label: 'Overview', to: '/dashboard', icon: LayoutGrid, end: true },
       { label: 'New Request', to: '/requests/new', icon: FilePlus2 },
       { label: 'AI Workspace', to: '/ai-workspace', icon: Bot },
       { label: 'Approvals', to: '/approvals', icon: CheckSquare },
