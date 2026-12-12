@@ -30,6 +30,12 @@ function getTimeGreeting() {
   return 'Good evening';
 }
 
+function formatMetricCount(count, loading, error) {
+  if (error) return '—';
+  if (loading) return '…';
+  return count;
+}
+
 export default function Dashboard() {
   const navigate = useNavigate();
   const {
@@ -61,10 +67,11 @@ export default function Dashboard() {
     ['active', 'approved', 'preferred'].includes(String(v.status || '').toLowerCase())
   ).length;
 
-  const hasDirectoryError = Boolean(vendorsError || inventoryError || quotationsError);
+  const hasDirectoryError = Boolean(requestsError || vendorsError || inventoryError || quotationsError);
+  const directoryErrorMessage = requestsError || vendorsError || inventoryError || quotationsError;
 
   const handleRetryDirectories = () => {
-    loadPurchaseRequests();
+    if (requestsError) loadPurchaseRequests();
     if (vendorsError) loadVendors();
     if (inventoryError) loadInventory();
     if (quotationsError) loadQuotations();
@@ -197,13 +204,31 @@ export default function Dashboard() {
 
             <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-[#5E6D67]">
               <span>
-                <strong className="font-bold text-[#16231E] tabular-nums">{activeVendors}</strong> Active vendors
+                <strong
+                  className={`font-bold tabular-nums ${vendorsError ? 'text-rose-700' : 'text-[#16231E]'}`}
+                  title={vendorsError || undefined}
+                >
+                  {formatMetricCount(activeVendors, vendorsLoading, vendorsError)}
+                </strong>{' '}
+                Active vendors
               </span>
               <span>
-                <strong className="font-bold text-[#16231E] tabular-nums">{pendingRequests}</strong> Pending reviews
+                <strong
+                  className={`font-bold tabular-nums ${requestsError ? 'text-rose-700' : 'text-[#16231E]'}`}
+                  title={requestsError || undefined}
+                >
+                  {formatMetricCount(pendingRequests, requestsLoading, requestsError)}
+                </strong>{' '}
+                Pending reviews
               </span>
               <span>
-                <strong className="font-bold text-[#16231E] tabular-nums">{inventory.length}</strong> Tracked SKUs
+                <strong
+                  className={`font-bold tabular-nums ${inventoryError ? 'text-rose-700' : 'text-[#16231E]'}`}
+                  title={inventoryError || undefined}
+                >
+                  {formatMetricCount(inventory.length, inventoryLoading, inventoryError)}
+                </strong>{' '}
+                Tracked SKUs
               </span>
             </div>
           </div>
@@ -217,7 +242,7 @@ export default function Dashboard() {
       {hasDirectoryError && (
         <ErrorBanner
           title="Some directory counts could not be loaded"
-          message={vendorsError || inventoryError || quotationsError}
+          message={directoryErrorMessage}
           onRetry={handleRetryDirectories}
         />
       )}
@@ -226,28 +251,34 @@ export default function Dashboard() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           title="Purchase Requests"
-          value={requestsError ? '—' : requestsLoading ? '…' : purchaseRequests.length}
-          subtitle={`${pendingRequests} pending or under review`}
+          value={formatMetricCount(purchaseRequests.length, requestsLoading, requestsError)}
+          subtitle={
+            requestsError
+              ? 'Request status unavailable'
+              : requestsLoading
+              ? 'Loading request status…'
+              : `${pendingRequests} pending or under review`
+          }
           icon={ClipboardList}
           accent="navy"
         />
         <StatCard
           title="Vendors"
-          value={vendorsError ? '—' : vendorsLoading ? '…' : vendors.length}
+          value={formatMetricCount(vendors.length, vendorsLoading, vendorsError)}
           subtitle="Registered supplier records"
           icon={Store}
           accent="teal"
         />
         <StatCard
           title="Inventory Items"
-          value={inventoryError ? '—' : inventoryLoading ? '…' : inventory.length}
+          value={formatMetricCount(inventory.length, inventoryLoading, inventoryError)}
           subtitle="Active warehouse SKUs"
           icon={Boxes}
           accent="sky"
         />
         <StatCard
           title="Quotations"
-          value={quotationsError ? '—' : quotationsLoading ? '…' : quotations.length}
+          value={formatMetricCount(quotations.length, quotationsLoading, quotationsError)}
           subtitle="Saved vendor quote offers"
           icon={FilePlus2}
           accent="amber"

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Modal from '../common/Modal';
 import { FormField, SelectInput, TextAreaInput, TextInput } from '../common/FormControls';
 import { ErrorBanner } from '../common/StateFeedback';
@@ -40,6 +40,7 @@ export default function InventoryForm({ isOpen, onClose, initialItem = null, exi
   const [form, setForm] = useState(() => buildFormState(initialItem, suppliers));
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
+  const formRef = useRef(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -110,6 +111,7 @@ export default function InventoryForm({ isOpen, onClose, initialItem = null, exi
     e.preventDefault();
     if (!validate()) {
       setFormError('Please review the highlighted fields below.');
+      formRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
       return;
     }
 
@@ -140,11 +142,31 @@ export default function InventoryForm({ isOpen, onClose, initialItem = null, exi
       title={isEditing ? `Edit Inventory Item — ${initialItem.id}` : 'Add Inventory Item'}
       subtitle="Inventory changes are saved to the connected procurement database."
       maxWidth="max-w-2xl"
+      constrained
+      lockScroll
+      footer={(
+        <>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl border border-[#DCE3DF] px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-[#F5F8F6]"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            form="inventory-item-form"
+            className="rounded-xl bg-gradient-to-r from-[#1B5E4A] to-[#175240] px-5 py-2 text-xs font-semibold text-white hover:brightness-105"
+          >
+            {isEditing ? 'Save Changes' : 'Add Inventory Item'}
+          </button>
+        </>
+      )}
     >
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <form ref={formRef} id="inventory-item-form" onSubmit={handleSubmit} className="space-y-4" noValidate>
         {formError && <ErrorBanner title="Validation error" message={formError} />}
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
           <FormField label="Product Name" required error={errors.productName}>
             <TextInput
               placeholder="e.g., Enterprise Developer Laptop 16&quot;"
@@ -162,7 +184,7 @@ export default function InventoryForm({ isOpen, onClose, initialItem = null, exi
           </FormField>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
           <FormField label="Category" required>
             <SelectInput value={form.category} onChange={(e) => updateField('category', e.target.value)}>
               {INVENTORY_CATEGORIES.map((cat) => (
@@ -206,7 +228,7 @@ export default function InventoryForm({ isOpen, onClose, initialItem = null, exi
           />
         </FormField>
 
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:grid-cols-4 sm:gap-4">
           <FormField label="Available Qty" required error={errors.availableQuantity}>
             <TextInput
               type="number"
@@ -253,21 +275,6 @@ export default function InventoryForm({ isOpen, onClose, initialItem = null, exi
           />
         </FormField>
 
-        <div className="flex justify-end gap-2.5 border-t border-[#E8EFEA] pt-4">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl border border-[#DCE3DF] px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-[#F5F8F6]"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            className="rounded-xl bg-gradient-to-r from-[#1B5E4A] to-[#175240] px-5 py-2 text-xs font-semibold text-white hover:brightness-105"
-          >
-            {isEditing ? 'Save Changes' : 'Add Inventory Item'}
-          </button>
-        </div>
       </form>
     </Modal>
   );
