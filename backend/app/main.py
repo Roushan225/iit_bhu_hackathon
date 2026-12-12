@@ -32,6 +32,7 @@ class _CorsFastAPI(FastAPI):
         # Keep CORS outside Starlette's error middleware so unhandled 500s retain CORS headers.
         return CORSMiddleware(super().build_middleware_stack(), **self._cors_options)
 
+from app.api.routes.auth import router as auth_router
 from app.api.routes.compliance import router as compliance_router
 from app.api.routes.application_data import router as application_data_router
 from app.api.routes.finance import router as finance_router
@@ -62,6 +63,7 @@ async def lifespan(_: FastAPI):
 app = _CorsFastAPI(title="ProcurePilot API", version="0.1.0", lifespan=lifespan)
 configure_logfire(app=app)
 app.add_middleware(CorrelationIdMiddleware)
+app.include_router(auth_router)
 app.include_router(rag_router)
 app.include_router(application_data_router)
 app.include_router(finance_router)
