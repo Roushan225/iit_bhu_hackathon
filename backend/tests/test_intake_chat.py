@@ -2,6 +2,7 @@ import io
 import json
 import unittest
 from datetime import date, timedelta
+from decimal import Decimal
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
@@ -333,6 +334,250 @@ class IntakeChatTests(unittest.TestCase):
                     json={"messages": [{"role": "user", "content": "Need 2 laptops"}]},
                 )
             self.assertEqual(r422.status_code, 422)
+
+    def test_multi_turn_asks_concise_related_questions_and_calculates_total(self):
+        settings = Settings(gemini_api_key=None)
+        conn = _FakeConnection()
+
+        t1 = run_intake_chat(
+            conn,
+            IntakeChatRequest(messages=[IntakeChatMessage(role="user", content="Need 10 Business Laptops 16GB RAM")]),
+            settings,
+        )
+        self.assertEqual(t1.stage, "gathering")
+        self.assertNotIn("estimatedUnitPrice", t1.reply)
+        self.assertNotIn("requiredDeliveryDate", t1.reply)
+        self.assertIn("budget", t1.reply.casefold())
+        self.assertNotIn("requester", t1.reply.casefold())
+        self.assertTrue(any("Delivery" in chip for chip in t1.quick_replies))
+
+        t2 = run_intake_chat(
+            conn,
+            IntakeChatRequest(
+                messages=[
+                    IntakeChatMessage(role="user", content="Need 10 Business Laptops 16GB RAM"),
+                    IntakeChatMessage(role="user", content="Target budget ₹72000 per unit, delivery in 20 days"),
+                ],
+                draft=t1.draft,
+            ),
+            settings,
+        )
+        self.assertEqual(t2.stage, "gathering")
+        self.assertEqual(t2.estimated_total, Decimal("720000.00"))
+        self.assertEqual(t2.draft.itemName, "Business Laptop")
+        self.assertEqual(t2.draft.quantity, 10)
+        self.assertIn("requester", t2.reply.casefold())
+
+        t3 = run_intake_chat(
+            conn,
+            IntakeChatRequest(
+                messages=[IntakeChatMessage(role="user", content="My name is Aarav Sharma")],
+                draft=t2.draft,
+            ),
+            settings,
+        )
+        self.assertEqual(t3.stage, "confirming")
+        self.assertTrue(t3.ready_to_submit)
+        self.assertEqual(t3.estimated_total, Decimal("720000.00"))
+        self.assertIn("Confirm & launch", t3.quick_replies)
+
+    def test_user_corrections_update_existing_draft_cleanly(self):
+        settings = Settings(gemini_api_key=None)
+        conn = _FakeConnection()
+        initial_draft = IntakeDraft(
+            itemName="Business Laptop",
+            category="IT Infrastructure",
+            quantity=10,
+            estimatedUnitPrice=Decimal("75000"),
+            requiredDeliveryDate=date.today() + timedelta(days=25),
+            requestedBy="Aarav Sharma",
+        )
+
+        c1 = run_intake_chat(
+            conn,
+            IntakeChatRequest(
+                messages=[IntakeChatMessage(role="user", content="change quantity to 15 and update budget to 60000")],
+                draft=initial_draft,
+            ),
+            settings,
+        )
+        self.assertEqual(c1.draft.quantity, 15)
+        self.assertEqual(c1.draft.estimatedUnitPrice, Decimal("60000"))
+        self.assertEqual(c1.estimated_total, Decimal("900000.00"))
+        self.assertEqual(c1.draft.requestedBy, "Aarav Sharma")
+        self.assertEqual(c1.stage, "confirming")
+
+        c2 = run_intake_chat(
+            conn,
+            IntakeChatRequest(
+                messages=[IntakeChatMessage(role="user", content="change item to USB-C 65W Dock, need delivery in 12 days")],
+                draft=c1.draft,
+            ),
+            settings,
+        )
+        self.assertEqual(c2.draft.itemName, "Usb-C 65W Dock")
+        self.assertEqual(c2.draft.requiredDeliveryDate, date.today() + timedelta(days=12))
+        self.assertEqual(c2.draft.quantity, 15)
+        self.assertTrue(c2.draft.title.startswith("15x "))
+
+    def test_ambiguous_catalogue_match_triggers_clarification(self):
+        class _AmbiguousConn(_FakeConnection):
+            def execute(self, statement, params=None):
+                sql = str(statement)
+                if "SELECT DISTINCT item_key FROM public.supplier_offers" in sql:
+                    return _Result(["office monitor 27-inch", "studio monitor 32-inch", "business laptop"])
+                return super().execute(statement, params)
+
+        settings = Settings(gemini_api_key=None)
+        conn = _AmbiguousConn()
+        turn1 = run_intake_chat(
+            conn,
+            IntakeChatRequest(messages=[IntakeChatMessage(role="user", content="Need 5 monitors")]),
+            settings,
+        )
+        self.assertTrue(turn1.clarification_needed)
+        self.assertEqual(turn1.draft.quantity, 5)
+        self.assertEqual(turn1.draft.itemName, "")
+        self.assertEqual(turn1.ambiguous_items, ["Office Monitor 27-Inch", "Studio Monitor 32-Inch"])
+        self.assertEqual(turn1.quick_replies, ["Office Monitor 27-Inch", "Studio Monitor 32-Inch"])
+
+        turn2 = run_intake_chat(
+            conn,
+            IntakeChatRequest(
+                messages=[IntakeChatMessage(role="user", content="Office Monitor 27-Inch")],
+                draft=turn1.draft,
+            ),
+            settings,
+        )
+        self.assertFalse(turn2.clarification_needed)
+        self.assertEqual(turn2.draft.itemName, "Office Monitor 27-Inch")
+        self.assertEqual(turn2.draft.quantity, 5)
+
+    def test_invalid_values_report_friendly_issues_without_mutating_valid_draft(self):
+        settings = Settings(gemini_api_key=None)
+        conn = _FakeConnection()
+        valid_draft = IntakeDraft(
+            itemName="Business Laptop",
+            quantity=8,
+            estimatedUnitPrice=Decimal("70000"),
+            requiredDeliveryDate=date.today() + timedelta(days=15),
+        )
+
+        res = run_intake_chat(
+            conn,
+            IntakeChatRequest(
+                messages=[
+                    IntakeChatMessage(
+                        role="user",
+                        content="change quantity to -5, budget 0, delivery 2020-01-10",
+                    )
+                ],
+                draft=valid_draft,
+            ),
+            settings,
+        )
+        self.assertEqual(res.stage, "gathering")
+        self.assertEqual(res.draft.quantity, 8)
+        self.assertEqual(res.draft.estimatedUnitPrice, Decimal("70000"))
+        self.assertEqual(res.draft.requiredDeliveryDate, valid_draft.requiredDeliveryDate)
+        self.assertTrue(any("Quantity" in issue for issue in res.validation_issues))
+        self.assertTrue(any("budget" in issue.casefold() for issue in res.validation_issues))
+        self.assertTrue(any("past" in issue.casefold() for issue in res.validation_issues))
+
+    def test_safe_gemini_conversational_reply_preserved_while_unsafe_rejected(self):
+        settings = Settings(gemini_api_key="synthetic-key")
+        conn = _FakeConnection()
+        extracted = IntakeDraft(itemName="Business Laptop", quantity=4)
+
+        with patch(
+            "app.services.intake_chat._call_gemini_intake",
+            return_value=(extracted, "Got it — 4 Business Laptops. What target unit budget and delivery date work for you?"),
+        ):
+            safe_res = run_intake_chat(
+                conn,
+                IntakeChatRequest(messages=[IntakeChatMessage(role="user", content="Need 4 laptops")]),
+                settings,
+            )
+        self.assertEqual(
+            safe_res.reply,
+            "Got it — 4 Business Laptops. What target unit budget and delivery date work for you?",
+        )
+
+        with patch(
+            "app.services.intake_chat._call_gemini_intake",
+            return_value=(extracted, "Please provide estimatedUnitPrice and requestedBy."),
+        ):
+            guarded_res = run_intake_chat(
+                conn,
+                IntakeChatRequest(messages=[IntakeChatMessage(role="user", content="Need 4 laptops")]),
+                settings,
+            )
+        self.assertNotIn("estimatedUnitPrice", guarded_res.reply)
+        self.assertNotIn("requestedBy", guarded_res.reply)
+
+    def test_intake_chat_stream_emits_structured_quick_replies_and_total(self):
+        settings = Settings(gemini_api_key=None)
+        conn = _FakeConnection()
+        delivery_date = (date.today() + timedelta(days=14)).isoformat()
+        with TestClient(app) as client:
+            with (
+                patch("app.api.routes.procurement.get_engine") as engine,
+                patch("app.api.routes.procurement.get_settings", return_value=settings),
+            ):
+                engine.return_value.connect.return_value.__enter__.return_value = conn
+                response = client.post(
+                    "/api/agents/procurement/intake-chat-stream",
+                    json={
+                        "messages": [
+                            {
+                                "role": "user",
+                                "content": f"Need 5 Business Laptops budget 60000 per unit delivery {delivery_date} requested by Priya Nair",
+                            }
+                        ]
+                    },
+                )
+        self.assertEqual(response.status_code, 200)
+        events = [
+            json.loads(line[len("data: "):])
+            for line in response.text.splitlines()
+            if line.startswith("data: ")
+        ]
+        event_types = [e["type"] for e in events]
+        self.assertIn("status", event_types)
+        self.assertIn("db_context", event_types)
+        self.assertIn("delta", event_types)
+        self.assertIn("complete", event_types)
+        complete_payload = next(e["response"] for e in events if e["type"] == "complete")
+        self.assertEqual(complete_payload["stage"], "confirming")
+        self.assertEqual(complete_payload["estimated_total"], "300000.00")
+        self.assertIn("Confirm & launch", complete_payload["quick_replies"])
+
+    def test_generic_questions_skip_llm_wait_and_respond_immediately(self):
+        settings = Settings(gemini_api_key="synthetic-key")
+        conn = _FakeConnection()
+
+        with patch("app.services.intake_chat._call_gemini_intake") as mock_gemini:
+            greet = run_intake_chat(
+                conn,
+                IntakeChatRequest(messages=[IntakeChatMessage(role="user", content="hi")]),
+                settings,
+            )
+            help_res = run_intake_chat(
+                conn,
+                IntakeChatRequest(messages=[IntakeChatMessage(role="user", content="how does this work?")]),
+                settings,
+            )
+            browse_res = run_intake_chat(
+                conn,
+                IntakeChatRequest(messages=[IntakeChatMessage(role="user", content="what items are available?")]),
+                settings,
+            )
+            mock_gemini.assert_not_called()
+
+        self.assertIn("ProcurePilot", greet.reply)
+        self.assertTrue(len(greet.quick_replies) >= 3)
+        self.assertIn("summary", help_res.reply.casefold())
+        self.assertIn("Business Laptop", browse_res.quick_replies)
 
 
 if __name__ == "__main__":

@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from app.core.config import get_settings
 from app.api.auth import require_model_quota
+from app.voice.manager import ensure_embedded_voice_worker_running
 
 router = APIRouter(prefix="/api/voice", tags=["voice"])
 VOICE_AGENT_NAME = "procurepilot-voice"
@@ -30,6 +31,8 @@ def create_voice_session() -> VoiceSession:
         raise HTTPException(status_code=503, detail="LiveKit voice is not configured on the backend")
     if not url.startswith(("wss://", "ws://")):
         raise HTTPException(status_code=503, detail="LIVEKIT_URL must start with wss:// or ws://")
+
+    ensure_embedded_voice_worker_running(settings)
 
     room_name = f"procurepilot-intake-{uuid4().hex}"
     identity = f"user-{uuid4().hex}"

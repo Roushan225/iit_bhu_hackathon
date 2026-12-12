@@ -13,7 +13,7 @@ const EXTRA_TITLES = {
   '/activity-logs': 'Activity Logs',
 };
 
-export default function TopNav({ onOpenMobileMenu }) {
+export default function TopNav({ mobileMenuOpen = false, onOpenMobileMenu }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { vendors, purchaseRequests, inventory } = useProcurement();
@@ -25,7 +25,7 @@ export default function TopNav({ onOpenMobileMenu }) {
 
   const currentPageLabel =
     EXTRA_TITLES[location.pathname] ||
-    NAV_ITEMS.find((item) => (item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to)))
+    NAV_ITEMS.find((item) => (item.to === '/dashboard' ? location.pathname === '/dashboard' : location.pathname.startsWith(item.to)))
       ?.label ||
     'ProcurePilot';
 
@@ -120,8 +120,10 @@ export default function TopNav({ onOpenMobileMenu }) {
         <button
           type="button"
           onClick={onOpenMobileMenu}
-          className="rounded-xl p-2 text-[#52635D] transition-colors hover:bg-[#EAF3EF] hover:text-[#175240] lg:hidden"
+          className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#52635D] transition-colors hover:bg-[#EAF3EF] hover:text-[#175240] lg:hidden"
           aria-label="Open menu"
+          aria-expanded={mobileMenuOpen}
+          aria-controls="mobile-nav-drawer"
         >
           <Menu className="h-5 w-5" />
         </button>

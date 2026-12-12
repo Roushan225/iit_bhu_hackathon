@@ -104,6 +104,17 @@
   }
 }
 
+@keyframes pp-slide-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 @keyframes pp-shimmer {
   100% {
     transform: translateX(100%);
@@ -158,6 +169,10 @@
 
   .pp-modal-panel {
     animation: pp-scale-in 0.24s var(--pp-ease) both;
+  }
+
+  .pp-drawer-enter {
+    animation: pp-slide-in-left 0.22s var(--pp-ease) both;
   }
 
   .pp-card-interactive:hover {

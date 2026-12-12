@@ -1,6 +1,8 @@
+import subprocess
+import sys
 import unittest
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from fastapi.testclient import TestClient
 from livekit.agents import ModelSettings, llm
@@ -13,6 +15,12 @@ from app.main import app
 from app.services.llm_gateway import get_llm_gateway
 from app.services.procurement_app import _map_compliance_status
 from app.voice.agent import ProcurementVoiceAgent
+from app.voice.manager import (
+    has_valid_livekit_config,
+    should_autostart_voice_worker,
+    start_embedded_voice_worker,
+    stop_embedded_voice_worker,
+)
 
 
 class StartupAndDbTests(unittest.TestCase):
@@ -97,6 +105,48 @@ class VoiceIntegrationTests(unittest.IsolatedAsyncioTestCase):
             fallback_chunks,
             ["I could not process that request. Please try again or use the chat box."],
         )
+
+    def test_embedded_voice_worker_lifecycle_and_guards(self):
+        valid = Settings(
+            _env_file=None,
+            livekit_url="wss://example.livekit.cloud",
+            livekit_api_key=SecretStr("testkey"),
+            livekit_api_secret=SecretStr("testsecret123456789012345678901234"),
+            voice_worker_autostart=True,
+        )
+        self.assertTrue(has_valid_livekit_config(valid))
+        # Unit test runners should skip spawning an external worker automatically.
+        self.assertFalse(should_autostart_voice_worker(valid))
+
+        with patch.dict(sys.modules):
+            sys.modules.pop("unittest", None)
+            sys.modules.pop("pytest", None)
+            self.assertTrue(should_autostart_voice_worker(valid))
+            self.assertFalse(
+                should_autostart_voice_worker(valid.model_copy(update={"voice_worker_autostart": False}))
+            )
+
+        fake_proc = MagicMock()
+        fake_proc.pid = 42424
+        fake_proc.poll.return_value = None
+        fake_proc.wait.side_effect = [subprocess.TimeoutExpired(cmd="voice", timeout=2.5), 0]
+
+        try:
+            with (
+                patch("app.voice.manager.subprocess.Popen", return_value=fake_proc) as popen_mock,
+                patch("app.voice.manager._signal_worker_group") as signal_mock,
+            ):
+                p1 = start_embedded_voice_worker(valid)
+                p2 = start_embedded_voice_worker(valid)
+                self.assertIs(p1, fake_proc)
+                self.assertIs(p2, fake_proc)
+                popen_mock.assert_called_once()
+                args = popen_mock.call_args.args[0]
+                self.assertEqual(args[-3:], ["-m", "app.voice.agent", "start"])
+                stop_embedded_voice_worker()
+                self.assertEqual(signal_mock.call_count, 2)
+        finally:
+            stop_embedded_voice_worker()
 
 
 if __name__ == "__main__":

@@ -346,13 +346,13 @@ async def stream_procurement_intake_chat(payload: IntakeChatRequest) -> Streamin
                     response_data = item["response"]
                     reply_text = response_data.get("reply") or ""
                     words = reply_text.split(" ")
-                    chunk_size = 3
+                    chunk_size = 6
                     for i in range(0, len(words), chunk_size):
                         piece = " ".join(words[i : i + chunk_size])
                         if i + chunk_size < len(words):
                             piece += " "
                         yield f"data: {json.dumps({'type': 'delta', 'text': piece})}\n\n"
-                        await asyncio.sleep(0.018)
+                        await asyncio.sleep(0.008)
                     yield f"data: {json.dumps({'type': 'complete', 'response': response_data}, default=str)}\n\n"
                 else:
                     yield f"data: {json.dumps(item, default=str)}\n\n"

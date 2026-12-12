@@ -71,7 +71,7 @@ const FIELD_LABELS = {
   justification: 'Justification',
 };
 
-const LETTER_DELAY_MS = 9;
+const LETTER_DELAY_MS = 4;
 const VOICE_WORKER_TIMEOUT_MS = 20000;
 const VOICE_TRANSCRIPTION_TIMEOUT_MS = 25000;
 
@@ -156,6 +156,8 @@ export default function IntakeChatPanel({
   const [missingFields, setMissingFields] = useState(CORE_FIELDS);
   const [stage, setStage] = useState('gathering');
   const [finalPrompt, setFinalPrompt] = useState('');
+  const [quickReplies, setQuickReplies] = useState([]);
+  const [validationIssues, setValidationIssues] = useState([]);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [input, setInput] = useState(initialPrompt);
   const [streamingStatus, setStreamingStatus] = useState('');
@@ -206,11 +208,10 @@ export default function IntakeChatPanel({
     pendingLettersRef.current += text;
     if (typingTimerRef.current !== null) return;
     typingTimerRef.current = window.setInterval(() => {
-      const codePoint = pendingLettersRef.current.codePointAt(0);
-      if (codePoint !== undefined) {
-        const letter = String.fromCodePoint(codePoint);
-        pendingLettersRef.current = pendingLettersRef.current.slice(letter.length);
-        setStreamingText((previous) => previous + letter);
+      if (pendingLettersRef.current.length > 0) {
+        const piece = Array.from(pendingLettersRef.current).slice(0, 3).join('');
+        pendingLettersRef.current = pendingLettersRef.current.slice(piece.length);
+        setStreamingText((previous) => previous + piece);
       } else {
         window.clearInterval(typingTimerRef.current);
         typingTimerRef.current = null;
@@ -337,7 +338,7 @@ export default function IntakeChatPanel({
     if (composerRef.current) composerRef.current.style.height = 'auto';
     setSending(true);
     followConversationRef.current = true;
-    setStreamingStatus('Connecting to Procurement Intake Agent…');
+    setStreamingStatus('Thinking…');
     stopTyping();
     setStreamingText('');
 
@@ -364,6 +365,8 @@ export default function IntakeChatPanel({
       setMissingFields(res.missing_fields || []);
       setStage(res.stage || 'gathering');
       setFinalPrompt(res.final_prompt || '');
+      setQuickReplies(Array.isArray(res.quick_replies) ? res.quick_replies : []);
+      setValidationIssues(Array.isArray(res.validation_issues) ? res.validation_issues : []);
 
       if (res.stage === 'confirmed' && res.ready_to_submit) {
         setShowConfirmModal(false);
@@ -540,12 +543,33 @@ export default function IntakeChatPanel({
     setMissingFields(CORE_FIELDS);
     setStage('gathering');
     setFinalPrompt('');
+    setQuickReplies([]);
+    setValidationIssues([]);
     setShowConfirmModal(false);
     setStreamingStatus('');
     setStreamingText('');
     setInput('');
     if (composerRef.current) composerRef.current.style.height = 'auto';
     followConversationRef.current = true;
+  }
+
+  function handleQuickReplyClick(chip) {
+    if (sending || submitting) return;
+    if (chip === 'Confirm & launch' && stage === 'confirming' && finalPrompt) {
+      setShowConfirmModal(true);
+      return;
+    }
+    const prefillMap = {
+      'Change quantity': 'Change quantity to ',
+      'Update unit budget': `Update unit budget to ${draft.currency === 'USD' ? 'USD ' : '₹'}`,
+      'Edit delivery date': 'Change delivery date to ',
+    };
+    if (prefillMap[chip]) {
+      setInput(prefillMap[chip]);
+      window.requestAnimationFrame(() => composerRef.current?.focus());
+      return;
+    }
+    sendMessage(chip);
   }
 
   const collectedCount = Math.max(
@@ -787,69 +811,194 @@ export default function IntakeChatPanel({
                 </div>
               </div>
             ) : (
-              <>
-                <div
-                  ref={conversationRef}
-                  className="intake-scroll"
-                  role="log"
-                  aria-live="off"
-                  aria-label="Intake assistant conversation"
-                  onScroll={(event) => {
-                    const pane = event.currentTarget;
-                    followConversationRef.current = pane.scrollHeight - pane.scrollTop - pane.clientHeight < 100;
-                  }}
-                >
-                  <div className="intake-thread">
-                    {messages.map((msg, idx) => (
-                      <div
-                        key={idx}
-                        className={`intake-message ${msg.role === 'user' ? 'is-user' : 'is-agent'}`}
-                      >
-                        {msg.role === 'assistant' && (
-                          <IntakeAssistantMark className="h-8 w-8 shrink-0" />
-                        )}
-                        <div className="intake-message-body">
-                          <span className="intake-message-author">{msg.role === 'user' ? 'You' : 'ProcurePilot agent'}</span>
-                          <div className={`intake-bubble ${msg.error ? 'is-error' : ''}`}>{msg.content}</div>
+              <div className="intake-workspace">
+                <div className="intake-chat-column">
+                  <div
+                    ref={conversationRef}
+                    className="intake-scroll"
+                    role="log"
+                    aria-live="off"
+                    aria-label="Intake assistant conversation"
+                    onScroll={(event) => {
+                      const pane = event.currentTarget;
+                      followConversationRef.current = pane.scrollHeight - pane.scrollTop - pane.clientHeight < 100;
+                    }}
+                  >
+                    <div className="intake-thread">
+                      {messages.map((msg, idx) => (
+                        <div
+                          key={idx}
+                          className={`intake-message ${msg.role === 'user' ? 'is-user' : 'is-agent'}`}
+                        >
+                          {msg.role === 'assistant' && (
+                            <IntakeAssistantMark className="h-8 w-8 shrink-0" />
+                          )}
+                          <div className="intake-message-body">
+                            <span className="intake-message-author">{msg.role === 'user' ? 'You' : 'ProcurePilot specialist'}</span>
+                            <div className={`intake-bubble ${msg.error ? 'is-error' : ''}`}>{msg.content}</div>
+                          </div>
+                          {msg.role === 'user' && (
+                            <span className="intake-avatar is-user">
+                              <User className="h-4 w-4" aria-hidden="true" />
+                            </span>
+                          )}
                         </div>
-                        {msg.role === 'user' && (
-                          <span className="intake-avatar is-user">
-                            <User className="h-4 w-4" aria-hidden="true" />
-                          </span>
-                        )}
-                      </div>
-                    ))}
+                      ))}
 
-                    {sending && (
-                      <div className="intake-message is-agent">
-                        <IntakeAssistantMark className="h-8 w-8 shrink-0" />
-                        <div className="intake-message-body">
-                          <span className="intake-message-author">ProcurePilot agent</span>
-                          <div className="intake-bubble is-streaming">
-                            {streamingText ? <span>{streamingText}<span className="intake-caret" aria-hidden="true" /></span>
-                              : <span className="intake-thinking"><LoaderCircle className="h-4 w-4" aria-hidden="true" />{streamingStatus || 'Preparing a reply…'}</span>}
+                      {sending && (
+                        <div className="intake-message is-agent">
+                          <IntakeAssistantMark className="h-8 w-8 shrink-0" />
+                          <div className="intake-message-body">
+                            <span className="intake-message-author">ProcurePilot specialist</span>
+                            <div className="intake-bubble is-streaming">
+                              {streamingText ? <span>{streamingText}<span className="intake-caret" aria-hidden="true" /></span>
+                                : <span className="intake-thinking"><LoaderCircle className="h-4 w-4" aria-hidden="true" />{streamingStatus || 'Preparing a reply…'}</span>}
+                            </div>
                           </div>
                         </div>
+                      )}
+                      {!sending && stage === 'confirming' && finalPrompt && (
+                        <div className="intake-ready-card">
+                          <span className="intake-ready-icon"><FileCheck2 className="h-5 w-5" /></span>
+                          <div><strong>Purchase brief ready for review</strong><p>Inspect all captured terms or edit any field before launching the procurement agents.</p></div>
+                          <button type="button" onClick={() => setShowConfirmModal(true)}>Review & confirm <ArrowRight className="h-4 w-4" /></button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="intake-composer-wrap">
+                    {!sending && validationIssues.length > 0 && (
+                      <div className="intake-validation-banner mx-auto mb-2.5 max-w-[680px]" role="alert">
+                        {validationIssues.join(' ')}
                       </div>
                     )}
-                    {!sending && stage === 'confirming' && finalPrompt && (
-                      <div className="intake-ready-card">
-                        <span className="intake-ready-icon"><FileCheck2 className="h-5 w-5" /></span>
-                        <div><strong>Request brief is ready</strong><p>Review the captured details before the procurement agents start.</p></div>
-                        <button type="button" onClick={() => setShowConfirmModal(true)}>Review <ArrowRight className="h-4 w-4" /></button>
+                    {!sending && quickReplies.length > 0 && (
+                      <div
+                        className="intake-quick-replies mx-auto mb-2.5 max-w-[680px]"
+                        role="group"
+                        aria-label="Suggested quick replies"
+                      >
+                        {quickReplies.map((chip) => (
+                          <button
+                            key={chip}
+                            type="button"
+                            disabled={sending || submitting}
+                            onClick={() => handleQuickReplyClick(chip)}
+                            className={`intake-quick-chip ${chip === 'Confirm & launch' ? 'is-primary' : ''}`}
+                          >
+                            {chip}
+                          </button>
+                        ))}
                       </div>
                     )}
+                    {composerCard}
+                    <div className="mx-auto mt-2 flex max-w-[680px] justify-between gap-3 text-[10px] text-slate-400">
+                      <span>Enter to send · Shift+Enter for a new line</span>
+                      <span>{dbContext ? 'Stock and supplier catalogue checked' : `${input.length} / 4000`}</span>
+                    </div>
                   </div>
                 </div>
 
-                <div className="intake-composer-wrap">
-                  {composerCard}
-                  <div className="mx-auto mt-2 flex max-w-[680px] justify-between gap-3 text-[10px] text-slate-400">
-                    <span>Enter to send · Shift+Enter for a new line</span>
-                    <span>{dbContext ? 'Stock and supplier catalogue checked' : `${input.length} / 4000`}</span>
+                <aside className="intake-preview-rail" aria-label="Live purchase request preview">
+                  <div className="intake-preview-header">
+                    <div>
+                      <span className="intake-preview-eyebrow">LIVE REQUEST DRAFT</span>
+                      <h3>Purchase Brief</h3>
+                    </div>
+                    <span className={`intake-preview-badge ${stage === 'confirming' ? 'is-ready' : ''}`}>
+                      {collectedCount}/{CORE_FIELDS.length} ready
+                    </span>
                   </div>
-                </div>
-              </>
+
+                  <div
+                    className="intake-progress-track"
+                    role="progressbar"
+                    aria-valuenow={collectedCount}
+                    aria-valuemin={0}
+                    aria-valuemax={CORE_FIELDS.length}
+                    aria-label="Purchase request completion progress"
+                  >
+                    <span style={{ width: `${progress}%` }} />
+                  </div>
+
+                  <dl className="intake-detail-list">
+                    {CORE_FIELDS.map((field) => {
+                      const rawValue = draft[field];
+                      const displayValue =
+                        field === 'estimatedUnitPrice' && rawValue
+                          ? formatCurrency(Number(rawValue), false, draft.currency || 'INR')
+                          : field === 'quantity' && rawValue
+                            ? `${rawValue} units`
+                            : rawValue;
+                      return (
+                        <div key={field}>
+                          <dt>{FIELD_LABELS[field]}</dt>
+                          <dd className={displayValue ? '' : 'is-missing'}>{displayValue || 'Needed'}</dd>
+                        </div>
+                      );
+                    })}
+                    {draft.deliveryLocation && (
+                      <div>
+                        <dt>Location</dt>
+                        <dd>{draft.deliveryLocation}</dd>
+                      </div>
+                    )}
+                    {draft.specifications?.length > 0 && (
+                      <div>
+                        <dt>Specs</dt>
+                        <dd>{draft.specifications.join(', ')}</dd>
+                      </div>
+                    )}
+                  </dl>
+
+                  {estTotal > 0 && (
+                    <div className="intake-budget">
+                      <span>Estimated total</span>
+                      <strong className="tabular-nums">{formatCurrency(estTotal, false, draft.currency || 'INR')}</strong>
+                    </div>
+                  )}
+
+                  {dbContext && (
+                    <div className="intake-brief-sources">
+                      <p>
+                        <Boxes className="h-4 w-4 shrink-0" />
+                        {dbContext.inventory_match
+                          ? `${dbContext.inventory_match.freeQuantity} free units in ${dbContext.inventory_match.storageLocation}`
+                          : 'Warehouse stock unverified'}
+                      </p>
+                      <p>
+                        <Store className="h-4 w-4 shrink-0" />
+                        {dbContext.matching_offers_count > 0
+                          ? `${dbContext.matching_offers_count} verified offers (${dbContext.active_vendors_count} vendors)`
+                          : 'Catalogue offers checked on submit'}
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="intake-preview-actions">
+                    {stage === 'confirming' && finalPrompt ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmModal(true)}
+                        className="intake-glass-primary w-full justify-center"
+                      >
+                        <FileCheck2 className="h-4 w-4" />
+                        Review & Confirm
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onLoadIntoForm(draft)}
+                        className="intake-glass-button w-full justify-center"
+                      >
+                        <Edit3 className="h-3.5 w-3.5" />
+                        Open in Direct Form
+                      </button>
+                    )}
+                  </div>
+                </aside>
+              </div>
             )}
           </div>
         )}
@@ -950,6 +1099,28 @@ export default function IntakeChatPanel({
                 type="text"
                 value={draft.requestedBy || ''}
                 onChange={(e) => updateDraftField('requestedBy', e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[#DCE3DF] bg-white px-3 py-2 font-semibold text-[#16231E]"
+              />
+            </label>
+
+            <label className="rounded-xl bg-[#F6F8F7] p-3 block">
+              <span className="text-[11px] font-semibold text-slate-500">Delivery City (Optional)</span>
+              <input
+                type="text"
+                value={draft.deliveryLocation || ''}
+                placeholder="e.g. Bengaluru, Mumbai"
+                onChange={(e) => updateDraftField('deliveryLocation', e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[#DCE3DF] bg-white px-3 py-2 font-semibold text-[#16231E]"
+              />
+            </label>
+
+            <label className="rounded-xl bg-[#F6F8F7] p-3 block">
+              <span className="text-[11px] font-semibold text-slate-500">Business Justification</span>
+              <input
+                type="text"
+                value={draft.justification || ''}
+                placeholder="Reason for procurement"
+                onChange={(e) => updateDraftField('justification', e.target.value)}
                 className="mt-1 w-full rounded-lg border border-[#DCE3DF] bg-white px-3 py-2 font-semibold text-[#16231E]"
               />
             </label>

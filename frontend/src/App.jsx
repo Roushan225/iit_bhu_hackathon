@@ -18,6 +18,13 @@ import Analytics from './pages/Analytics';
 import ActivityLogs from './pages/ActivityLogs';
 
 const AIWorkspace = lazy(() => import('./pages/AIWorkspace'));
+const LandingPage = lazy(() => import('./pages/LandingPage'));
+
+// Always open on the landing page on initial visit or full page reload,
+// while preserving normal in-app client navigation after Launch App.
+if (typeof window !== 'undefined' && window.location.pathname !== '/') {
+  window.history.replaceState(null, '', '/');
+}
 
 export default function App() {
   return (
@@ -32,8 +39,16 @@ export default function App() {
       />
       <BrowserRouter>
         <Routes>
+          <Route
+            path="/"
+            element={
+              <Suspense fallback={<div className="min-h-dvh bg-[#F8FAF9]" />}>
+                <LandingPage />
+              </Suspense>
+            }
+          />
           <Route element={<MainLayout />}>
-            <Route path="/" element={<Dashboard />} />
+            <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/requests" element={<PurchaseRequests />} />
             <Route path="/requests/new" element={<NewPurchaseRequest />} />
             <Route path="/vendors" element={<Vendors />} />
