@@ -458,6 +458,12 @@ function Evaluation({ requestId, initialError, vendors, autoRun, onAutoConsumed 
             openAuthModal(() => executeReview());
             return;
           }
+          if (err.status === 409) {
+            toast.warning(`${err.message} Re-evaluating with latest supplier offers…`);
+            setWorking(false);
+            await runStreamedEvaluation(null, { force: true });
+            return;
+          }
           setError(err.message);
           toast.error(err.message);
           setLogs((prev) => [...prev, { time: nowTimeLabel(), status: 'error', message: err.message }]);
@@ -473,7 +479,7 @@ function Evaluation({ requestId, initialError, vendors, autoRun, onAutoConsumed 
 
       await executeReview();
     },
-    [requestId, reviewer, openAuthModal, signOut, notifyOutcome]
+    [requestId, reviewer, openAuthModal, signOut, notifyOutcome, runStreamedEvaluation]
   );
 
   const runStreamedResume = useCallback(

@@ -61,6 +61,20 @@ export default function Approvals() {
           openAuthModal(() => executeDecision());
           return;
         }
+        if (err.status === 409) {
+          try {
+            const refreshed = await evaluateSavedRequest(requestId, null, { force: true });
+            const msg = refreshed.recommended_vendor
+              ? `${err.message} Refreshed recommendation to ${refreshed.recommended_vendor} — review before approving.`
+              : `${err.message} Workflow refreshed.`;
+            toast.warning(msg);
+            setDecisionError(msg);
+            await load();
+            return;
+          } catch {
+            // fall through to show original 409 error
+          }
+        }
         const message = `Could not save this decision: ${err.message || 'The server returned an error.'}`;
         toast.error(message);
         setDecisionError(message);
