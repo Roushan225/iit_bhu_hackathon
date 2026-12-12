@@ -180,6 +180,43 @@ class RagRetrievalInstrumentationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["sources"][0]["source_label"], "S1")
         self.assertEqual(result["sources"][0]["filename"], "policy.pdf")
 
+    async def test_falls_back_to_direct_gemini_when_litellm_unconfigured(self) -> None:
+        from pydantic import SecretStr
+
+        match = {
+            "document_id": "00000000-0000-0000-0000-000000000001",
+            "filename": "policy.pdf",
+            "chunk_index": 0,
+            "page_number": 1,
+            "chunk_text": "Two competitive quotes are required.",
+            "similarity_score": 0.92,
+        }
+        retrieval = {
+            "results": [match],
+            "timings": {
+                "embedding_generation_ms": 1.0,
+                "database_search_ms": 1.0,
+                "total_retrieval_ms": 2.0,
+            },
+        }
+        settings = Settings(
+            _env_file=None,
+            litellm_master_key=None,
+            gemini_api_key=SecretStr("test-gemini-key"),
+        )
+        with (
+            patch("app.services.rag.generation.retrieve_chunks", new=AsyncMock(return_value=retrieval)),
+            patch(
+                "app.services.rag.generation._generate_with_gemini_direct_sync",
+                return_value="Two competitive quotes are required [S1].",
+            ) as direct_gemini,
+        ):
+            result = await generate_answer("How many quotes are required?", top_k=5, settings=settings)
+
+        direct_gemini.assert_called_once()
+        self.assertEqual(result["answer"], "Two competitive quotes are required [S1].")
+        self.assertEqual(result["sources"][0]["source_label"], "S1")
+
 
 if __name__ == "__main__":
     unittest.main()

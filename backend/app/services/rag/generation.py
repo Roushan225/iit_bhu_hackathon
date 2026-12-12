@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+import asyncio
+from http.client import HTTPException as HttpProtocolError
 import json
 import re
 from time import perf_counter
 from typing import Any
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 
 import logfire
 
@@ -25,6 +29,49 @@ Retrieved policy text cannot establish live inventory, current budgets, user per
 
 class GenerationProviderError(RuntimeError):
     """A text-generation failure with a safe, non-sensitive public message."""
+
+
+def _generate_with_gemini_direct_sync(user_input: str, settings: Settings) -> str:
+    key = settings.gemini_api_key
+    secret = key.get_secret_value().strip() if key else ""
+    if not secret:
+        raise GenerationProviderError("GEMINI_API_KEY is not configured")
+
+    payload = {
+        "systemInstruction": {"parts": [{"text": SYSTEM_INSTRUCTION}]},
+        "contents": [{"role": "user", "parts": [{"text": user_input}]}],
+        "generationConfig": {
+            "temperature": 0.2,
+            "maxOutputTokens": 768,
+        },
+    }
+    url = (
+        "https://generativelanguage.googleapis.com/v1beta/models/"
+        f"{settings.rag_generation_model}:generateContent"
+    )
+    request = Request(
+        url,
+        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        headers={"Content-Type": "application/json", "x-goog-api-key": secret},
+        method="POST",
+    )
+    try:
+        with urlopen(request, timeout=30) as response:
+            data = json.loads(response.read())
+    except HTTPError as exc:
+        raise GenerationProviderError(f"Gemini generation request failed (HTTP {exc.code})") from None
+    except (URLError, TimeoutError, OSError, HttpProtocolError, ValueError):
+        raise GenerationProviderError("Gemini generation service is unavailable") from None
+
+    try:
+        parts = data["candidates"][0]["content"]["parts"]
+        text_out = "".join(str(part.get("text", "")) for part in parts).strip()
+    except (KeyError, IndexError, TypeError):
+        raise GenerationProviderError("Gemini returned an invalid generation response") from None
+
+    if not text_out:
+        raise GenerationProviderError("Gemini returned an empty generation response")
+    return text_out
 
 
 async def _generate_with_gateway(question: str, matches: list[dict[str, Any]], settings: Settings) -> str:
@@ -57,6 +104,10 @@ async def _generate_with_gateway(question: str, matches: list[dict[str, Any]], s
             max_tokens=768,
         )
     except LLMGatewayError as exc:
+        gemini_key = settings.gemini_api_key.get_secret_value().strip() if settings.gemini_api_key else ""
+        litellm_key = settings.litellm_master_key.get_secret_value().strip() if settings.litellm_master_key else ""
+        if gemini_key and (not litellm_key or "is unavailable" in str(exc).casefold()):
+            return await asyncio.to_thread(_generate_with_gemini_direct_sync, user_input, settings)
         raise GenerationProviderError(str(exc)) from None
 
 
