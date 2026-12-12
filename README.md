@@ -6,18 +6,17 @@ ProcurePilot is a procurement workflow prototype that brings purchase intake, in
 
 ![React](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white) ![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-Python-009688?logo=fastapi&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-pgvector-4169E1?logo=postgresql&logoColor=white)
 
-> **Prototype status:** This is a hackathon and development demo. Procurement data and model-assisted recommendations require human verification. Reviewer authentication and authorized approval are not implemented, so the workflow does not create purchase orders.
+> **Prototype status:** This is a hackathon and development demo. Procurement data and model-assisted recommendations require human verification. Reviewer accounts, self-signup, session-bound approvals, and mock purchase order generation are implemented for prototype workflows.
 
 ---
 
 ## 🌐 Live Deployments
 
-No public frontend or backend deployment URL is configured in this repository. Use the local URLs in [Local Development & Quick Start](#local-development--quick-start) when running the app on your machine.
-
 | Service | URL |
 | --- | --- |
-| Frontend | https://iit-bhu-hackathon.vercel.app/ |
-| Backend API | https://iit-bhu-hackathon.onrender.com |
+| Frontend (Vercel) | `https://iit-bhu-hackathon.vercel.app` |
+| Backend API (Render) | `https://iit-bhu-hackathon.onrender.com` |
+| Keep-alive / health (`GET`, `HEAD`) | `https://iit-bhu-hackathon.onrender.com/ping` · `/health` |
 | Local API health | `http://localhost:8000/health` |
 | Local API docs | `http://localhost:8000/docs` |
 
@@ -171,15 +170,15 @@ The vendor-research endpoint compares structured quotes, checks same-currency ou
 
 ### RAG Document Intelligence
 
-The RAG service accepts PDF, DOCX, and TXT files up to the configured upload limit (20 MiB by default), extracts and chunks text, creates Gemini embeddings, and stores chunks in PostgreSQL/pgvector. Scanned PDFs use PyMuPDF and Tesseract OCR with English language data. Retrieval and grounded generation return source labels and document/page references; when evidence is insufficient, the answer path can abstain. All RAG routes require the shared `RAG_API_TOKEN`. The shared index is not tenant- or collection-isolated.
+The RAG service accepts PDF, DOCX, and TXT files up to the configured upload limit (20 MiB by default), extracts and chunks text (preserving structured headings, bullets, and `Key: value` lines), creates Gemini embeddings, and stores chunks in PostgreSQL/pgvector. Scanned PDFs use PyMuPDF and Tesseract OCR with English language data. Grounded generation uses LiteLLM or falls back directly to Gemini (`RAG_GENERATION_MODEL`), validates extractive citations against retrieved candidate sentences, asks structured clarifying questions for brief/ambiguous queries (such as `name?`), and abstains on live-state questions or insufficient evidence. RAG routes are open without a sign-in or token gate in the current prototype and use per-peer rate limiting. The shared index is not tenant- or collection-isolated.
 
 ### Inventory and Supplier Management
 
-The application API stores vendors, inventory items, requests, quotes, and supplier catalogue offers. Catalogue import is CSV-based; imported offers have a confirmation step before sourcing can rely on them. Inventory checks account for on-hand and reserved quantities. Procurement matching depends on item identity, quote terms, availability, and the quality of recorded evidence.
+The application API stores vendors, inventory items, requests, quotes, and supplier catalogue offers. Catalogue import is CSV-based; imported offers have a confirmation step before sourcing can rely on them. Inventory checks account for on-hand and reserved quantities. Procurement matching supports single-vendor and intelligent multi-vendor split allocations based on item identity, quote terms, availability, and recorded evidence.
 
 ### Human Approval Workflow
 
-The coordinator pauses at `awaiting_human_approval`; the UI can present the recommendation for review. The backend's reviewer authorization is deliberately fail-closed and currently returns HTTP 403 when an approval decision is submitted. Therefore, approval/rejection cannot complete and mock purchase order creation is not available through the current authenticated workflow.
+The coordinator pauses at `awaiting_human_approval` so a signed-in reviewer can inspect the recommendation, evidence-backed compliance findings, and split/single vendor allocations. Reviewer accounts use salted `scrypt` password hashes and opaque server-side bearer sessions (`/api/auth/setup`, `/api/auth/register`, `/api/auth/login`, `/api/auth/me`, `/api/auth/logout`), with self-signup enabled by default (`ALLOW_REVIEWER_SELF_SIGNUP=true`). Submitting an approval or rejection on `POST /api/agents/procurement/requests/{request_id}/review` records the decision transactionally and issues mock purchase order records when approved.
 
 ### Idempotent Request Submission
 
@@ -231,15 +230,25 @@ An internal-stock result or supplier recommendation is an evaluation outcome. Th
 
 ## 🔌 API Reference
 
-Base URL for local development: `http://localhost:8000`. The complete interactive schema is available at `/docs` when the backend is running. Agent endpoints are rate-limited by client peer; RAG routes additionally require a bearer `RAG_API_TOKEN`.
+Base URL for local development: `http://localhost:8000`. The complete interactive schema is available at `/docs` when the backend is running. Model-backed and RAG endpoints are rate-limited by client peer; procurement approval decisions require an authenticated reviewer session token.
 
-### Health
+### Health & Keep-Alive
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| `GET` | `/health` | Process health check. |
+| `GET`, `HEAD` | `/`, `/ping`, `/health`, `/api/ping`, `/api/health` | Lightweight keep-alive & process health checks (compatible with UptimeRobot). |
 | `GET` | `/health/db` | Check PostgreSQL connectivity. |
 | `GET` | `/health/vector` | Check the pgvector extension and vector search. |
+
+### Reviewer Authentication
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/auth/setup` | Report whether reviewer accounts exist and whether self-signup is enabled. |
+| `POST` | `/api/auth/register` | Create a reviewer account (first account becomes `procurement_admin`; self-signup assigns `procurement_reviewer`) and start a session. |
+| `POST` | `/api/auth/login` | Sign in with reviewer email and password. |
+| `GET` | `/api/auth/me` | Return the currently authenticated reviewer profile. |
+| `POST` | `/api/auth/logout` | Revoke the active reviewer bearer session. |
 
 ### Application data
 
@@ -270,6 +279,7 @@ Base URL for local development: `http://localhost:8000`. The complete interactiv
 | `POST` | `/api/agents/procurement/evaluate` | Run the coordinator with a submitted evaluation payload. |
 | `POST` | `/api/agents/procurement/requests/{request_id}/evaluate` | Evaluate and persist a saved request workflow. |
 | `POST` | `/api/agents/procurement/requests/{request_id}/resume` | Save missing inline data and resume a saved workflow. |
+| `POST` | `/api/agents/procurement/requests/{request_id}/review` | Approve or reject a saved recommendation (requires reviewer bearer session). |
 | `POST` | `/api/agents/procurement/requests/{request_id}/evaluate-stream` | Stream saved workflow progress over server-sent events. |
 | `POST` | `/api/agents/procurement/requests/{request_id}/resume-stream` | Stream resume progress over server-sent events. |
 | `POST` | `/api/agents/procurement/intake-chat` | Continue an intake conversation. |
@@ -280,10 +290,10 @@ Base URL for local development: `http://localhost:8000`. The complete interactiv
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| `GET` | `/api/rag/health` | Report document, embedding, database, and vector readiness. Requires bearer token. |
-| `POST` | `/api/rag/ingest` | Upload and ingest PDF, DOCX, or TXT evidence. Requires bearer token. |
-| `POST` | `/api/rag/retrieve` | Retrieve relevant source chunks. Requires bearer token. |
-| `POST` | `/api/rag/generate` | Generate an answer from retrieved evidence. Requires bearer token. |
+| `GET` | `/api/rag/health` | Report document, embedding, database, and vector readiness. |
+| `POST` | `/api/rag/ingest` | Upload and ingest PDF, DOCX, or TXT documents (open access, per-peer rate-limited). |
+| `POST` | `/api/rag/retrieve` | Retrieve relevant source chunks. |
+| `POST` | `/api/rag/generate` | Generate a citation-grounded answer or clarifying prompt from retrieved evidence. |
 | `POST` | `/api/voice/session` | Create a short-lived LiveKit room session when voice credentials are configured. |
 
 ## 💻 Local Development & Quick Start
@@ -352,29 +362,20 @@ Open <http://localhost:8000/health> for the process check and <http://localhost:
 | --- | --- |
 | `DATABASE_URL` | PostgreSQL connection string used by the API. |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Optional local Compose database settings. Change the sample password for local use. |
-| `GEMINI_API_KEY` | Gemini embeddings and the configured LiteLLM fallback. |
+| `GEMINI_API_KEY` | Gemini embeddings, direct RAG answer fallback, and LiteLLM fallback. |
 | `OPENROUTER_API_KEY` | Provider key used by the model aliases in `litellm_config.yaml`. |
-| `LITELLM_PROXY_URL`, `LITELLM_MASTER_KEY` | Backend connection to the LiteLLM proxy. |
+| `LITELLM_PROXY_URL`, `LITELLM_MASTER_KEY` | Optional backend connection to the LiteLLM proxy; RAG generation falls back directly to Gemini when unconfigured or unavailable. |
 | `LITELLM_REQUEST_EXTRACTION_MODEL`, `LITELLM_RAG_GENERATION_MODEL`, `LITELLM_VENDOR_RESEARCH_MODEL`, `LITELLM_FINANCE_MODEL`, `LITELLM_COMPLIANCE_MODEL` | Model aliases for the corresponding tasks. |
-| `RAG_API_TOKEN` | Shared bearer token required by all RAG routes. Generate a fresh random value for your environment. |
-| `RAG_EMBEDDING_MODEL`, `RAG_CHUNK_SIZE`, `RAG_CHUNK_OVERLAP`, `RAG_MAX_UPLOAD_BYTES`, `RAG_EMBEDDING_BATCH_SIZE`, `RAG_RETRIEVAL_MIN_SIMILARITY` | RAG embedding and ingestion/retrieval settings. Defaults are defined in `backend/app/core/config.py`. |
-| `CORS_ORIGINS` | Comma-separated browser origins allowed by the backend. Local Vite origins are the defaults. |
+| `ALLOW_REVIEWER_SELF_SIGNUP`, `REVIEWER_SESSION_TTL_HOURS` | Enable open reviewer registration (defaults to `true`) and control session lifetime in hours (defaults to `12`). |
+| `RAG_API_TOKEN` | Optional token setting kept for compatibility; Document Chat (`/api/rag/*`) endpoints are currently open for public demo access. |
+| `RAG_EMBEDDING_MODEL`, `RAG_GENERATION_MODEL`, `RAG_CHUNK_SIZE`, `RAG_CHUNK_OVERLAP`, `RAG_MAX_UPLOAD_BYTES`, `RAG_EMBEDDING_BATCH_SIZE`, `RAG_RETRIEVAL_MIN_SIMILARITY` | RAG embedding, direct Gemini generation fallback model, and ingestion/retrieval settings. Defaults are defined in `backend/app/core/config.py`. |
+| `CORS_ORIGINS` | Comma-separated browser origins allowed by the backend (`https://iit-bhu-hackathon.vercel.app` and localhost origins are enabled by default). |
 | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | Optional LiveKit room and voice worker credentials. Keep the secret on the backend. |
-| `VOICE_WORKER_AUTOSTART` | Defaults to `true`; the worker starts only when LiveKit credentials are valid. |
+| `VOICE_WORKER_AUTOSTART` | Defaults to `true`; starts the thread-mode `procurepilot-voice` worker (`num_idle_processes=0`) at boot locally, and defers startup on Render (`RENDER` env var) until `/api/voice/session` is called. |
 | `LOGFIRE_TOKEN`, `LOGFIRE_SERVICE_NAME`, `LOGFIRE_ENVIRONMENT` | Optional Logfire telemetry configuration. |
 | `LANGSMITH_TRACING`, `LANGSMITH_API_KEY`, `LANGSMITH_ENDPOINT`, `LANGSMITH_PROJECT` | Optional LangSmith tracing. `LANGCHAIN_TRACING_V2`, `LANGCHAIN_API_KEY`, `LANGCHAIN_ENDPOINT`, and `LANGCHAIN_PROJECT` aliases are also accepted. |
 
-`APP_NAME` and `ENVIRONMENT` are present in `.env.example` but are not consumed by the current settings model. `RAG_GENERATION_MODEL` is also a template setting without a current call site; answer generation uses `LITELLM_RAG_GENERATION_MODEL` through the proxy.
-
-Generate a random RAG token with either command, then put its output in `backend/.env`:
-
-```powershell
-[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
-```
-
-```bash
-python3 -c 'import secrets; print(secrets.token_urlsafe(32))'
-```
+`APP_NAME` and `ENVIRONMENT` are present in `.env.example` as deployment metadata fields.
 
 ### LiteLLM gateway
 
@@ -400,8 +401,9 @@ For shared development, create a PostgreSQL database with pgvector enabled, set 
 4. `backend/app/db/migrations/004_supplier_catalogue.sql`
 5. `backend/app/db/migrations/005_catalogue_search_indexes.sql`
 6. `backend/app/db/migrations/006_purchase_request_idempotency.sql`
+7. `backend/app/db/migrations/007_reviewer_auth.sql`
 
-The migrations create the RAG and procurement tables and add catalogue and request-idempotency support. For an existing database already through migration 005, apply migration 006 once. Review each SQL file and confirm the target database before applying migrations.
+The migrations create the RAG, procurement, catalogue, request-idempotency, and reviewer-authentication tables. Review each SQL file and confirm the target database before applying migrations.
 
 To use the optional local PostgreSQL/pgvector service, from the repository root first create `backend/.env` if needed, then run:
 
@@ -417,11 +419,11 @@ The database listens on `localhost:5432`; run the migrations above against it. S
 
 ### RAG setup
 
-Set `DATABASE_URL`, `GEMINI_API_KEY`, `LITELLM_PROXY_URL`, `LITELLM_MASTER_KEY`, and a strong `RAG_API_TOKEN`. Ensure migrations 001–002 have been applied and pgvector is enabled. Scanned PDF fallback requires Tesseract and English language data. The AI Workspace keeps the demo access key in that browser tab's session storage and sends it to the RAG API as a bearer token.
+Set `DATABASE_URL` and `GEMINI_API_KEY` (plus `LITELLM_PROXY_URL` / `LITELLM_MASTER_KEY` if using the LiteLLM proxy; otherwise `RAG_GENERATION_MODEL` uses Gemini directly). Ensure migrations 001–002 have been applied and pgvector is enabled. Scanned PDF fallback requires Tesseract and English language data. Document Chat works directly from the AI Workspace without requiring sign-in or an API key.
 
 ### Voice setup
 
-Create a LiveKit Cloud project and set `LIVEKIT_URL` (a `wss://` URL), `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` in `backend/.env`. With all three present and `VOICE_WORKER_AUTOSTART=true`, the FastAPI backend starts and stops the `procurepilot-voice` worker; no separate worker terminal is needed. Set `VOICE_WORKER_AUTOSTART=false` if you manage the worker separately. The browser needs microphone permission on localhost or HTTPS. LiveKit usage may incur provider charges.
+Create a LiveKit Cloud project and set `LIVEKIT_URL` (a `wss://` URL), `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` in `backend/.env`. With all three present and `VOICE_WORKER_AUTOSTART=true`, the FastAPI backend manages a thread-mode `procurepilot-voice` worker (`num_idle_processes=0`, deferred until `/api/voice/session` on Render); no separate worker terminal is needed. Set `VOICE_WORKER_AUTOSTART=false` if you manage the worker separately. The browser needs microphone permission on localhost or HTTPS. LiveKit usage may incur provider charges.
 
 ## 🧪 Testing & Verification
 
@@ -437,14 +439,13 @@ For Windows PowerShell, run the evaluation with `$env:PYTHONPATH = "backend"; py
 
 ## 🔒 Security Posture & Known Limitations
 
-- **Authentication:** Vendor, request, inventory, quote, finance, compliance, vendor-research, coordinator, and voice-session APIs do not implement user authentication. Model-backed routes have an in-memory per-peer request limit, not user identity or authorization.
-- **Approval:** Reviewer authentication and roles are not implemented. Approval decisions fail closed with HTTP 403; no purchase order is created by the current workflow.
-- **RAG access:** RAG endpoints require one shared `RAG_API_TOKEN`. This is an access gate, not user authentication or tenant isolation. The document index is shared.
-- **Evidence and policy:** RAG answers use retrieved chunks and source references, but uploaded documents and citations require human review. RAG cannot establish live inventory, budgets, permissions, or approval status.
+- **Workspace & RAG access:** Vendor, request, inventory, quote, finance, compliance, vendor-research, voice-session, and RAG Document Chat routes are open for hackathon/prototype evaluation with per-peer in-memory rate limiting (`30 req/min` on model-backed and RAG endpoints). The RAG document index is shared and not tenant-isolated.
+- **Approval authorization:** Recommendation review (`POST /api/agents/procurement/requests/{request_id}/review`) requires an authenticated reviewer bearer session (`scrypt` password hashes + server-side session tokens). Self-signup is enabled by default (`ALLOW_REVIEWER_SELF_SIGNUP=true`) and assigns `procurement_reviewer`.
+- **Evidence and policy:** RAG answers validate extractive citations against retrieved candidate sentences (or ask clarifying questions on ambiguous short queries), and cannot establish live inventory, budgets, permissions, or approval status.
 - **Demo data:** Some dashboard analytics, activity feeds, stock-movement history, and alerts are sample or browser-session data. Supplier facts and offer confirmations must be checked against authoritative sources.
 - **Quote attachments:** The quotation form stores the selected PDF's filename and size with entered quote details; it does not upload or OCR-parse the quotation PDF. Use the RAG upload flow separately for documents that should be searchable.
 - **Observability:** Logfire and LangSmith can send telemetry to external services. Scrubbing is configured in code, but teams must still decide whether business data may be sent to those providers.
-- **Deployment:** The project has no verified public deployment URL in its repository documentation. Do not expose the unauthenticated demo APIs as a production procurement system.
+- **Deployment:** Hosted for prototype evaluation on Vercel (`https://iit-bhu-hackathon.vercel.app`) and Render (`https://iit-bhu-hackathon.onrender.com`). Do not expose unauthenticated demo workspace/RAG endpoints as a production multi-tenant procurement system without organization-level auth and tenant isolation.
 
 ## 🗂️ Repository Structure
 
@@ -480,12 +481,11 @@ iit_bhu_hackathon/
 
 The repository's current boundaries point to these follow-up items:
 
-- Add authenticated reviewer identities and role-based authorization before enabling approval decisions or order creation.
-- Connect budget, vendor compliance, and procurement policy checks to authoritative sources rather than caller-supplied snapshots and demo baselines.
+- Add organization-level role and approval-limit policies on top of the current reviewer session accounts.
+- Connect budget, vendor compliance, and procurement policy checks to authoritative ERP/finance sources rather than caller-supplied snapshots and demo baselines.
 - Add tenant- and collection-level access controls for uploaded RAG documents.
-- Replace sample dashboard panels with complete, persisted operational data where those views are intended to represent live activity.
+- Replace remaining sample dashboard panels with persisted operational telemetry where needed.
 - Upload and parse quotation attachments when quote-document extraction is needed.
-- Configure and publish a deployment, then document its verified frontend and backend URLs.
 
 ## 👥 Team & Credits
 
