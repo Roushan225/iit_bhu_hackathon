@@ -14,7 +14,19 @@ from app.core.tracing import CorrelationIdMiddleware
 # Initialize Pydantic hooks before importing modules that define request schemas.
 configure_logfire()
 
-allowed_origins = [origin.strip() for origin in get_settings().cors_origins.split(",") if origin.strip()]
+PRODUCTION_FRONTEND_ORIGINS = ("https://iit-bhu-hackathon.vercel.app",)
+allowed_origins = list(
+    dict.fromkeys(
+        [
+            *(
+                origin.strip().rstrip("/")
+                for origin in get_settings().cors_origins.split(",")
+                if origin.strip().rstrip("/")
+            ),
+            *PRODUCTION_FRONTEND_ORIGINS,
+        ]
+    )
+)
 
 
 class _CorsFastAPI(FastAPI):

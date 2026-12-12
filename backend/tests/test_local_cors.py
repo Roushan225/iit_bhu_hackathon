@@ -37,6 +37,30 @@ class LocalDevelopmentCorsTests(unittest.TestCase):
                     self.assertIn("content-type", allowed_headers)
                     self.assertIn("authorization", allowed_headers)
 
+    def test_preflight_allows_vercel_production_origin(self):
+        from app.core.config import Settings
+
+        default_origins = [
+            item.strip().rstrip("/")
+            for item in Settings(_env_file=None).cors_origins.split(",")
+            if item.strip().rstrip("/")
+        ]
+        self.assertIn("https://iit-bhu-hackathon.vercel.app", default_origins)
+        with TestClient(app) as client:
+            response = client.options(
+                "/api/requests",
+                headers={
+                    "Origin": "https://iit-bhu-hackathon.vercel.app",
+                    "Access-Control-Request-Method": "GET",
+                    "Access-Control-Request-Headers": "content-type,authorization",
+                },
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.headers.get("access-control-allow-origin"),
+            "https://iit-bhu-hackathon.vercel.app",
+        )
+
     def test_preflight_rejects_non_local_origins(self):
         with TestClient(app) as client:
             response = client.options(
